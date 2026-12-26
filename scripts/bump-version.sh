@@ -102,6 +102,29 @@ if [ "$FORCE" = false ]; then
     fi
 fi
 
+# ── Look before changing anything ─────────────────────────────────────
+cd "$ROOT_DIR"
+
+case "$(git branch --show-current)" in
+    master | main | "")
+        echo "Error: Start a release branch first: git switch -c release/v${NEW_NAME}"
+        exit 1
+        ;;
+esac
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    # The changelog of this version may be written just now. Everything else has to be committed.
+    OTHERS=$(git status --porcelain --untracked-files=no | grep -vE '^ M CHANGELOG\.md$' || true)
+    if [ -n "$OTHERS" ]; then
+        echo "Error: These changes are not committed yet:"
+        echo "$OTHERS"
+        exit 1
+    fi
+fi
+if git rev-parse --quiet --verify "refs/tags/v${NEW_NAME}" >/dev/null; then
+    echo "Error: The tag v${NEW_NAME} exists already."
+    exit 1
+fi
+
 # ── Update version.properties ────────────────────────────────────────
 printf 'VERSION_NAME=%s\nVERSION_CODE=%s\n' "$NEW_NAME" "$NEW_CODE" > "$VERSION_FILE"
 echo "Updated $VERSION_FILE"
@@ -136,21 +159,10 @@ if [ -f "$CHANGELOG_FILE" ]; then
 fi
 
 # ── Git commit and tag ────────────────────────────────────────────────
-cd "$ROOT_DIR"
-
-STAGED=$(git diff --cached --name-only)
-if [ -n "$STAGED" ]; then
-    echo "Error: There are already staged changes in the index:"
-    echo "$STAGED"
-    echo "       Please unstage them before running this script."
-    exit 1
-fi
-
-git add "$VERSION_FILE"
-if [ -f "$CHANGELOG_FILE" ]; then
-    git add "$CHANGELOG_FILE"
-fi
-git commit --no-verify -m "release: v${NEW_NAME} (code ${NEW_CODE})"
+# Only these two files, whatever else is prepared for a commit meanwhile.
+RELEASE_FILES=("$VERSION_FILE")
+[ ! -f "$CHANGELOG_FILE" ] || RELEASE_FILES+=("$CHANGELOG_FILE")
+git commit -m "release: v${NEW_NAME} (code ${NEW_CODE})" -- "${RELEASE_FILES[@]}"
 git tag -a "v${NEW_NAME}" -m "Release v${NEW_NAME}"
 
 echo ""
@@ -158,7 +170,7 @@ echo "Created commit and tag v${NEW_NAME}"
 
 # ── Optional push ─────────────────────────────────────────────────────
 # Only push the branch — NEVER the tag. The tag must be recreated on
-# master after the PR is merged (see docs/RELEASE_GUIDE.md Phase 6).
+# master after the PR is merged (see docs/RELEASE_GUIDE.md).
 if [ "$PUSH" = true ]; then
     git push -u origin HEAD
     echo "Branch pushed (tag NOT pushed — retag on master after merge)."
@@ -167,13 +179,4 @@ fi
 echo ""
 echo "Done! Release v${NEW_NAME} (code ${NEW_CODE}) is ready."
 
-if [ "$PUSH" = false ]; then
-    echo ""
-    echo "Next steps:"
-    echo "  1. git push -u origin HEAD                      # push branch (NOT tag)"
-    echo "  2. Create PR, get approval, merge"
-    echo "  3. git checkout master && git pull origin master"
-    echo "  4. git tag -d \"v${NEW_NAME}\" || true               # delete old tag"
-    echo "  5. git tag -a \"v${NEW_NAME}\" -m 'Release v${NEW_NAME}'  # retag on master"
-    echo "  6. git push origin \"v${NEW_NAME}\"                  # triggers release"
-fi
+echo "Go on with docs/RELEASE_GUIDE.md. The tag stays here until the branch is merged."

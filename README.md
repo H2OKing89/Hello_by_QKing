@@ -5,7 +5,6 @@ Called Q Welcome up to version 2.7.3. The Android package ID (`com.kingpaging.qw
 A modern Android app for fiber internet technicians to quickly send professional Wi-Fi welcome messages to new customers.
 
 ![Android](https://img.shields.io/badge/Android-26%2B-green?logo=android)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.4.0-blue?logo=kotlin)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material3-purple)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
@@ -17,7 +16,7 @@ A modern Android app for fiber internet technicians to quickly send professional
 - **Light and Dark Themes** — Calm navy and lavender surfaces that follow the system setting
 - **Custom Templates** — Create and manage multiple message templates
 - **Import/Export** — Backup and share templates between devices
-- **Privacy-Focused** — Customer data is stored on-device. The intake form is cleared after 10 minutes of inactivity (30 while the QR code is open), at the latest when the app is opened again, and a note on the form says so. If Android closed the app in the background, the form comes back within 10 minutes of the last activity. The app sends no crash reports or usage data
+- **Privacy-Focused** — The form is kept in memory only. It is cleared after 10 minutes without activity (30 while the QR code is open), at the latest when the app is opened again. If Android closed the app in the background, the form comes back within these 10 minutes. Details leave the form only in the message you send or share and in the QR sign you save, share or print. For sharing, the app saves a picture of the sign in its own cache, with the Wi-Fi name and password on it. It is deleted once it is a day old, when the app starts anew or the next sign is shared. The app sends no crash reports or usage data
 - **Input Validation** — Real-time validation with helpful error messages
 
 ## Requirements
@@ -36,37 +35,33 @@ A modern Android app for fiber internet technicians to quickly send professional
 
 ### Option B: Build from Source
 
+**With Android Studio:** clone `https://github.com/H2OKing89/Hello_by_QKing.git`, open the folder and run the app. Android Studio brings Java and the Android SDK.
+
+**Without it**, on Linux with `git`, `curl`, `unzip` and a JDK 21:
+
 ```bash
-# Clone the repo
-git clone https://gitlab.qking.dev/H2OKing/hello-by-qking.git
-cd hello-by-qking
+git clone https://github.com/H2OKing89/Hello_by_QKing.git
+cd Hello_by_QKing
 
-# Make gradlew executable (Unix/Mac only)
-chmod +x gradlew
+# Puts the Android SDK into this folder
+export ANDROID_HOME="$HOME/android-sdk"
+bash scripts/setup-android-ci.sh
 
-# Build debug APK
-# Unix/Mac:
-./gradlew assembleDebug
-# Windows:
-gradlew.bat assembleDebug
-
-# APK will be at: app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleDebug
 ```
 
-
-Signed releases are built by GitLab for every `vX.Y.Z` tag and published on GitHub with one click, because installed apps look for updates there. The secrets it needs are listed in the [release guide](docs/RELEASE_GUIDE.md#release-secrets).
+The app is then in `app/build/outputs/apk/debug/app-debug.apk`. It installs beside the real app.
 
 ## Tech Stack
 
-- **Language:** Kotlin 2.4.0
+- **Language:** Kotlin
 - **UI:** Jetpack Compose with Material 3
 - **Architecture:** MVVM with StateFlow
 - **Storage:** Proto DataStore
 - **Navigation:** Navigation Compose
 - **QR Generation:** QRose library
 - **Updates:** GitHub Releases in-app updater
-- **Min SDK:** 26 (Android 8.0)
-- **Target SDK:** 36
+- **Oldest Android:** 8.0 (API 26)
 
 ## Project Structure
 
@@ -86,68 +81,17 @@ app/src/main/java/com/kingpaging/qwelcome/
 └── viewmodel/      # ViewModels for each screen
 ```
 
-## Source and automation
-
-[GitLab](https://gitlab.qking.dev/H2OKing/hello-by-qking) is the primary development repository. The protected default branch is mirrored to [GitHub](https://github.com/H2OKing89/Hello_by_QKing); use GitLab for new changes. Existing GitHub releases and the app's GitHub-based updater remain in place. See [GitLab CI and mirror operations](docs/GITLAB_CI.md) for coverage and limitations.
-
 ## Development
 
-### Prerequisites
+The code is developed on a private GitLab server and copied to [GitHub](https://github.com/H2OKing89/Hello_by_QKing), where the releases are, because installed apps look for updates there.
 
-- Android Studio (latest stable recommended)
-- JDK 17 or newer (required by Gradle and CI; app Java and Kotlin bytecode targets remain 11)
-- Android SDK 36
-
-### Building
-
-The Gradle tasks below are tested with JDK 17.
-
-```bash
-# Debug build
-./gradlew assembleDebug
-
-# Release build (requires signing config)
-./gradlew assembleRelease
-
-# Run unit tests (JVM)
-./gradlew test
-
-# Run Android Lint (all variants)
-./gradlew lint
-```
-
-Other tests need a phone or an emulator: see [Device Tests](docs/TROUBLESHOOTING.md#device-tests).
-
-### Gradle Daemon JVM Metadata
-
-- `gradle/gradle-daemon-jvm.properties` is generated by `updateDaemonJvm` and is intentionally ignored in git.
-- Regenerate locally when needed with:
-
-```bash
-./gradlew updateDaemonJvm
-```
-
-### Code Style
-
-This project follows standard Kotlin coding conventions. The codebase uses:
-
-- MVVM architecture
-- Unidirectional data flow with StateFlow
-- Compose for all UI
-
-### Project Guides
-
-- [Architecture](docs/ARCHITECTURE.md)
-- [Dependency updates](docs/DEPENDENCY_UPDATE_GUIDE.md)
-- [Troubleshooting](docs/TROUBLESHOOTING.md)
-- [Release and tagging](docs/RELEASE_GUIDE.md)
-
-## Contributing
-
-1. Create a feature branch (`git checkout -b feature/amazing-feature`)
-2. Commit your changes
-3. Push to GitLab (`git push origin feature/amazing-feature`)
-4. Open a merge request in GitLab
+- [CLAUDE.md](CLAUDE.md): the rules, and what to run before a change is finished
+- [Architecture](docs/ARCHITECTURE.md), also what the app leaves out on purpose
+- [Design system](docs/DESIGN_SYSTEM.md)
+- [Troubleshooting and device tests](docs/TROUBLESHOOTING.md)
+- [Library updates](docs/DEPENDENCY_UPDATE_GUIDE.md)
+- [GitLab pipeline](docs/GITLAB_CI.md)
+- [Releases](docs/RELEASE_GUIDE.md)
 
 ## License
 
@@ -155,5 +99,5 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## Acknowledgments
 
-- [QRose](https://github.com/nicholasodnotnieto/qrose) for QR code generation
+- [QRose](https://github.com/alexzhirkevich/qrose) for QR code generation
 - Jetpack Compose team for the amazing UI toolkit

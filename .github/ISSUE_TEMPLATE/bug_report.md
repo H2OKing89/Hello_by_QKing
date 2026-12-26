@@ -27,7 +27,7 @@ What actually happened.
 
 ## Screenshots
 
-If applicable, add screenshots to help explain the problem.
+Everybody can read this page. Use made-up details only, never those of a customer.
 
 ## Device Info
 
