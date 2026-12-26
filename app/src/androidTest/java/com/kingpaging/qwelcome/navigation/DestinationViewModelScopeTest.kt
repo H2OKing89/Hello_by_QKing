@@ -33,7 +33,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.QWelcomeApplication
-import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.UserPreferences
@@ -63,6 +62,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/** Also runs on the shrunk build, which has no R class for tests. So texts are written out here. */
 @RunWith(AndroidJUnit4::class)
 class DestinationViewModelScopeTest {
     @get:Rule
@@ -244,15 +244,15 @@ class DestinationViewModelScopeTest {
             navigateTo(Routes.TemplateEditor(NEW_TEMPLATE_ID))
             val name = "Just created"
             composeRule.onNode(hasSetTextAction()).performTextInput(name)
-            composeRule.onNodeWithContentDescription(application.getString(R.string.action_create)).performClick()
+            composeRule.onNodeWithContentDescription("Create").performClick()
 
-            val useNow = composeRule.onAllNodesWithText(application.getString(R.string.action_use_now))
+            val useNow = composeRule.onAllNodesWithText("Use now")
             composeRule.waitUntil(timeoutMillis = 5_000) { useNow.fetchSemanticsNodes().size == 1 }
             assertCurrentDestination<Routes.TemplateList>()
             composeRule.onNodeWithText(name).assertIsDisplayed()
             useNow.onFirst().performClick()
 
-            val inUse = application.getString(R.string.toast_template_active, name)
+            val inUse = "“$name” is in use now"
             composeRule.waitUntil(timeoutMillis = 5_000) {
                 composeRule.onAllNodesWithText(inUse).fetchSemanticsNodes().size == 1
             }
@@ -261,7 +261,7 @@ class DestinationViewModelScopeTest {
             // Changing the one in use counts at once, so there is nothing to offer.
             navigateTo(Routes.TemplateEditor(runBlocking { appContainer.settingsStore.getActiveTemplate().id }))
             composeRule.onNode(hasSetTextAction()).performTextInput("!")
-            composeRule.onNodeWithContentDescription(application.getString(R.string.action_save)).performClick()
+            composeRule.onNodeWithContentDescription("Save").performClick()
             composeRule.waitUntil(timeoutMillis = 5_000) {
                 composeRule.onAllNodesWithText("Updated: ", substring = true).fetchSemanticsNodes().size == 1
             }
@@ -353,7 +353,7 @@ class DestinationViewModelScopeTest {
 
         composeRule
             .onNodeWithText(
-                application.getString(R.string.text_template_unsaved_changes_warning),
+                "Your changes will be lost.",
             ).assertIsDisplayed()
         assertCurrentDestination<Routes.TemplateEditor>()
     }
