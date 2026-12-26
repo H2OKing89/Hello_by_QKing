@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No unreleased changes.
+
+## [2.13.0] - 2026-12-26
+
 ### Changed
 
 - **One Look Everywhere** - Everything you can tap has the same lavender, and corners match on all screens. The search box and the small notes are easier to see in the sun. Backup no longer shows a cloud, because the app uploads nothing by itself: you choose where a backup goes.
