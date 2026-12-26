@@ -1,7 +1,6 @@
 package com.kingpaging.qwelcome.ui
 
 import android.content.Context
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
@@ -101,11 +100,8 @@ class CustomerIntakeScreenTest {
         // After a key press from adb, Android gives a cleared focus to the next field, and the keyboard
         // stays open. Technicians use the app by touch.
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
-        // The same window as MainActivity. Without it an old Android never reports the keyboard to the test.
-        composeRule.runOnUiThread {
-            composeRule.activity.enableEdgeToEdge()
-            composeRule.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        }
+        // As in MainActivity. Without it an old Android never reports the keyboard to the test.
+        composeRule.runOnUiThread { composeRule.activity.enableEdgeToEdge() }
 
         appContext = ApplicationProvider.getApplicationContext()
         val settingsStore = SettingsStore(appContext)
