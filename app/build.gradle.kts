@@ -110,6 +110,11 @@ android {
         compose = true
         buildConfig = true
     }
+    packaging {
+        // From minSdk 28 on, Gradle stores the code uncompressed. The app is downloaded from GitHub as one
+        // file, and that file would grow from 5 to 13 MB.
+        dex.useLegacyPackaging = true
+    }
     lint {
         // Renovate reports new versions.
         disable += setOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
