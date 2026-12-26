@@ -15,4 +15,4 @@ if [ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
 fi
 sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 yes | "$sdkmanager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
-"$sdkmanager" --sdk_root="$ANDROID_HOME" 'platform-tools' 'platforms;android-37.0' 'build-tools;36.0.0'
+"$sdkmanager" --sdk_root="$ANDROID_HOME" 'platform-tools' 'platforms;android-37.1' 'build-tools;36.0.0'
