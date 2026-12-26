@@ -279,19 +279,14 @@ class GitHubAppUpdater internal constructor(
     }
 
     /**
-     * The old flag has to stay beside the new one: Android 9, 10 and the first builds of 13 read the
+     * The old flag has to stay beside the new one: Android 10 and the first builds of 13 read the
      * certificates of a file only for GET_SIGNATURES. Without it signingInfo is null there, and the
      * genuine update is refused like a foreign one.
      */
     @Suppress("DEPRECATION")
     private fun getPackageArchiveInfo(apkPath: String): PackageInfo? {
         val pm = appContext.packageManager
-        val flags =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
-            } else {
-                PackageManager.GET_SIGNATURES
-            }
+        val flags = PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             pm.getPackageArchiveInfo(apkPath, PackageManager.PackageInfoFlags.of(flags.toLong()))
         } else {
@@ -309,46 +304,30 @@ class GitHubAppUpdater internal constructor(
                     PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong()),
                 )
             } else {
-                val flags =
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                        PackageManager.GET_SIGNING_CERTIFICATES
-                    } else {
-                        PackageManager.GET_SIGNATURES
-                    }
-                pm.getPackageInfo(packageName, flags)
+                pm.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
             }
         } catch (_: PackageManager.NameNotFoundException) {
             null
         }
     }
 
-    @Suppress("DEPRECATION")
     private fun getSigningIdentity(packageInfo: PackageInfo): ApkSigningIdentity {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val signingInfo = packageInfo.signingInfo ?: return ApkSigningIdentity(emptySet())
-            val current =
-                signingInfo.apkContentsSigners
+        val signingInfo = packageInfo.signingInfo ?: return ApkSigningIdentity(emptySet())
+        val current =
+            signingInfo.apkContentsSigners
+                .orEmpty()
+                .map(::signatureFingerprint)
+                .toSet()
+        val history =
+            if (signingInfo.hasMultipleSigners()) {
+                current
+            } else {
+                signingInfo.signingCertificateHistory
                     .orEmpty()
                     .map(::signatureFingerprint)
                     .toSet()
-            val history =
-                if (signingInfo.hasMultipleSigners()) {
-                    current
-                } else {
-                    signingInfo.signingCertificateHistory
-                        .orEmpty()
-                        .map(::signatureFingerprint)
-                        .toSet()
-                }
-            ApkSigningIdentity(current, history)
-        } else {
-            ApkSigningIdentity(
-                packageInfo.signatures
-                    .orEmpty()
-                    .map(::signatureFingerprint)
-                    .toSet(),
-            )
-        }
+            }
+        return ApkSigningIdentity(current, history)
     }
 
     /** Only touches old APK files directly inside our updater directory, never an active download. */

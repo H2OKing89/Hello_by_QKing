@@ -1,6 +1,8 @@
 package com.kingpaging.qwelcome.ui.settings
 
 import android.content.Context
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
@@ -20,7 +22,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -48,7 +50,7 @@ import java.util.concurrent.atomic.AtomicInteger
 @RunWith(AndroidJUnit4::class)
 class SettingsScreenNavigationTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val appContext: Context = ApplicationProvider.getApplicationContext()
     private val externalBacks = AtomicInteger()
@@ -137,6 +139,8 @@ class SettingsScreenNavigationTest {
     @Test
     fun compactScreenWithDoubleTextSize_keepsSaveAboveKeyboard() {
         onlyOnAPhone("needs a real keyboard")
+        // As in MainActivity. Without it an old Android never reports the keyboard to the test.
+        composeRule.runOnUiThread { composeRule.activity.enableEdgeToEdge() }
         setScreenContent(fontScale = 2f)
         openProfile()
         nameField().performScrollTo().performClick().performTextReplacement("Jordan")

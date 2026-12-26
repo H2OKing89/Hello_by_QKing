@@ -121,7 +121,7 @@ Decided by the owner. Do not report these as faults, and ask before changing one
 | No cloud and no account | Backups are files, and the owner of the phone decides where they go |
 | The app does not look for updates by itself | It goes online only after a tap |
 | Android's own backup keeps nothing | Nobody has tried a restore yet. The app has its own backup file |
-| Android 8 is still supported | It costs little as long as nobody knows which phones a crew would bring |
+| Android 10 is the oldest version | The owner's choice of December 2026. Each older version needs code and tests of its own |
 
 ## Adding a Feature
 

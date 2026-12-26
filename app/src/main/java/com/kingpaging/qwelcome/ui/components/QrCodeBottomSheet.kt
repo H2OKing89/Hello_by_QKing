@@ -2,17 +2,12 @@
 
 package com.kingpaging.qwelcome.ui.components
 
-import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.retain.retain
@@ -25,7 +20,6 @@ import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.ContextCompat
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.QrCodeImageService
 import com.kingpaging.qwelcome.data.WifiQrImageRequest
@@ -85,19 +79,6 @@ fun QrCodeBottomSheet(
         remember(context, imageService, scope, haptic) {
             QrCodeActionController(context, imageService, scope, haptic)
         }
-    val saveQrCode: () -> Unit = { actionController.save(request) }
-    // Android answers a second question with no at once, while the first one is still on the screen.
-    var askingForStorage by remember { mutableStateOf(false) }
-    val storagePermissionLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            askingForStorage = false
-            if (granted) {
-                saveQrCode()
-            } else {
-                haptic.failed()
-                showMessage(context, R.string.toast_permission_denied)
-            }
-        }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val keepScreenOn = keepScreenOnWhileScanning()
 
@@ -116,20 +97,7 @@ fun QrCodeBottomSheet(
             isPrinting = actionController.isPrinting,
             actions =
                 QrCodeSheetActions(
-                    onSave = {
-                        if (
-                            Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
-                            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
-                            PackageManager.PERMISSION_GRANTED
-                        ) {
-                            if (!askingForStorage) {
-                                askingForStorage = true
-                                storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                            }
-                        } else {
-                            saveQrCode()
-                        }
-                    },
+                    onSave = { actionController.save(request) },
                     onPrint = { actionController.print(request) },
                     onShare = { actionController.share(request) },
                 ),

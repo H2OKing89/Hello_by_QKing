@@ -459,13 +459,17 @@ class GitHubAppUpdaterTest {
         )
     }
 
-    @Suppress("DEPRECATION")
     private fun packageInfo(
         name: String,
         key: Signature,
     ) = PackageInfo().apply {
         packageName = name
-        signatures = arrayOf(key)
+        signingInfo =
+            mockk {
+                every { hasMultipleSigners() } returns false
+                every { apkContentsSigners } returns arrayOf(key)
+                every { signingCertificateHistory } returns arrayOf(key)
+            }
     }
 
     private fun signature(key: Int): Signature =

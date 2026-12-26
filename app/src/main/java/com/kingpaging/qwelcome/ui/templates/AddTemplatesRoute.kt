@@ -19,7 +19,7 @@ import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesViewModel
 
 private enum class Start { WAITING, PICKING_FILE, DONE }
 
-// Android 8 and 9 do not know the ending .json, and apps then name such a file one of the other two.
+// Not every app knows the ending .json. Some name such a file one of the other two.
 internal val TEMPLATE_FILE_TYPES = arrayOf("application/json", "text/plain", "application/octet-stream")
 
 /** Reads the clipboard or a file once, after the tap that opened this page and never by itself again. */
