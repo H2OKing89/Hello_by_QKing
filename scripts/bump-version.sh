@@ -159,11 +159,10 @@ if [ -f "$CHANGELOG_FILE" ]; then
 fi
 
 # ── Git commit and tag ────────────────────────────────────────────────
-git add "$VERSION_FILE"
-if [ -f "$CHANGELOG_FILE" ]; then
-    git add "$CHANGELOG_FILE"
-fi
-git commit -m "release: v${NEW_NAME} (code ${NEW_CODE})"
+# Only these two files, whatever else is prepared for a commit meanwhile.
+RELEASE_FILES=("$VERSION_FILE")
+[ ! -f "$CHANGELOG_FILE" ] || RELEASE_FILES+=("$CHANGELOG_FILE")
+git commit -m "release: v${NEW_NAME} (code ${NEW_CODE})" -- "${RELEASE_FILES[@]}"
 git tag -a "v${NEW_NAME}" -m "Release v${NEW_NAME}"
 
 echo ""
