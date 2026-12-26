@@ -4,7 +4,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
-import android.os.Build
 import android.os.CancellationSignal
 import android.os.Environment
 import android.os.OperationCanceledException
@@ -138,7 +137,6 @@ class WifiQrPrintDocumentAdapterTest {
         file: File,
         displayName: String,
     ) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         if (InstrumentationRegistry.getArguments().getString("qrArtworkExportPreview") != "true") return
 
         val resolver = context.contentResolver

@@ -19,7 +19,7 @@ import java.io.InputStream
 
 /**
  * Lets the phone's own Android read real APK files, because its versions differ in how they read
- * certificates. Run it on Android 9 or 10 as well as on a new phone.
+ * certificates. Run it on Android 10 as well as on a new phone.
  */
 @RunWith(AndroidJUnit4::class)
 class GitHubAppUpdaterInstrumentedTest {

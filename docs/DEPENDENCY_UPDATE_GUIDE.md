@@ -26,7 +26,7 @@ Renovate cannot do this, because the checksum has to change with the version. Ta
 
 - **Kotlin, the Android Gradle Plugin, Gradle and Java.** Look at the [compatibility table](https://developer.android.com/build/releases/gradle-plugin) first. GitLab uses Java 21. The app itself stays at bytecode level 11.
 - **Compose** may need a newer Android SDK. Then `compileSdk` in `app/build.gradle.kts`, the platform in `scripts/setup-android-ci.sh` and the cache name in `.gitlab-ci.yml` change together. `minSdk` and `targetSdk` stay.
-- **Robolectric:** `robolectricAndroid8` and `robolectricAndroid15` in `libs.versions.toml` may need another value. The failed test names the file it looked for.
+- **Robolectric:** `robolectricAndroid10` and `robolectricAndroid15` in `libs.versions.toml` may need another value. The failed test names the file it looked for.
 - **AndroidX Test:** `androidx.test.services:test-services` needs the version of `androidx.test.services:storage` that the test runner brings:
 
   ```bash

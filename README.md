@@ -21,7 +21,7 @@ A modern Android app for fiber internet technicians to quickly send professional
 
 ## Requirements
 
-- Android 8.0 (API 26) or higher
+- Android 10 or newer
 - ~10 MB storage
 
 ## Installation
@@ -61,7 +61,7 @@ The app is then in `app/build/outputs/apk/debug/app-debug.apk`. It installs besi
 - **Navigation:** Navigation Compose
 - **QR Generation:** QRose library
 - **Updates:** GitHub Releases in-app updater
-- **Oldest Android:** 8.0 (API 26)
+- **Oldest Android:** 10 (API 29)
 
 ## Project Structure
 

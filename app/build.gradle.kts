@@ -30,7 +30,7 @@ android {
         // Never changes, whatever the app is called: a new ID would be a different app to Android,
         // so installed copies could not update and their templates would stay behind.
         applicationId = "com.kingpaging.qwelcome"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 36
         versionCode =
             requireNotNull(versionProps.getProperty("VERSION_CODE")) {
@@ -125,11 +125,11 @@ android {
 // Android itself for the screen tests on the computer, about 300 MB. Gradle fetches it like every other library,
 // so the pipeline keeps it. Robolectric would download it by itself in every run. Each version needs its own
 // configuration, or Gradle would keep only the newest.
-val robolectricAndroid8 = configurations.create("robolectricAndroid8") { isTransitive = false }
+val robolectricAndroid10 = configurations.create("robolectricAndroid10") { isTransitive = false }
 val robolectricAndroid15 = configurations.create("robolectricAndroid15") { isTransitive = false }
 val copyRobolectricAndroid =
     tasks.register<Sync>("copyRobolectricAndroid") {
-        from(robolectricAndroid8, robolectricAndroid15)
+        from(robolectricAndroid10, robolectricAndroid15)
         into(layout.buildDirectory.dir("robolectric"))
     }
 tasks.withType<Test>().configureEach {
@@ -183,7 +183,7 @@ dependencies {
     testImplementation(libs.androidx.espresso.intents)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
-    robolectricAndroid8(libs.robolectric.android8)
+    robolectricAndroid10(libs.robolectric.android10)
     robolectricAndroid15(libs.robolectric.android15)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.zxing.core)

@@ -48,7 +48,7 @@ import org.robolectric.annotation.Config
  * hands the text to Android. On the oldest Android the app supports, and on the one most phones have.
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [Build.VERSION_CODES.O, Build.VERSION_CODES.VANILLA_ICE_CREAM])
+@Config(sdk = [Build.VERSION_CODES.Q, Build.VERSION_CODES.VANILLA_ICE_CREAM])
 class WholeVisitTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()

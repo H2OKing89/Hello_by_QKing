@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
@@ -169,7 +168,6 @@ class WifiQrArtworkRenderTest {
         }
 
     private fun writePublicPreviewIfRequested(bitmap: Bitmap) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         if (InstrumentationRegistry.getArguments().getString("qrArtworkExportPreview") != "true") return
 
         val resolver = context.contentResolver

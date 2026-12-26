@@ -50,9 +50,7 @@ class MainActivity : ComponentActivity() {
         navigator = AndroidNavigator(applicationContext)
 
         enableEdgeToEdge()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isNavigationBarContrastEnforced = false
-        }
+        window.isNavigationBarContrastEnforced = false
         // The form shows a customer's Wi-Fi password, so keep it off the card in Recents.
         // Screenshots stay under the user's control, see ScreenCaptureProtection.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

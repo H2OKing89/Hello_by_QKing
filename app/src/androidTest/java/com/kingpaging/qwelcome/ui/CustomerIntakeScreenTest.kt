@@ -101,7 +101,7 @@ class CustomerIntakeScreenTest {
         // After a key press from adb, Android gives a cleared focus to the next field, and the keyboard
         // stays open. Technicians use the app by touch.
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
-        // The same window as MainActivity. Without it Android 9 never reports the keyboard to the test.
+        // The same window as MainActivity. Without it an old Android never reports the keyboard to the test.
         composeRule.runOnUiThread {
             composeRule.activity.enableEdgeToEdge()
             composeRule.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)

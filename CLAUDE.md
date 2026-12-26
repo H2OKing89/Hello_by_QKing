@@ -148,7 +148,7 @@ Custom components: `NeonPanel`, `NeonButton`, `NeonOutlinedField`, `CyberpunkBac
 ## Testing
 
 - Unit tests: `app/src/test`. Device tests: `app/src/androidTest`. Tests in `app/src/sharedTest` run as both, on the computer with Robolectric
-- `WholeVisitTest` plays one customer visit on Android 8 and 15. It must pass after every change to the form or to sending
+- `WholeVisitTest` plays one customer visit on Android 10 and 15. It must pass after every change to the form or to sending
 - Put a new screen test in `sharedTest`. It belongs in `androidTest` only when it needs the real application, pictures, printing or animation time. For a single test that needs a phone, call `onlyOnAPhone("why")` first
 - Stand-ins for both, such as `FakeNavigator`, `FakeHapticFeedback` and `FakeAppUpdater`, are in `app/src/sharedTest`
 
@@ -180,6 +180,6 @@ CompositionLocalProvider(LocalNavigator provides FakeNavigator()) { ... }
 
 ## SDK Requirements
 
-- **minSdk:** 26 (Android 8.0)
+- **minSdk:** 29 (Android 10)
 - **targetSdk:** 36, **compileSdk:** 37.1
 - **Java:** 11 is only the bytecode level. Gradle itself needs JDK 17 or newer

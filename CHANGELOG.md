@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Android 8 and 9** - Hello now needs Android 10 or newer. Older phones keep the version they have. The question about access to your files is gone with them.
 - **Tags and the Rename Window** - The name is the first thing in Edit. Tags you already have stay in your backups.
 - **Warning Above 20 Templates** - It recommended an archive that never existed.
 

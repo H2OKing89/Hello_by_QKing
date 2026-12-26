@@ -5,7 +5,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
-import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
@@ -13,7 +12,6 @@ import com.kingpaging.qwelcome.util.sanitizeFileName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.io.OutputStream
 
@@ -43,13 +41,7 @@ class QrCodeImageService(
         withContext(Dispatchers.IO) {
             val networkName = sanitizeFileName(request.ssid)
             val filename = "Wi-Fi_QR_${networkName}_${System.currentTimeMillis()}.png"
-            withBitmap(request) { bitmap ->
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    saveToMediaStore(bitmap, filename)
-                } else {
-                    saveToLegacyStorage(bitmap, filename)
-                }
-            }
+            withBitmap(request) { bitmap -> saveToMediaStore(bitmap, filename) }
         }
     }
 
@@ -97,25 +89,6 @@ class QrCodeImageService(
             completed = true
         } finally {
             if (!completed) resolver.delete(uri, null, null)
-        }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun saveToLegacyStorage(
-        bitmap: Bitmap,
-        filename: String,
-    ) {
-        val directory =
-            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), GALLERY_FOLDER)
-        if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Failed to create pictures directory")
-        val file = File(directory, filename)
-        var completed = false
-        try {
-            FileOutputStream(file).use { writePng(bitmap, it) }
-            completed = true
-            android.media.MediaScannerConnection.scanFile(appContext, arrayOf(file.path), arrayOf("image/png"), null)
-        } finally {
-            if (!completed) file.delete()
         }
     }
 }

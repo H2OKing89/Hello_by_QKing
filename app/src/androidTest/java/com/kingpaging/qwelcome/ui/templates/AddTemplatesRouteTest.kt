@@ -69,7 +69,6 @@ class AddTemplatesRouteTest {
             copy(ClipData.newPlainText("", ""))
         }
 
-    /** Android 8 hands out the clipboard only on the main thread. */
     private fun copy(clip: ClipData) =
         composeRule.runOnUiThread {
             (application.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
