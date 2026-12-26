@@ -100,6 +100,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    androidResources {
+        // The app speaks English only. Without this, the libraries bring their texts in 85 more languages.
+        localeFilters += "en"
+    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -148,7 +152,6 @@ extensions.configure<DetektExtension> {
 dependencies {
     implementation(project(":proto"))
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))

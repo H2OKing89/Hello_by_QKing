@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Simpler Update Page** - One button that names version and size, and one tap starts the download. Errors are plain sentences, and you can try again at once.
 - **See Where Back Goes** - With gestures on Android 14 and later, the screen follows your finger and shows the one below. Changed your mind? Slide back.
 - **Screens Say Their Name** - TalkBack reads the title when a screen opens, and titles are headings.
+- **Smaller App** - About 10 % less to download and store.
 - **Create Says What Is Missing** - Without a name, the button now tells you and puts the cursor there. Sentences start with a capital letter.
 
 ### Removed
