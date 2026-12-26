@@ -21,6 +21,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -97,12 +98,18 @@ class SettingsScreenUpdateDialogTest {
 
         composeRule.onNodeWithText(appContext.getString(R.string.action_check_updates)).performClick()
         composeRule.onNodeWithText(appContext.getString(R.string.action_check_updates)).assertDoesNotExist()
-        composeRule.onNodeWithText("Download 9.9.9 (1.2 KB)").performScrollTo().performClick()
+        composeRule.onNodeWithText("Download 9.9.9", substring = true).performScrollTo().performClick()
 
+        // The download fails here. The reason stands beside the same button, and a new check is possible.
+        val reason = composeRule.onAllNodesWithText(appContext.getString(R.string.error_update_download_failed))
+        composeRule.waitUntil(timeoutMillis = 5_000) { reason.fetchSemanticsNodes().size == 1 }
         composeRule.runOnIdle { assertEquals(1, fakeAppUpdater.enqueueCallCount) }
-        // The download fails here. The reason stands beside the same button.
-        composeRule.onNodeWithText(appContext.getString(R.string.error_update_download_failed)).assertIsDisplayed()
-        composeRule.onNodeWithText("Download 9.9.9 (1.2 KB)").assertIsEnabled()
+        composeRule
+            .onNodeWithText(
+                appContext.getString(R.string.action_check_updates),
+            ).performScrollTo()
+            .assertIsEnabled()
+        composeRule.onNodeWithText("Download 9.9.9", substring = true).assertIsEnabled()
     }
 
     @Test

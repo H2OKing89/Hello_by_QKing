@@ -77,8 +77,7 @@ internal fun SettingsUpdateSection(
         )
         UpdateStatusHeader(updateState)
         UpdateStatusContent(updateState, downloadActions)
-        // Never beside the offer or a running download. Beside a loaded file it is the way out of a bad release.
-        if (updateState !is UpdateState.Available && (!updateState.isBusy || updateState is UpdateState.Checking)) {
+        if (updateState.canCheckAgain()) {
             UpdateCheckForUpdateAction(updateState, navigationActions.onCheckForUpdate)
         }
     }
@@ -237,6 +236,16 @@ private fun UpdateDownloadProgress(state: UpdateState.Downloading) {
         LinearProgressIndicator(modifier = modifier)
     }
 }
+
+/**
+ * Not beside a fresh offer or a running download. After a failed download the offer may be outdated, and beside
+ * a loaded file a check is the way out of a bad release.
+ */
+private fun UpdateState.canCheckAgain(): Boolean =
+    when (this) {
+        is UpdateState.Available -> downloadProblem != null
+        else -> !isBusy || this is UpdateState.Checking
+    }
 
 internal fun isUpdateFlowBusy(state: UpdateState): Boolean = state.isBusy
 

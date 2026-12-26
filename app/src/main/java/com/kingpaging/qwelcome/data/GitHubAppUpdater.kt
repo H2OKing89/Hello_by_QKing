@@ -383,11 +383,12 @@ class GitHubAppUpdater internal constructor(
         return DownloadStatus.Failed(UpdateProblem.DOWNLOAD_FAILED)
     }
 
+    /** Android does not say whether the phone or the server broke off, so only a full phone has its own reason. */
     private fun downloadProblem(reasonCode: Int): UpdateProblem =
-        when (reasonCode) {
-            DownloadManager.ERROR_INSUFFICIENT_SPACE -> UpdateProblem.NO_SPACE
-            DownloadManager.ERROR_HTTP_DATA_ERROR -> UpdateProblem.NO_CONNECTION
-            else -> UpdateProblem.DOWNLOAD_FAILED
+        if (reasonCode == DownloadManager.ERROR_INSUFFICIENT_SPACE) {
+            UpdateProblem.NO_SPACE
+        } else {
+            UpdateProblem.DOWNLOAD_FAILED
         }
 
     private fun logError(

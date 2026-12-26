@@ -20,6 +20,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.NeonButton
@@ -60,6 +63,8 @@ internal fun UpdateStatusText(
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = if (isProblem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        // The title goes back to the offer, so TalkBack has to say the reason by itself.
+        modifier = if (isProblem) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
     )
 }
 
