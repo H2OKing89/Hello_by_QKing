@@ -102,9 +102,26 @@ There are four ways in, all with `AddTemplatesScreen`: Paste a template and Open
 
 `CustomerMessageValidator` separates message-required fields from live WiFi credential errors. Each message action captures one form snapshot for validation, generation, and the SMS recipient. QR eligibility always evaluates the shared WiFi validators rather than trusting displayed errors.
 
-`QrCodeImageService` owns bitmap lifetimes, gallery output, and immutable shared QR files. QR cache entries expire after 24 hours rather than being overwritten or deleted on every startup. The updater stores pending download metadata atomically outside Android backup, re-verifies restored downloads, and retains the verified APK when the installer is cancelled.
+`QrCodeImageService` owns bitmap lifetimes, gallery output, and immutable shared QR files. Shared QR pictures older than 24 hours are deleted when the app starts or the next one is shared, so one can stay longer if the app is not opened. The updater stores pending download metadata atomically outside Android backup, re-verifies restored downloads, and retains the verified APK when the installer is cancelled.
 
 The existing JUnit4, MockK, coroutine, and Compose instrumentation stack is retained. GitLab runs the screen tests of `sharedTest` with Robolectric. It compiles the device tests but does not run them, see [Device Tests](TROUBLESHOOTING.md#device-tests). Debug and smoke builds use their own application IDs, so they install beside the release app. A debug-signed `smoke` build type inherits release R8/resource shrinking; `-PtestBuildType=smoke` selects its instrumentation target. Smoke tests exercise typed routes and real Proto/JSON backup restoration; QR tests decode actual generated PNGs using a test-only decoder.
+
+## Left Out on Purpose
+
+Decided by the owner. Do not report these as faults, and ask before changing one.
+
+| Limit | Reason |
+| --- | --- |
+| The message is not shown before sending | The messages app opens with the text in it, and that is where it is read |
+| No warning about the length of a message | It goes out as RCS, where length does not matter |
+| The account number has its own field and is part of the built-in message | The owner needs it there |
+| No sideways layout | Nobody uses the phone that way |
+| English and US phone numbers only | That is where the app is used |
+| No crash reports and no usage data | Nobody would read them, and customer details stay out of other hands |
+| No cloud and no account | Backups are files, and the owner of the phone decides where they go |
+| The app does not look for updates by itself | It goes online only after a tap |
+| Android's own backup keeps nothing | Nobody has tried a restore yet. The app has its own backup file |
+| Android 8 is still supported | It costs little as long as nobody knows which phones a crew would bring |
 
 ## Adding a Feature
 
@@ -114,7 +131,7 @@ The existing JUnit4, MockK, coroutine, and Compose instrumentation stack is reta
 4. Add a serializable route in `navigation/Routes.kt` and wire it in `AppNavGraph` when the feature needs a destination.
 5. Add process-scoped dependencies to `AppContainer` only when they are application-context-safe and shared. Keep `AppViewModelProvider` stateless.
 6. Add or update unit tests for data and ViewModel behavior, then Compose tests for stable screen interactions.
-7. Run the focused Gradle task first, then the local verification gate documented in [the roadmap](MAINTAINABILITY_SCALABILITY_ROADMAP.md).
+7. Run the focused Gradle task first, then both lines under "Before You Finish" in [CLAUDE.md](../CLAUDE.md).
 
 ## Useful Entry Points
 

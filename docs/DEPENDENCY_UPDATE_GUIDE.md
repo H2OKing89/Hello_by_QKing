@@ -1,81 +1,37 @@
 # Dependency Update Guide
 
-Dependencies are intentionally updated through reviewable pull requests. Dependabot opens weekly grouped pull requests for Gradle dependencies and GitHub Actions; it does not auto-merge them.
+Renovate runs in GitLab once a week and opens merge requests for libraries, plugins and the images of the pipeline. It merges nothing by itself. Never update on the day of a release.
 
-## Sources of Truth
+Versions are in `gradle/libs.versions.toml`, the images in `.gitlab-ci.yml`. Compose libraries get theirs from the Compose BOM and have none of their own.
 
-- Gradle library and plugin versions live in `gradle/libs.versions.toml`.
-- The Gradle wrapper version lives in `gradle/wrapper/gradle-wrapper.properties`.
-- Application release versions live only in `version.properties`.
-- GitHub Action versions are declared directly in `.github/workflows/`.
-- Compose library versions come from the Compose BOM. Do not add independent versions to individual Compose artifacts.
+## Updating Libraries
 
-## Safe Update Procedure
+1. Read what changed, not only the title.
+2. Several updates can share one branch, with one commit each, so that a single one can be taken back. Do not mix them with other changes.
+3. Run both lines from `CLAUDE.md`, "Before You Finish", after each one.
+4. Run all [device tests](TROUBLESHOOTING.md#device-tests), also those of the shrunk build, before merging AndroidX, Compose, Kotlin, navigation, DataStore or test libraries.
+5. Write into `CHANGELOG.md` only what a user can notice.
 
-1. Start a feature branch and review the dependency's release notes, migration notes, and known compatibility requirements.
-2. Update one compatible group at a time. Keep Kotlin, the Compose compiler plugin, Android Gradle Plugin, Gradle, and JDK compatibility in view together.
-3. For a Dependabot pull request, inspect the complete diff before merging. Grouped updates still need individual compatibility review.
-4. Run the smallest relevant check first. For example, use `:app:assembleDebug` for an Android Gradle Plugin or Compose change, and `:app:detekt` for a Detekt update.
-5. Run the full local gate before merging:
+If an update breaks something, take back that one commit. Do not change the app to hide a fault nobody understands.
 
-```bash
-./gradlew :app:testDebugUnitTest \
-  :app:compileDebugAndroidTestKotlin \
-  :app:ktlintCheck \
-  :app:detekt \
-  :app:lintDebug \
-  :app:assembleDebug
-```
+## Updating Gradle
 
-1. After a new Robolectric version, `robolectricAndroid8` and `robolectricAndroid15` in `libs.versions.toml` may need another value. The failed test names the file it looked for.
-1. Run the [device tests](TROUBLESHOOTING.md#device-tests) when the update affects AndroidX, Compose, navigation, DataStore, or test tooling.
-1. Record user-visible behavior or compatibility changes in `CHANGELOG.md` under `Unreleased`.
-
-## Compatibility-Sensitive Groups
-
-### Android Build Tooling
-
-Treat Kotlin, the Kotlin Compose plugin, Android Gradle Plugin, Gradle wrapper, and JDK as a compatibility set. CI uses JDK 17 while the application targets Java and Kotlin bytecode level 11. Check the Android Gradle Plugin compatibility table before changing the wrapper or JDK requirement.
-
-### Compose
-
-The Compose BOM controls the versions of Compose UI, foundation, Material 3, testing, and tooling artifacts. Update the BOM first, retain versionless Compose dependency declarations, and run both lint and connected tests because API or rendering changes can affect Compose behavior.
-
-### AndroidX Test
-
-Keep the `androidx.test.services:test-services` utility APK aligned with the `androidx.test.services:storage` version pulled transitively by AndroidX Test Runner. Verify the resolved storage version after updating JUnit, Espresso, Compose test libraries, or AGP:
+Renovate cannot do this, because the checksum has to change with the version. Take the SHA-256 of the `-bin.zip` from <https://gradle.org/release-checksums/> and run this twice, the second time with the new Gradle:
 
 ```bash
-./gradlew :app:dependencyInsight \
-  --dependency androidx.test.services:storage \
-  --configuration debugAndroidTestRuntimeClasspath \
-  --single-path
+./gradlew wrapper --gradle-version X.Y.Z --distribution-type bin --gradle-distribution-sha256-sum <checksum>
 ```
 
-Run a connected test after changing this group. Without the matching utility APK in `androidTestUtil`, AGP's Unified Test Platform attempts to grant an app-op before `androidx.test.services` has a device UID.
+## What Belongs Together
 
-### Proto and DataStore
+- **Kotlin, the Android Gradle Plugin, Gradle and Java.** Look at the [compatibility table](https://developer.android.com/build/releases/gradle-plugin) first. GitLab uses Java 21. The app itself stays at bytecode level 11.
+- **Compose** may need a newer Android SDK. Then `compileSdk` in `app/build.gradle.kts`, the platform in `scripts/setup-android-ci.sh` and the cache name in `.gitlab-ci.yml` change together. `minSdk` and `targetSdk` stay.
+- **Robolectric:** `robolectricAndroid8` and `robolectricAndroid15` in `libs.versions.toml` may need another value. The failed test names the file it looked for.
+- **AndroidX Test:** `androidx.test.services:test-services` needs the version of `androidx.test.services:storage` that the test runner brings:
 
-The repository uses the `com.google.protobuf` Gradle plugin and a checked-in `.proto` schema. For a major schema or plugin change:
+  ```bash
+  ./gradlew :app:dependencyInsight --dependency androidx.test.services:storage \
+    --configuration debugAndroidTestRuntimeClasspath --single-path
+  ```
 
-```bash
-./gradlew :proto:build :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin
-```
-
-Never reuse a Proto field number for a different meaning. Reserve removed field numbers in the schema. Treat Gradle 10 compatibility warnings from the protobuf toolchain as plugin-compatibility work; do not work around them with platform-specific artifact strings.
-
-### GitHub Actions
-
-Review action updates for changed inputs, permissions, runtime requirements, and deprecations. The Android workflow relies on an emulator action, so validate workflow YAML and inspect the action documentation when it changes.
-
-## Reviewing Dependabot Pull Requests
-
-- Confirm the package and target version match the intended ecosystem.
-- Read breaking-change notes, not only the changelog heading.
-- Check that generated sources and lock-free Gradle resolution remain reproducible.
-- Do not combine an unrelated product change with a dependency update.
-- Merge only after required CI jobs and the local verification gate pass.
-
-## Rollback
-
-If an updated dependency breaks build, lint, tests, or device behavior, revert only that update pull request or commit. Do not change application code merely to mask an unexplained dependency regression. Capture the incompatible version and the failing task in the pull request before retrying with a compatible version.
+- **Protobuf:** never use a field number again for something else. `StoredSettingsTest` has to pass.
