@@ -181,5 +181,5 @@ CompositionLocalProvider(LocalNavigator provides FakeNavigator()) { ... }
 ## SDK Requirements
 
 - **minSdk:** 26 (Android 8.0)
-- **targetSdk:** 36, **compileSdk:** 37
+- **targetSdk:** 36, **compileSdk:** 37.1
 - **Java:** 11 is only the bytecode level. Gradle itself needs JDK 17 or newer

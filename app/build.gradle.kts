@@ -19,8 +19,10 @@ val versionProps =
 
 android {
     namespace = "com.kingpaging.qwelcome"
-    // androidx.lifecycle 2.11.0 requires compiling against API 37+
-    compileSdk = 37
+    // Compose 1.13 requires compiling against API 37.1 or newer
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     testBuildType = providers.gradleProperty("testBuildType").orElse("debug").get()
     require(testBuildType in setOf("debug", "smoke")) { "testBuildType must be debug or smoke" }
 
