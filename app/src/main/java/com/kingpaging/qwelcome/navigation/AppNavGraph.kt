@@ -1,20 +1,26 @@
 package com.kingpaging.qwelcome.navigation
 
+import androidx.activity.BackEventCompat
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,6 +36,7 @@ import androidx.navigation.toRoute
 import com.kingpaging.qwelcome.di.AppContainer
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.ui.CustomerIntakeRoute
+import com.kingpaging.qwelcome.ui.components.LocalIsCurrentScreen
 import com.kingpaging.qwelcome.ui.export.ExportRoute
 import com.kingpaging.qwelcome.ui.import_pkg.ImportRoute
 import com.kingpaging.qwelcome.ui.settings.SettingsRoute
@@ -72,6 +79,13 @@ fun AppNavGraph(
         exitTransition = { fadeOut(tween(durationMillis = 60)) },
         popEnterTransition = { arriveFrom(-slide) },
         popExitTransition = { fadeOut(tween(durationMillis = 60)) },
+        predictivePopEnterTransition = { edge ->
+            slideInHorizontally(swiped) { width ->
+                -width.awayFrom(edge) /
+                    SCREEN_BELOW_SHIFT
+            }
+        },
+        predictivePopExitTransition = { edge -> slideOutHorizontally(swiped) { width -> width.awayFrom(edge) } },
     ) {
         screen<Routes.Main>(navController) {
             CustomerIntakeRoute(
@@ -158,6 +172,8 @@ fun AppNavGraph(
     }
 }
 
+/** The screen below moves a quarter of the way, so it seems to lie underneath. */
+private const val SCREEN_BELOW_SHIFT = 4
 private const val KEY_SAVED_ID = "savedTemplateId"
 private const val KEY_SAVED_IS_NEW = "savedTemplateIsNew"
 
@@ -166,12 +182,22 @@ private fun arriveFrom(offset: Int): EnterTransition =
     fadeIn(tween(durationMillis = 140, delayMillis = 40, easing = LinearOutSlowInEasing)) +
         slideInHorizontally(tween(durationMillis = 200, easing = LinearOutSlowInEasing)) { offset }
 
+/** The finger decides how far this is, so it runs evenly. The time only counts for the rest after letting go. */
+private val swiped = tween<IntOffset>(durationMillis = 250, easing = LinearEasing)
+
+/** The screen follows the finger: to the right from the left edge, to the left from the right edge. */
+private fun Int.awayFrom(swipeEdge: Int) = if (swipeEdge == BackEventCompat.EDGE_RIGHT) -this else this
+
 /** A destination whose screen stops taking touches as soon as it is left. Use it for every new screen too. */
 private inline fun <reified T : Any> NavGraphBuilder.screen(
     navController: NavController,
     noinline content: @Composable (NavBackStackEntry) -> Unit,
 ) = composable<T> { entry ->
-    Box(Modifier.fillMaxSize().ignoreTouchesOnceLeft(navController, entry)) { content(entry) }
+    // Starts with the current entry: during a Back swipe the screen below is drawn anew and must not count as opened.
+    val current by navController.currentBackStackEntryFlow.collectAsState(navController.currentBackStackEntry)
+    CompositionLocalProvider(LocalIsCurrentScreen provides (current?.id == entry.id)) {
+        Box(Modifier.fillMaxSize().ignoreTouchesOnceLeft(navController, entry)) { content(entry) }
+    }
 }
 
 /**

@@ -1,11 +1,15 @@
 package com.kingpaging.qwelcome.navigation
 
+import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -321,6 +325,61 @@ class DestinationViewModelScopeTest {
             assertEquals(TEMPLATE_IN_USE.id, activeTemplateId())
         }
 
+    @Test
+    fun swipingBack_showsTheScreenBelowAndLeavesOnlyWhenFinished() {
+        for ((route, title) in SWIPED_SCREENS) {
+            navigateTo(Routes.Settings)
+            navigateTo(route)
+            assertEquals(listOf(title), announcedScreens())
+
+            swipeBack { dispatchOnBackCancelled() }
+            assertEquals(listOf(title), announcedScreens())
+            composeRule.onNodeWithText(TEMPLATES_ROW).assertDoesNotExist()
+
+            swipeBack { onBackPressed() }
+            assertCurrentDestination<Routes.Settings>()
+            assertEquals(listOf(SETTINGS_BUTTON), announcedScreens())
+            returnToPreviousDestination()
+        }
+    }
+
+    @Test
+    fun swipingBack_asksBeforeAChangedTemplateIsLost() {
+        navigateTo(Routes.TemplateEditor(NEW_TEMPLATE_ID))
+        composeRule.onNode(hasSetTextAction()).performTextInput("Changed")
+        composeRule.waitForIdle()
+
+        pressBack()
+
+        composeRule
+            .onNodeWithText(
+                application.getString(R.string.text_template_unsaved_changes_warning),
+            ).assertIsDisplayed()
+        assertCurrentDestination<Routes.TemplateEditor>()
+    }
+
+    /** Swipes half way, checks that the screen below is seen and nothing is announced yet, then runs [end]. */
+    private fun swipeBack(end: OnBackPressedDispatcher.() -> Unit) {
+        val dispatcher = composeRule.activity.onBackPressedDispatcher
+        val before = announcedScreens()
+
+        fun event(progress: Float) = BackEventCompat(0f, 500f, progress, BackEventCompat.EDGE_LEFT)
+        composeRule.runOnUiThread { dispatcher.dispatchOnBackStarted(event(0f)) }
+        composeRule.waitForIdle()
+        composeRule.runOnUiThread { dispatcher.dispatchOnBackProgressed(event(0.5f)) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(TEMPLATES_ROW).assertIsDisplayed()
+        assertEquals(before, announcedScreens())
+        composeRule.runOnUiThread { dispatcher.end() }
+        composeRule.waitForIdle()
+    }
+
+    private fun announcedScreens(): List<String> =
+        composeRule
+            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
+            .fetchSemanticsNodes()
+            .map { it.config[SemanticsProperties.PaneTitle] }
+
     private fun pressBackAndTap(
         position: Offset,
         delayMillis: Long,
@@ -466,6 +525,15 @@ private const val ONE_FRAME_MILLIS = 16L
 // Written out because these tests also run on the shrunk build, which has no R class to read them from.
 private const val BACK_ARROW = "Back"
 private const val SETTINGS_BUTTON = "Settings"
+
+/** Without AddTemplates, which opens the file picker of the phone at once. */
+private val SWIPED_SCREENS =
+    mapOf(
+        Routes.Export to "Export",
+        Routes.Import to "Import",
+        Routes.TemplateList to "Templates",
+        Routes.TemplateEditor(NEW_TEMPLATE_ID) to "Create template",
+    )
 private const val ADD_TEMPLATE_BUTTON = "Add a template"
 private const val WRITE_TEMPLATE_ENTRY = "Write a new template"
 private const val TEMPLATES_ROW = "Message templates"

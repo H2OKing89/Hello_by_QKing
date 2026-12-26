@@ -42,7 +42,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -82,8 +84,9 @@ internal fun ContentEditorDialog(
         BackHandler(onBack = onDismissRequest)
         val workspaceKeyboardController = LocalSoftwareKeyboardController.current
 
+        val title = stringResource(R.string.label_message)
         Surface(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().semantics { paneTitle = title },
             shape = RectangleShape,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
@@ -104,7 +107,7 @@ internal fun ContentEditorDialog(
                         Text(
                             text = stringResource(R.string.label_message),
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.testTag(TEMPLATE_CONTENT_LABEL_TEST_TAG),
+                            modifier = Modifier.testTag(TEMPLATE_CONTENT_LABEL_TEST_TAG).semantics { heading() },
                         )
                     },
                     navigationIcon = {

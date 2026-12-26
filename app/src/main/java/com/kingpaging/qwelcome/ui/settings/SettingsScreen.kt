@@ -81,9 +81,10 @@ fun SettingsScreen(
             onKeepEditing = { showDiscardDialog = false },
         )
     }
-    BackHandler(onBack = goBack)
+    // On the overview the navigation goes back itself, and shows the screen below while the finger swipes.
+    BackHandler(enabled = section != SettingsSection.OVERVIEW, onBack = goBack)
 
-    CyberpunkBackdrop {
+    CyberpunkBackdrop(screenTitle = stringResource(section.titleResource)) {
         Scaffold(
             modifier = Modifier.imePadding(),
             containerColor = Color.Transparent,

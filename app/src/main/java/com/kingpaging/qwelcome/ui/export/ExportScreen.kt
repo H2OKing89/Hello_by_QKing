@@ -1,6 +1,5 @@
 package com.kingpaging.qwelcome.ui.export
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.SettingsBackupRestore
@@ -25,9 +24,7 @@ fun ExportScreen(
     uiState: ExportUiState,
     actions: ExportActions,
 ) {
-    BackHandler { actions.onBack() }
-
-    CyberpunkBackdrop {
+    CyberpunkBackdrop(screenTitle = stringResource(R.string.title_export)) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {

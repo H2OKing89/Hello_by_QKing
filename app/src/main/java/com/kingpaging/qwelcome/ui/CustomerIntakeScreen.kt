@@ -160,7 +160,7 @@ internal fun CustomerIntakeScreen(
         )
     }
 
-    CyberpunkBackdrop {
+    CyberpunkBackdrop(screenTitle = stringResource(R.string.app_name)) {
         Scaffold(
             modifier = Modifier.imePadding(),
             containerColor = Color.Transparent,

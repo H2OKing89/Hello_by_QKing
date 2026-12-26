@@ -49,6 +49,8 @@ flowchart TD
 - `TemplateListViewModel` keeps library state while the editor is above its back-stack entry. After the library is popped or the process is recreated, persisted templates reload from `SettingsStore` while transient search and tag filters start fresh.
 - `AddTemplatesViewModel` has no `SavedStateHandle`, because AndroidX would fill it from the request of another app. After process loss its page closes instead of reading the clipboard again.
 - `ImportViewModel` and `ExportViewModel` intentionally start fresh when their routes are reopened or recreated after process loss, so staged import data, export results, selections, and pending file actions do not outlive their destination.
+- The navigation handles Back itself and shows the screen below while the finger swipes. Add a `BackHandler` only for something Back must do instead, such as asking about unsaved changes, and keep it disabled the rest of the time: an enabled one hides the screen below.
+- Every screen gives `CyberpunkBackdrop` its `screenTitle`, which TalkBack reads when the screen opens.
 - Import and Export picker effects replay only until their route handles them. The route clears each replayed effect in `finally`, preventing lifecycle STOP/START transitions from launching the same external picker twice.
 
 Use `applicationContext` for process-scoped dependencies and callback work that can outlive its callback. `MainActivity` retains its Activity context for UI operations.
