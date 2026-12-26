@@ -43,7 +43,7 @@ The tests of the shrunk build, which is the app as users get it:
   -Pandroid.testInstrumentationRunnerArguments.class=com.kingpaging.qwelcome.smoke.ReleaseSmokeTest,com.kingpaging.qwelcome.navigation.DestinationViewModelScopeTest,com.kingpaging.qwelcome.data.QrCodeImageServiceTest
 ```
 
-For a single class, add its name to the first command, for example `-Pandroid.testInstrumentationRunnerArguments.class=com.kingpaging.qwelcome.ui.templates.TemplateEditorScreenTest`. When many tests in one run fail on a Samsung phone, run the failed classes again one by one before you look for a fault in the app. On an emulator, Google's keyboard corrects the text that `CustomerIntakePasteTest` types. Switch that keyboard off for this class with `adb shell ime disable`.
+For a single class, add its name to the first command, for example `-Pandroid.testInstrumentationRunnerArguments.class=com.kingpaging.qwelcome.ui.templates.TemplateEditorScreenTest`. When many tests in one run fail on a Samsung phone, run the failed classes again one by one before you look for a fault in the app. On an emulator, Google's keyboard corrects the text that `CustomerIntakePasteTest` types. For this class, list the keyboards with `adb -s <serial> shell ime list -s`, switch Google's off with `adb -s <serial> shell ime disable <id>` and on again afterwards with `ime enable <id>`.
 
 The report is in `app/build/reports/androidTests/connected/`.
 
