@@ -6,13 +6,14 @@ import com.kingpaging.qwelcome.data.DownloadEnqueueResult
 import com.kingpaging.qwelcome.data.DownloadStatus
 import com.kingpaging.qwelcome.data.PendingUpdateDownload
 import com.kingpaging.qwelcome.data.UpdateCheckResult
+import com.kingpaging.qwelcome.data.UpdateProblem
 import com.kingpaging.qwelcome.data.VerificationResult
 import java.util.ArrayDeque
 
 class FakeAppUpdater : AppUpdater {
     var checkForUpdateResult: UpdateCheckResult = UpdateCheckResult.UpToDate
     var enqueueResult: DownloadEnqueueResult =
-        DownloadEnqueueResult.Failed("enqueue not configured")
+        DownloadEnqueueResult.Failed(UpdateProblem.DOWNLOAD_FAILED)
     val downloadStatusQueue: ArrayDeque<DownloadStatus> = ArrayDeque()
     var verificationResult: VerificationResult =
         VerificationResult.Failed("verification not configured")
@@ -55,7 +56,7 @@ class FakeAppUpdater : AppUpdater {
 
     override suspend fun getDownloadStatus(downloadId: Long): DownloadStatus =
         if (downloadStatusQueue.isEmpty()) {
-            DownloadStatus.Failed("No queued fake download status")
+            DownloadStatus.Failed(UpdateProblem.DOWNLOAD_FAILED)
         } else {
             downloadStatusQueue.removeFirst()
         }

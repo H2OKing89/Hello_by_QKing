@@ -179,7 +179,6 @@ class SettingsScreenNavigationTest {
                     privacySettings = PrivacySettings(),
                     activeTemplate = Template(name = "Welcome", content = "Hello {{ customer_name }}, {{ ssid }}"),
                     updateState = UpdateState.Idle,
-                    showDownloadConfirmDialog = false,
                     currentVersion = "1.0.0",
                 ),
             )
@@ -201,10 +200,7 @@ class SettingsScreenNavigationTest {
                                 suppliedState.value = suppliedState.value.copy(profile = it)
                             },
                             onSetScreenCaptureProtectionEnabled = {},
-                            onDismissDownloadConfirmation = {},
-                            onConfirmDownload = {},
-                            onRequestDownloadConfirmation = {},
-                            onDismissUpdate = {},
+                            onDownloadUpdate = {},
                             onRetryInstall = {},
                             onOpenInstallSettings = {},
                             onCheckForUpdate = {},

@@ -18,11 +18,9 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -50,6 +48,7 @@ import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsViewModel
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
 import org.hamcrest.CoreMatchers.allOf
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -87,22 +86,23 @@ class SettingsScreenUpdateDialogTest {
     }
 
     @Test
-    fun updateConfirmationDialog_visibility_follows_viewmodel_flag() {
+    fun anUpdate_hasOneButtonWithVersionAndSize() {
         setScreenContent()
-        val title = appContext.getString(R.string.title_update_available)
+        composeRule
+            .onNodeWithText(
+                appContext.getString(R.string.settings_updates_title),
+            ).performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText("Not checked yet").assertIsDisplayed()
 
-        composeRule.runOnIdle { vm.checkForUpdate() }
-        composeRule.waitForIdle()
+        composeRule.onNodeWithText(appContext.getString(R.string.action_check_updates)).performClick()
+        composeRule.onNodeWithText(appContext.getString(R.string.action_check_updates)).assertDoesNotExist()
+        composeRule.onNodeWithText("Download 9.9.9 (1.2 KB)").performScrollTo().performClick()
 
-        composeRule.onAllNodesWithText(title).assertCountEquals(0)
-
-        composeRule.runOnIdle { vm.requestDownloadConfirmation() }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText(title).assertIsDisplayed()
-
-        composeRule.runOnIdle { vm.dismissDownloadConfirmation() }
-        composeRule.waitForIdle()
-        composeRule.onAllNodesWithText(title).assertCountEquals(0)
+        composeRule.runOnIdle { assertEquals(1, fakeAppUpdater.enqueueCallCount) }
+        // The download fails here. The reason stands beside the same button.
+        composeRule.onNodeWithText(appContext.getString(R.string.error_update_download_failed)).assertIsDisplayed()
+        composeRule.onNodeWithText("Download 9.9.9 (1.2 KB)").assertIsEnabled()
     }
 
     @Test
@@ -128,7 +128,6 @@ class SettingsScreenUpdateDialogTest {
                             privacySettings = PrivacySettings(),
                             activeTemplate = Template(name = "Plain State", content = "Message"),
                             updateState = UpdateState.Idle,
-                            showDownloadConfirmDialog = false,
                             currentVersion = "1.0.0",
                         ),
                     onBack = {},
@@ -137,10 +136,7 @@ class SettingsScreenUpdateDialogTest {
                     onOpenTemplates = {},
                     onSaveProfile = {},
                     onSetScreenCaptureProtectionEnabled = {},
-                    onDismissDownloadConfirmation = {},
-                    onConfirmDownload = {},
-                    onRequestDownloadConfirmation = {},
-                    onDismissUpdate = {},
+                    onDownloadUpdate = {},
                     onRetryInstall = {},
                     onOpenInstallSettings = {},
                     onCheckForUpdate = {},
@@ -176,7 +172,7 @@ class SettingsScreenUpdateDialogTest {
                                     bytesDownloaded = 512L,
                                     totalBytes = 1024L,
                                 ),
-                            downloadActions = UpdateDownloadActions({}, {}, {}, {}),
+                            downloadActions = UpdateDownloadActions({}, {}, {}),
                             navigationActions = UpdateNavigationActions({}, {}),
                         )
                     }
@@ -200,9 +196,7 @@ class SettingsScreenUpdateDialogTest {
             .assertIsDisplayed()
         composeRule
             .onNodeWithText(appContext.getString(R.string.action_check_updates))
-            .performScrollTo()
-            .assertIsDisplayed()
-            .assertIsNotEnabled()
+            .assertDoesNotExist()
         composeRule
             .onNodeWithText(appContext.getString(R.string.action_open_release_page))
             .performScrollTo()
@@ -220,7 +214,7 @@ class SettingsScreenUpdateDialogTest {
                             UpdateState.ReadyToInstall(
                                 PendingUpdateDownload(42L, "/tmp/app.apk", availableUpdate),
                             ),
-                        downloadActions = UpdateDownloadActions({}, {}, {}, {}),
+                        downloadActions = UpdateDownloadActions({}, {}, {}),
                         navigationActions = UpdateNavigationActions({}, {}),
                     )
                 }

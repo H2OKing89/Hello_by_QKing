@@ -68,15 +68,15 @@ class GitHubAppUpdater internal constructor(
         withContext(Dispatchers.IO) {
             try {
                 if (!UpdateChecker.isTrustedHttpsUrl(update.downloadUrl)) {
-                    return@withContext DownloadEnqueueResult.Failed("Blocked untrusted update link")
+                    return@withContext notStarted("Blocked untrusted update link")
                 }
 
                 val downloadsDir =
                     appContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-                        ?: return@withContext DownloadEnqueueResult.Failed("Downloads directory unavailable")
+                        ?: return@withContext notStarted("Downloads directory unavailable")
                 val updatesDir = File(downloadsDir, "updates")
                 if (!updatesDir.exists() && !updatesDir.mkdirs()) {
-                    return@withContext DownloadEnqueueResult.Failed("Unable to create updates directory")
+                    return@withContext notStarted("Unable to create updates directory")
                 }
 
                 val previous = pendingDownloadStore.read()
@@ -90,9 +90,7 @@ class GitHubAppUpdater internal constructor(
                 if (destinationFile.exists()) {
                     val deleted = destinationFile.delete()
                     if (!deleted) {
-                        return@withContext DownloadEnqueueResult.Failed(
-                            "Unable to replace existing update file",
-                        )
+                        return@withContext notStarted("Unable to replace existing update file")
                     }
                 }
 
@@ -125,10 +123,10 @@ class GitHubAppUpdater internal constructor(
                 DownloadEnqueueResult.Started(downloadId = downloadId, apkPath = apkPath)
             } catch (e: java.io.IOException) {
                 logError("Failed to enqueue update download", e)
-                DownloadEnqueueResult.Failed("Failed to start download: ${e.message}")
+                DownloadEnqueueResult.Failed(UpdateProblem.DOWNLOAD_FAILED)
             } catch (e: IllegalArgumentException) {
                 logError("Failed to enqueue update download", e)
-                DownloadEnqueueResult.Failed("Failed to start download: ${e.message}")
+                DownloadEnqueueResult.Failed(UpdateProblem.DOWNLOAD_FAILED)
             }
         }
 
@@ -139,13 +137,13 @@ class GitHubAppUpdater internal constructor(
                 downloadManager.query(query)
                     ?: run {
                         downloadPaths.remove(downloadId)
-                        return@withContext DownloadStatus.Failed("Download query failed")
+                        return@withContext downloadLost("Download query failed")
                     }
 
             cursor.use {
                 if (!it.moveToFirst()) {
                     downloadPaths.remove(downloadId)
-                    return@withContext DownloadStatus.Failed("Download no longer available")
+                    return@withContext downloadLost("Download no longer available")
                 }
 
                 val status = it.getInt(DownloadManager.COLUMN_STATUS)
@@ -168,7 +166,7 @@ class GitHubAppUpdater internal constructor(
                                 localUri?.let { uri -> Uri.parse(uri).path }
                             }
                         if (localPath.isNullOrBlank()) {
-                            DownloadStatus.Failed("Downloaded file path is unavailable")
+                            downloadLost("Downloaded file path is unavailable")
                         } else {
                             DownloadStatus.Succeeded(localPath)
                         }
@@ -177,14 +175,13 @@ class GitHubAppUpdater internal constructor(
                     DownloadManager.STATUS_FAILED -> {
                         downloadPaths.remove(downloadId)
                         val reasonCode = it.getInt(DownloadManager.COLUMN_REASON)
-                        val reasonMessage = mapDownloadFailure(reasonCode)
-                        logError("Update download failed ($reasonCode): $reasonMessage", null)
-                        DownloadStatus.Failed(reasonMessage)
+                        logError("Update download failed ($reasonCode)", null)
+                        DownloadStatus.Failed(downloadProblem(reasonCode))
                     }
 
                     else -> {
                         downloadPaths.remove(downloadId)
-                        DownloadStatus.Failed("Unknown download status")
+                        downloadLost("Unknown download status")
                     }
                 }
             }
@@ -376,18 +373,21 @@ class GitHubAppUpdater internal constructor(
         return digest.toHexLowercase()
     }
 
-    private fun mapDownloadFailure(reasonCode: Int): String =
+    private fun notStarted(reason: String): DownloadEnqueueResult {
+        logError(reason, null)
+        return DownloadEnqueueResult.Failed(UpdateProblem.DOWNLOAD_FAILED)
+    }
+
+    private fun downloadLost(reason: String): DownloadStatus {
+        logError(reason, null)
+        return DownloadStatus.Failed(UpdateProblem.DOWNLOAD_FAILED)
+    }
+
+    private fun downloadProblem(reasonCode: Int): UpdateProblem =
         when (reasonCode) {
-            DownloadManager.ERROR_CANNOT_RESUME -> "Download cannot resume"
-            DownloadManager.ERROR_DEVICE_NOT_FOUND -> "Storage device unavailable"
-            DownloadManager.ERROR_FILE_ALREADY_EXISTS -> "Download file already exists"
-            DownloadManager.ERROR_FILE_ERROR -> "File write error"
-            DownloadManager.ERROR_HTTP_DATA_ERROR -> "Network transfer error"
-            DownloadManager.ERROR_INSUFFICIENT_SPACE -> "Not enough storage space"
-            DownloadManager.ERROR_TOO_MANY_REDIRECTS -> "Too many redirects while downloading"
-            DownloadManager.ERROR_UNHANDLED_HTTP_CODE -> "Server returned an unsupported response"
-            DownloadManager.ERROR_UNKNOWN -> "Unknown download error"
-            else -> "Download failed"
+            DownloadManager.ERROR_INSUFFICIENT_SPACE -> UpdateProblem.NO_SPACE
+            DownloadManager.ERROR_HTTP_DATA_ERROR -> UpdateProblem.NO_CONNECTION
+            else -> UpdateProblem.DOWNLOAD_FAILED
         }
 
     private fun logError(

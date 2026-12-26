@@ -1,20 +1,19 @@
 <resources>
     <string name="settings_updates_app_description">Wi-Fi welcome messages for every install.</string>
     <string name="settings_updates_card_title">App updates</string>
-    <string name="settings_updates_idle_title">Ready when you are</string>
-    <string name="settings_updates_idle_description">Check for the latest release.</string>
-    <string name="settings_updates_dismissed_title">Update dismissed</string>
-    <string name="settings_updates_dismissed_description">You can check again whenever you\'re ready.</string>
-    <string name="settings_updates_checking_description">Looking for the latest release.</string>
-    <string name="settings_updates_current_description">You\'re using the latest available version.</string>
-    <string name="settings_updates_available_description">A newer version is ready to download (%1$s).</string>
+    <string name="settings_updates_idle_title">Not checked yet</string>
+    <string name="settings_updates_available_description">The download may use mobile data.</string>
     <string name="settings_updates_queued_description">Waiting for the download to start.</string>
     <string name="settings_updates_come_back_hint">Come back here to install. You will not get a message when it is done.</string>
-    <string name="settings_updates_verifying_description">Checking the downloaded update before installation.</string>
     <string name="settings_updates_ready_description">Version %1$s is ready. Installing closes the app and clears the customer on the form.</string>
     <string name="settings_updates_permission_title">Allow installation</string>
     <string name="settings_updates_installing_description">Finish installing in the Android installer.</string>
     <string name="settings_updates_error_title">Update needs attention</string>
+    <string name="error_update_no_connection">No connection. Try again when you are online.</string>
+    <string name="error_update_github_busy">GitHub is busy. Try again later.</string>
+    <string name="error_update_check_failed">The update could not be checked. Try again later.</string>
+    <string name="error_update_no_space">Not enough free space on the phone.</string>
+    <string name="error_update_download_failed">The download did not work. Try again.</string>
+    <string name="error_update_unsafe_file">The downloaded file did not pass the safety check, so it is not installed. Open the release page to get the app from there.</string>
     <string name="error_update_file_changed">The downloaded file is missing or was changed. Download it again.</string>
-    <string name="settings_updates_dismiss_action">Not now</string>
 </resources>

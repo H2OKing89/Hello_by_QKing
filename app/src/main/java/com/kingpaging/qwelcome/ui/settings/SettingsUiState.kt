@@ -10,6 +10,5 @@ data class SettingsUiState(
     val privacySettings: PrivacySettings?,
     val activeTemplate: Template,
     val updateState: UpdateState,
-    val showDownloadConfirmDialog: Boolean,
     val currentVersion: String,
 )

@@ -34,7 +34,6 @@ import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
 import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonDiscardDialog
 import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
-import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
 
 @Suppress("CyclomaticComplexMethod", "FunctionNaming", "LongMethod", "LongParameterList")
 @Composable
@@ -46,10 +45,7 @@ fun SettingsScreen(
     onOpenTemplates: () -> Unit,
     onSaveProfile: (TechProfile) -> Unit,
     onSetScreenCaptureProtectionEnabled: (Boolean) -> Unit,
-    onDismissDownloadConfirmation: () -> Unit,
-    onConfirmDownload: () -> Unit,
-    onRequestDownloadConfirmation: () -> Unit,
-    onDismissUpdate: () -> Unit,
+    onDownloadUpdate: () -> Unit,
     onRetryInstall: () -> Unit,
     onOpenInstallSettings: () -> Unit,
     onCheckForUpdate: () -> Unit,
@@ -83,14 +79,6 @@ fun SettingsScreen(
                 section = SettingsSection.OVERVIEW
             },
             onKeepEditing = { showDiscardDialog = false },
-        )
-    }
-    val availableUpdate = uiState.updateState as? UpdateState.Available
-    if (uiState.showDownloadConfirmDialog && availableUpdate != null) {
-        SettingsDownloadConfirmation(
-            available = availableUpdate,
-            onConfirm = onConfirmDownload,
-            onDismiss = onDismissDownloadConfirmation,
         )
     }
     BackHandler(onBack = goBack)
@@ -176,8 +164,7 @@ fun SettingsScreen(
                                 updateState = uiState.updateState,
                                 downloadActions =
                                     UpdateDownloadActions(
-                                        onRequestDownloadConfirmation = onRequestDownloadConfirmation,
-                                        onDismissUpdate = onDismissUpdate,
+                                        onDownload = onDownloadUpdate,
                                         onRetryInstall = onRetryInstall,
                                         onOpenInstallSettings = onOpenInstallSettings,
                                     ),

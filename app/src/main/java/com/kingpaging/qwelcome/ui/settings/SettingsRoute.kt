@@ -40,7 +40,6 @@ fun SettingsRoute(
     val privacySettings by viewModel.privacySettings.collectAsStateWithLifecycle()
     val activeTemplate by viewModel.activeTemplate.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
-    val showDownloadConfirmDialog by viewModel.showDownloadConfirmDialog.collectAsStateWithLifecycle()
     val noBrowserMessage = stringResource(R.string.toast_no_browser)
     val profileSavedMessage by rememberUpdatedState(stringResource(R.string.settings_profile_saved))
 
@@ -91,7 +90,6 @@ fun SettingsRoute(
                 privacySettings = privacySettings,
                 activeTemplate = activeTemplate,
                 updateState = updateState,
-                showDownloadConfirmDialog = showDownloadConfirmDialog,
                 currentVersion = viewModel.currentVersion,
             ),
         onBack = onBack,
@@ -100,10 +98,7 @@ fun SettingsRoute(
         onOpenTemplates = onOpenTemplates,
         onSaveProfile = viewModel::save,
         onSetScreenCaptureProtectionEnabled = viewModel::setScreenCaptureProtectionEnabled,
-        onDismissDownloadConfirmation = viewModel::dismissDownloadConfirmation,
-        onConfirmDownload = viewModel::confirmDownloadFromDialog,
-        onRequestDownloadConfirmation = viewModel::requestDownloadConfirmation,
-        onDismissUpdate = viewModel::dismissUpdate,
+        onDownloadUpdate = viewModel::startUpdateDownload,
         onRetryInstall = viewModel::retryInstallAfterPermission,
         onOpenInstallSettings = {
             launchIntent(

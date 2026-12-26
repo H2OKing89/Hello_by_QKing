@@ -262,7 +262,7 @@ class GitHubAppUpdaterTest {
 
             val result = updater.enqueueDownload(update)
             assertTrue(result is DownloadEnqueueResult.Failed)
-            assertTrue((result as DownloadEnqueueResult.Failed).message.contains("replace existing"))
+            assertEquals(DownloadEnqueueResult.Failed(UpdateProblem.DOWNLOAD_FAILED), result)
             verify(exactly = 0) { downloadManager.enqueue(any()) }
         }
 
