@@ -39,7 +39,8 @@ internal fun StartupRecoveryScreen(
     var confirmDefaults by rememberSaveable { mutableStateOf(false) }
     val settingsDamaged = (state as? AppStartupState.Failed)?.settingsDamaged == true
 
-    RecoveryViewport {
+    val title = if (state is AppStartupState.Failed) stringResource(R.string.startup_failed_title) else null
+    RecoveryViewport(title) {
         if (state == AppStartupState.Loading) {
             CircularProgressIndicator()
             Text(stringResource(R.string.startup_loading))
@@ -94,8 +95,11 @@ private fun ConfirmDefaultSettings(
 }
 
 @Composable
-private fun RecoveryViewport(content: @Composable ColumnScope.() -> Unit) {
-    CyberpunkBackdrop {
+private fun RecoveryViewport(
+    screenTitle: String?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    CyberpunkBackdrop(screenTitle = screenTitle) {
         Box(
             modifier = Modifier.fillMaxSize().safeDrawingPadding(),
             contentAlignment = Alignment.Center,
