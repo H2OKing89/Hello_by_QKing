@@ -16,7 +16,7 @@ A modern Android app for fiber internet technicians to quickly send professional
 - **Light and Dark Themes** — Calm navy and lavender surfaces that follow the system setting
 - **Custom Templates** — Create and manage multiple message templates
 - **Import/Export** — Backup and share templates between devices
-- **Privacy-Focused** — Customer details are never saved: they stay in memory, and leave the app only in the message you send or share and in the QR sign you save, share or print. The picture of a shared QR sign stays in the app for a day or until it is next opened after that. The form is cleared after 10 minutes without activity (30 while the QR code is open), at the latest when the app is opened again. If Android closed the app in the background, the form comes back within these 10 minutes. The app sends no crash reports or usage data
+- **Privacy-Focused** — Customer details are never saved: they stay in memory, and leave the app only in the message you send or share and in the QR sign you save, share or print. The picture of a shared QR sign stays in the app for at least a day. After that it is deleted when the app starts anew or the next sign is shared. The form is cleared after 10 minutes without activity (30 while the QR code is open), at the latest when the app is opened again. If Android closed the app in the background, the form comes back within these 10 minutes. The app sends no crash reports or usage data
 - **Input Validation** — Real-time validation with helpful error messages
 
 ## Requirements
@@ -35,20 +35,22 @@ A modern Android app for fiber internet technicians to quickly send professional
 
 ### Option B: Build from Source
 
-You need Java 21 and the Android SDK. Android Studio brings both; if the build finds no Java, set `JAVA_HOME` to the folder shown in Android Studio under **Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK**. Without Android Studio, on Linux with `curl`, `unzip` and a JDK 21:
+**With Android Studio:** clone `https://github.com/H2OKing89/Hello_by_QKing.git`, open the folder and run the app. Android Studio brings Java and the Android SDK.
+
+**Without it**, on Linux with `curl`, `unzip` and a JDK 21:
 
 ```bash
 git clone https://github.com/H2OKing89/Hello_by_QKing.git
 cd Hello_by_QKing
 
-# Only without Android Studio: puts the Android SDK into this folder
+# Puts the Android SDK into this folder
 export ANDROID_HOME="$HOME/android-sdk"
 bash scripts/setup-android-ci.sh
 
 ./gradlew :app:assembleDebug
 ```
 
-On Windows the last line is `gradlew.bat :app:assembleDebug`. The app is then in `app/build/outputs/apk/debug/app-debug.apk`. It installs beside the real app.
+The app is then in `app/build/outputs/apk/debug/app-debug.apk`. It installs beside the real app.
 
 ## Tech Stack
 
