@@ -16,7 +16,7 @@ A modern Android app for fiber internet technicians to quickly send professional
 - **Light and Dark Themes** — Calm navy and lavender surfaces that follow the system setting
 - **Custom Templates** — Create and manage multiple message templates
 - **Import/Export** — Backup and share templates between devices
-- **Privacy-Focused** — Customer details are never saved: they stay in memory, and leave the app only in the message you send or share and in the QR sign you save, share or print. The picture of a shared QR sign stays in the app for at least a day. After that it is deleted when the app starts anew or the next sign is shared. The form is cleared after 10 minutes without activity (30 while the QR code is open), at the latest when the app is opened again. If Android closed the app in the background, the form comes back within these 10 minutes. The app sends no crash reports or usage data
+- **Privacy-Focused** — The form is kept in memory only. It is cleared after 10 minutes without activity (30 while the QR code is open), at the latest when the app is opened again. If Android closed the app in the background, the form comes back within these 10 minutes. Details leave the form only in the message you send or share and in the QR sign you save, share or print. For sharing, the app saves a picture of the sign in its own cache, with the Wi-Fi name and password on it. It is deleted once it is a day old, when the app starts anew or the next sign is shared. The app sends no crash reports or usage data
 - **Input Validation** — Real-time validation with helpful error messages
 
 ## Requirements
@@ -37,7 +37,7 @@ A modern Android app for fiber internet technicians to quickly send professional
 
 **With Android Studio:** clone `https://github.com/H2OKing89/Hello_by_QKing.git`, open the folder and run the app. Android Studio brings Java and the Android SDK.
 
-**Without it**, on Linux with `curl`, `unzip` and a JDK 21:
+**Without it**, on Linux with `git`, `curl`, `unzip` and a JDK 21:
 
 ```bash
 git clone https://github.com/H2OKing89/Hello_by_QKing.git
