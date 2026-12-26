@@ -146,7 +146,7 @@ renovate:
   timeout: 20 minutes
   resource_group: renovate
   image:
-    name: renovate/renovate:45.35.2@sha256:180e4b004327273361388434e62b916fc8555e8041ff5ec1a997df9b2a9cccdb
+    name: renovate/renovate:45.50.2@sha256:489303726ea3429d9030ba01bb0a1a61a625a24037e6824f6d7d4767452ad955
     entrypoint: [""]
   environment:
     name: renovate
