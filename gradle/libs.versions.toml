@@ -27,7 +27,7 @@ robolectricAndroid15 = "15-robolectric-14663667-2-i7"
 # Navigation Compose
 navigationCompose = "2.10.2"
 ktlint = "14.2.0"
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.8"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
