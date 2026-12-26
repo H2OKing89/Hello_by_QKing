@@ -25,6 +25,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.AppStartupState
@@ -45,7 +47,11 @@ internal fun StartupRecoveryScreen(
             CircularProgressIndicator()
             Text(stringResource(R.string.startup_loading))
         } else if (state is AppStartupState.Failed) {
-            Text(stringResource(R.string.startup_failed_title), style = MaterialTheme.typography.headlineSmall)
+            Text(
+                stringResource(R.string.startup_failed_title),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() },
+            )
             Text(
                 stringResource(if (settingsDamaged) R.string.startup_damaged_body else R.string.startup_failed_body),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
