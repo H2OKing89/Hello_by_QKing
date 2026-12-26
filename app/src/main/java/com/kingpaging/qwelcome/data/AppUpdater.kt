@@ -37,7 +37,7 @@ sealed class DownloadEnqueueResult {
     ) : DownloadEnqueueResult()
 
     data class Failed(
-        val message: String,
+        val problem: UpdateProblem,
     ) : DownloadEnqueueResult()
 }
 
@@ -52,7 +52,7 @@ sealed class DownloadStatus {
     ) : DownloadStatus()
 
     data class Failed(
-        val message: String,
+        val problem: UpdateProblem,
     ) : DownloadStatus()
 }
 
@@ -61,6 +61,7 @@ sealed class VerificationResult {
         val apkPath: String,
     ) : VerificationResult()
 
+    /** @param message for the log and tests, never for the page */
     data class Failed(
         val message: String,
     ) : VerificationResult()

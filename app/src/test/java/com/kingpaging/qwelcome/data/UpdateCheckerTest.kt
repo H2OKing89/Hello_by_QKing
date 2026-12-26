@@ -54,8 +54,7 @@ class UpdateCheckerTest {
             """.trimIndent()
 
         val result = UpdateChecker.parseUpdateResponse(response, currentVersionName = "2.5.0")
-        assertTrue(result is UpdateCheckResult.Error)
-        assertTrue((result as UpdateCheckResult.Error).message.contains("digest"))
+        assertEquals(UpdateCheckResult.Error(UpdateProblem.CHECK_FAILED), result)
     }
 
     @Test
@@ -77,8 +76,7 @@ class UpdateCheckerTest {
             """.trimIndent()
 
         val result = UpdateChecker.parseUpdateResponse(response, currentVersionName = "2.5.0")
-        assertTrue(result is UpdateCheckResult.Error)
-        assertTrue((result as UpdateCheckResult.Error).message.contains("Invalid release URL"))
+        assertEquals(UpdateCheckResult.Error(UpdateProblem.CHECK_FAILED), result)
     }
 
     @Test
@@ -147,8 +145,7 @@ class UpdateCheckerTest {
             """.trimIndent()
 
         val result = UpdateChecker.parseUpdateResponse(response, currentVersionName = "2.5.0")
-        assertTrue(result is UpdateCheckResult.Error)
-        assertTrue((result as UpdateCheckResult.Error).message.contains("no APK", ignoreCase = true))
+        assertEquals(UpdateCheckResult.Error(UpdateProblem.CHECK_FAILED), result)
     }
 
     @Test
@@ -175,7 +172,21 @@ class UpdateCheckerTest {
             """.trimIndent()
 
         val result = UpdateChecker.parseUpdateResponse(response, currentVersionName = "2.5.0")
-        assertTrue(result is UpdateCheckResult.Error)
-        assertTrue((result as UpdateCheckResult.Error).message.contains("no APK", ignoreCase = true))
+        assertEquals(UpdateCheckResult.Error(UpdateProblem.CHECK_FAILED), result)
+    }
+
+    @Test
+    fun `only a real answer can say up to date`() {
+        val upToDate = """{"tag_name":"v1.0.0","html_url":"https://github.com","assets":[]}"""
+
+        fun answer(code: Int) = UpdateChecker.readAnswer(code, currentVersionName = "1.0.0") { upToDate }
+
+        assertEquals(UpdateCheckResult.UpToDate, answer(200))
+        listOf(403, 429).forEach {
+            assertEquals("$it", UpdateCheckResult.Error(UpdateProblem.GITHUB_BUSY), answer(it))
+        }
+        listOf(404, 500, 503).forEach {
+            assertEquals("$it", UpdateCheckResult.Error(UpdateProblem.CHECK_FAILED), answer(it))
+        }
     }
 }

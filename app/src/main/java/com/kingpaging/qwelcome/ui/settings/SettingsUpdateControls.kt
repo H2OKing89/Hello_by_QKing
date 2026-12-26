@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
@@ -21,51 +20,30 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
 
+/** The only button while an update is offered. It says what is loaded and how much. */
 @Composable
-internal fun UpdateAvailableControls(
+internal fun UpdateDownloadAction(
     version: String,
-    onRequestDownloadConfirmation: () -> Unit,
-    onDismissUpdate: () -> Unit,
+    sizeBytes: Long,
+    onDownload: () -> Unit,
 ) {
-    val availability = stringResource(R.string.status_update_available, version)
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        NeonButton(
-            onClick = onRequestDownloadConfirmation,
-            modifier = Modifier.fillMaxWidth().semantics { stateDescription = availability },
-            style = NeonButtonStyle.PRIMARY,
-        ) {
-            Icon(
-                Icons.Filled.Download,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.action_download_update))
-        }
-        TextButton(
-            onClick = onDismissUpdate,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(
-                Icons.Filled.Close,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.settings_updates_dismiss_action))
-        }
+    NeonButton(onClick = onDownload, modifier = Modifier.fillMaxWidth()) {
+        Icon(
+            Icons.Filled.Download,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.action_download_update, version, formatBytes(sizeBytes)))
     }
 }
 
@@ -77,11 +55,16 @@ internal fun UpdateStatusText(
 }
 
 @Composable
-internal fun UpdateStatusText(text: String) {
+internal fun UpdateStatusText(
+    text: String,
+    isProblem: Boolean = false,
+) {
     Text(
         text,
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (isProblem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        // The title goes back to the offer, so TalkBack has to say the reason by itself.
+        modifier = if (isProblem) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
     )
 }
 

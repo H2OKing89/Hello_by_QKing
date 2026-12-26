@@ -24,9 +24,6 @@
     <string name="toast_form_cleared">Form cleared for new customer</string>
     <string name="action_undo">Undo</string>
     <string name="toast_no_browser">No browser found to open the link</string>
-    <string name="toast_check_cooldown">Checked just now. Try again in %1$d s.</string>
-    <string name="toast_rate_limited_retry">GitHub is busy. Try again in %1$d s.</string>
-    <string name="toast_rate_limited">GitHub is busy. Try again later.</string>
 
     <!-- Navigator -->
     <string name="toast_no_messaging_app">No messaging app found</string>
@@ -204,9 +201,7 @@
     <string name="label_version_format">Version %1$s</string>
     <string name="status_up_to_date">Up to date</string>
     <string name="status_update_available">v%1$s available</string>
-    <string name="title_update_available">Update available</string>
-    <string name="text_update_download_confirm">Download v%1$s (%2$s)? This may use mobile data.</string>
-    <string name="action_download_update">Download update</string>
+    <string name="action_download_update">Download %1$s (%2$s)</string>
     <string name="status_download_queued">Download queued&#8230;</string>
     <string name="status_downloading_unknown">Downloading update&#8230;</string>
     <string name="status_downloading_progress">Downloading %1$s of %2$s (%3$d%%)</string>

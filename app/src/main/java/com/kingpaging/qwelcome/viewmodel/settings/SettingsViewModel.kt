@@ -2,7 +2,6 @@ package com.kingpaging.qwelcome.viewmodel.settings
 
 import android.content.Intent
 import android.util.Log
-import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kingpaging.qwelcome.BuildConfig
@@ -16,6 +15,7 @@ import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.UpdateCheckResult
+import com.kingpaging.qwelcome.data.UpdateProblem
 import com.kingpaging.qwelcome.data.VerificationResult
 import com.kingpaging.qwelcome.util.ResourceProvider
 import kotlinx.coroutines.CancellationException
@@ -110,14 +110,6 @@ class SettingsViewModel(
     private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
 
-    /** Download confirmation dialog visibility for SettingsScreen. */
-    private val _showDownloadConfirmDialog = MutableStateFlow(false)
-    val showDownloadConfirmDialog: StateFlow<Boolean> = _showDownloadConfirmDialog.asStateFlow()
-
-    /** Timestamp of last successful update check start (milliseconds). */
-    @VisibleForTesting
-    internal var lastCheckTimeMillis: Long = 0L
-
     private var recoveryAttempted = false
 
     /** Reconnect to DownloadManager once when settings is opened after process recreation. */
@@ -138,7 +130,7 @@ class SettingsViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Unable to restore the downloaded update", e)
-                _updateState.value = UpdateState.Error(updaterErrorMessage(e))
+                _updateState.value = UpdateState.Error(describe(UpdateProblem.CHECK_FAILED))
             }
         }
     }
@@ -162,26 +154,9 @@ class SettingsViewModel(
     fun checkForUpdate() {
         if (_updateState.value.isBusy) return
 
-        // Enforce 60-second cooldown between checks
-        val now = System.currentTimeMillis()
-        val elapsed = now - lastCheckTimeMillis
-        val cooldownMs = COOLDOWN_SECONDS * 1000L
-        if (lastCheckTimeMillis != 0L && elapsed < cooldownMs) {
-            val remainingSeconds = ((cooldownMs - elapsed) / 1000).coerceAtLeast(1)
-            viewModelScope.launch {
-                _settingsEvents.emit(
-                    SettingsEvent.ShowToastError(
-                        resourceProvider.getString(R.string.toast_check_cooldown, remainingSeconds),
-                    ),
-                )
-            }
-            return
-        }
-        lastCheckTimeMillis = now
         _updateState.value = UpdateState.Checking
 
         viewModelScope.launch {
-            _showDownloadConfirmDialog.value = false
             applyUpdateCheckResult(appUpdater.checkForUpdate(currentVersion))
         }
     }
@@ -191,19 +166,7 @@ class SettingsViewModel(
             when (result) {
                 is UpdateCheckResult.UpdateAvailable -> result.toAvailableState()
                 is UpdateCheckResult.UpToDate -> UpdateState.UpToDate
-                is UpdateCheckResult.Error -> UpdateState.Error(result.message)
-                is UpdateCheckResult.RateLimited -> {
-                    val message =
-                        if (result.retryAfterSeconds != null) {
-                            resourceProvider.getString(
-                                R.string.toast_rate_limited_retry,
-                                result.retryAfterSeconds,
-                            )
-                        } else {
-                            resourceProvider.getString(R.string.toast_rate_limited)
-                        }
-                    UpdateState.Error(message)
-                }
+                is UpdateCheckResult.Error -> UpdateState.Error(describe(result.problem))
             }
     }
 
@@ -215,7 +178,7 @@ class SettingsViewModel(
             try {
                 when (val enqueueResult = appUpdater.enqueueDownload(available.toUpdateAvailable())) {
                     is DownloadEnqueueResult.Failed -> {
-                        _updateState.value = UpdateState.Error(enqueueResult.message)
+                        _updateState.value = available.failed(enqueueResult.problem)
                     }
                     is DownloadEnqueueResult.Started -> {
                         monitorDownload(available, enqueueResult.downloadId)
@@ -224,7 +187,8 @@ class SettingsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _updateState.value = UpdateState.Error(updaterErrorMessage(e))
+                Log.e(TAG, "Unable to start the update download", e)
+                _updateState.value = available.failed(UpdateProblem.DOWNLOAD_FAILED)
             }
         }
     }
@@ -244,28 +208,6 @@ class SettingsViewModel(
 
     fun openUnknownSourcesSettingsIntent(): Intent = appUpdater.createUnknownSourcesSettingsIntent()
 
-    /** Dismiss update notification */
-    fun dismissUpdate() {
-        if (_updateState.value.isBusy) return
-        _updateState.value = UpdateState.Dismissed
-        _showDownloadConfirmDialog.value = false
-    }
-
-    fun requestDownloadConfirmation() {
-        if (_updateState.value is UpdateState.Available) {
-            _showDownloadConfirmDialog.value = true
-        }
-    }
-
-    fun dismissDownloadConfirmation() {
-        _showDownloadConfirmDialog.value = false
-    }
-
-    fun confirmDownloadFromDialog() {
-        _showDownloadConfirmDialog.value = false
-        startUpdateDownload()
-    }
-
     private suspend fun monitorDownload(
         available: UpdateState.Available,
         downloadId: Long,
@@ -283,7 +225,8 @@ class SettingsViewModel(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    _updateState.value = UpdateState.Error(updaterErrorMessage(e))
+                    Log.e(TAG, "Unable to follow the update download", e)
+                    _updateState.value = available.failed(UpdateProblem.DOWNLOAD_FAILED)
                     return
                 }
 
@@ -309,14 +252,15 @@ class SettingsViewModel(
                         PendingUpdateDownload(downloadId, status.apkPath, available.toUpdateAvailable())
                     _updateState.value =
                         when (val result = verifyDownload(download)) {
-                            is VerificationResult.Failed -> UpdateState.Error(result.message)
+                            is VerificationResult.Failed ->
+                                UpdateState.Error(describe(UpdateProblem.UNSAFE_FILE))
                             is VerificationResult.Success -> UpdateState.ReadyToInstall(download)
                         }
                     return
                 }
                 is DownloadStatus.Failed -> {
                     appUpdater.forgetPendingDownload(downloadId)
-                    _updateState.value = UpdateState.Error(status.message)
+                    _updateState.value = available.failed(status.problem)
                     return
                 }
             }
@@ -333,9 +277,12 @@ class SettingsViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Unable to check the downloaded update", e)
-                VerificationResult.Failed(updaterErrorMessage(e))
+                VerificationResult.Failed("Unable to check the file")
             }
-        if (result is VerificationResult.Failed) appUpdater.forgetPendingDownload(download.downloadId)
+        if (result is VerificationResult.Failed) {
+            Log.e(TAG, "Update refused: ${result.message}")
+            appUpdater.forgetPendingDownload(download.downloadId)
+        }
         return result
     }
 
@@ -392,14 +339,22 @@ class SettingsViewModel(
         )
 
     companion object {
-        internal const val COOLDOWN_SECONDS = 60
         private const val DOWNLOAD_POLL_INTERVAL_MS = 600L
     }
 
-    private fun updaterErrorMessage(exception: Exception): String {
-        val detail = exception.message?.takeIf { it.isNotBlank() } ?: "Unexpected updater error"
-        return "Update failed: $detail"
-    }
+    private fun UpdateState.Available.failed(problem: UpdateProblem) = copy(downloadProblem = describe(problem))
+
+    private fun describe(problem: UpdateProblem): String =
+        resourceProvider.getString(
+            when (problem) {
+                UpdateProblem.NO_CONNECTION -> R.string.error_update_no_connection
+                UpdateProblem.GITHUB_BUSY -> R.string.error_update_github_busy
+                UpdateProblem.CHECK_FAILED -> R.string.error_update_check_failed
+                UpdateProblem.NO_SPACE -> R.string.error_update_no_space
+                UpdateProblem.DOWNLOAD_FAILED -> R.string.error_update_download_failed
+                UpdateProblem.UNSAFE_FILE -> R.string.error_update_unsafe_file
+            },
+        )
 }
 
 /** State for update checking UI */
@@ -418,8 +373,6 @@ sealed class UpdateState {
 
     object UpToDate : UpdateState()
 
-    object Dismissed : UpdateState()
-
     data class Available(
         val version: String,
         val downloadUrl: String,
@@ -427,6 +380,8 @@ sealed class UpdateState {
         val assetName: String,
         val assetSizeBytes: Long,
         val sha256Hex: String,
+        /** Why the last download failed. The download button is the way to try again. */
+        val downloadProblem: String? = null,
     ) : UpdateState()
 
     data class DownloadQueued(

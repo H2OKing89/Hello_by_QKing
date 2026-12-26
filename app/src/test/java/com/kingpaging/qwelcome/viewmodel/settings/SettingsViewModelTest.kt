@@ -13,6 +13,7 @@ import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.UpdateCheckResult
+import com.kingpaging.qwelcome.data.UpdateProblem
 import com.kingpaging.qwelcome.data.VerificationResult
 import com.kingpaging.qwelcome.testutil.FakeAppUpdater
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
@@ -31,6 +32,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -178,49 +180,6 @@ class SettingsViewModelTest {
             advanceUntilIdle()
 
             assertTrue(vm.updateState.value is UpdateState.UpToDate)
-        }
-
-    @Test
-    fun `checkForUpdate error sets Error state`() =
-        runTest {
-            fakeAppUpdater.checkForUpdateResult = UpdateCheckResult.Error("Network error")
-
-            vm.checkForUpdate()
-            advanceUntilIdle()
-
-            val state = vm.updateState.value
-            assertTrue(state is UpdateState.Error)
-            assertEquals("Network error", (state as UpdateState.Error).message)
-        }
-
-    @Test
-    fun `dismissUpdate sets Dismissed state`() {
-        vm.dismissUpdate()
-        assertTrue(vm.updateState.value is UpdateState.Dismissed)
-    }
-
-    @Test
-    fun `download confirmation flag toggles via viewmodel methods`() =
-        runTest {
-            fakeAppUpdater.checkForUpdateResult =
-                UpdateCheckResult.UpdateAvailable(
-                    latestVersion = "3.0.0",
-                    downloadUrl = "https://example.com/app.apk",
-                    releaseNotes = "Notes",
-                    assetName = "app-v3.apk",
-                    assetSizeBytes = 200L,
-                    sha256Hex = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
-                )
-            vm.checkForUpdate()
-            advanceUntilIdle()
-
-            assertTrue(!vm.showDownloadConfirmDialog.value)
-
-            vm.requestDownloadConfirmation()
-            assertTrue(vm.showDownloadConfirmDialog.value)
-
-            vm.dismissDownloadConfirmation()
-            assertTrue(!vm.showDownloadConfirmDialog.value)
         }
 
     @Test
@@ -395,7 +354,10 @@ class SettingsViewModelTest {
         runTest {
             prepareDownloadedUpdate(VerificationResult.Failed("check failed"))
 
-            assertEquals(UpdateState.Error("check failed"), vm.updateState.value)
+            assertEquals(
+                UpdateState.Error(fakeResourceProvider.getString(R.string.error_update_unsafe_file)),
+                vm.updateState.value,
+            )
             vm.retryInstallAfterPermission()
             advanceUntilIdle()
             assertEquals(0, fakeAppUpdater.createInstallIntentCallCount)
@@ -464,7 +426,7 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `stale dismiss and check callbacks cannot interrupt an active download`() =
+    fun `a stale check cannot interrupt an active download`() =
         runTest {
             fakeAppUpdater.checkForUpdateResult = availableUpdate()
             fakeAppUpdater.enqueueResult = DownloadEnqueueResult.Started(42L, "/tmp/app.apk")
@@ -476,8 +438,6 @@ class SettingsViewModelTest {
             vm.startUpdateDownload()
             runCurrent()
 
-            vm.dismissUpdate()
-            vm.lastCheckTimeMillis = 0L
             vm.checkForUpdate()
 
             assertTrue(vm.updateState.value is UpdateState.Downloading)
@@ -490,12 +450,12 @@ class SettingsViewModelTest {
     fun `failed restored download is discarded`() =
         runTest {
             fakeAppUpdater.pendingDownload = PendingUpdateDownload(42L, "/tmp/app.apk", availableUpdate())
-            fakeAppUpdater.downloadStatusQueue.add(DownloadStatus.Failed("missing"))
+            fakeAppUpdater.downloadStatusQueue.add(DownloadStatus.Failed(UpdateProblem.DOWNLOAD_FAILED))
 
             vm.restorePendingUpdate()
             advanceUntilIdle()
 
-            assertTrue(vm.updateState.value is UpdateState.Error)
+            assertEquals("3.0.0", (vm.updateState.value as UpdateState.Available).version)
             assertEquals(42L, fakeAppUpdater.lastForgottenDownloadId)
         }
 
@@ -560,69 +520,60 @@ class SettingsViewModelTest {
         )
 
     @Test
-    fun `checkForUpdate within cooldown emits toast event and does not call updater`() =
+    fun `a failed check says why in plain words and the next one goes out at once`() =
         runTest {
-            fakeAppUpdater.checkForUpdateResult = UpdateCheckResult.UpToDate
-
-            vm.checkForUpdate()
-            advanceUntilIdle()
-            assertTrue(vm.updateState.value is UpdateState.UpToDate)
-
-            vm.settingsEvents.test {
+            val problems =
+                mapOf(
+                    UpdateProblem.NO_CONNECTION to R.string.error_update_no_connection,
+                    UpdateProblem.GITHUB_BUSY to R.string.error_update_github_busy,
+                    UpdateProblem.CHECK_FAILED to R.string.error_update_check_failed,
+                )
+            problems.forEach { (problem, text) ->
+                fakeAppUpdater.checkForUpdateResult = UpdateCheckResult.Error(problem)
                 vm.checkForUpdate()
                 advanceUntilIdle()
-
-                val event = awaitItem()
-                assertTrue(event is SettingsEvent.ShowToastError)
-                val message = (event as SettingsEvent.ShowToastError).message
-                val expectedPrefix = "${fakeResourceProvider.getString(R.string.toast_check_cooldown)}["
-                assertTrue(message.startsWith(expectedPrefix))
+                assertEquals(UpdateState.Error(fakeResourceProvider.getString(text)), vm.updateState.value)
             }
-
-            assertEquals(1, fakeAppUpdater.checkCallCount)
+            assertEquals(problems.size, fakeAppUpdater.checkCallCount)
         }
 
     @Test
-    fun `checkForUpdate after cooldown expired proceeds normally`() =
+    fun `a failed download goes back to the offer and one tap starts it again`() =
         runTest {
-            fakeAppUpdater.checkForUpdateResult = UpdateCheckResult.UpToDate
-
+            fakeAppUpdater.checkForUpdateResult = availableUpdate()
+            fakeAppUpdater.enqueueResult = DownloadEnqueueResult.Started(42L, "/tmp/app.apk")
+            fakeAppUpdater.downloadStatusQueue.add(DownloadStatus.Failed(UpdateProblem.NO_SPACE))
             vm.checkForUpdate()
             advanceUntilIdle()
+            assertNull((vm.updateState.value as UpdateState.Available).downloadProblem)
 
-            vm.lastCheckTimeMillis = 0L
-
-            vm.checkForUpdate()
+            vm.startUpdateDownload()
             advanceUntilIdle()
+            val offer = vm.updateState.value as UpdateState.Available
+            assertEquals(fakeResourceProvider.getString(R.string.error_update_no_space), offer.downloadProblem)
+            assertEquals(42L, fakeAppUpdater.lastForgottenDownloadId)
 
-            assertEquals(2, fakeAppUpdater.checkCallCount)
+            fakeAppUpdater.downloadStatusQueue.add(DownloadStatus.Succeeded("/tmp/app.apk"))
+            fakeAppUpdater.verificationResult = VerificationResult.Success("/tmp/app.apk")
+            vm.startUpdateDownload()
+            advanceUntilIdle()
+            assertTrue(vm.updateState.value is UpdateState.ReadyToInstall)
+            assertEquals(2, fakeAppUpdater.enqueueCallCount)
         }
 
     @Test
-    fun `rate limited with retry seconds sets Error state with retry info`() =
+    fun `a download that cannot start goes back to the offer`() =
         runTest {
-            fakeAppUpdater.checkForUpdateResult = UpdateCheckResult.RateLimited(retryAfterSeconds = 42)
-
+            fakeAppUpdater.checkForUpdateResult = availableUpdate()
+            fakeAppUpdater.enqueueResult = DownloadEnqueueResult.Failed(UpdateProblem.DOWNLOAD_FAILED)
             vm.checkForUpdate()
             advanceUntilIdle()
-
-            val state = vm.updateState.value
-            assertTrue(state is UpdateState.Error)
-            val message = (state as UpdateState.Error).message
-            assertTrue(message.contains("42"))
-        }
-
-    @Test
-    fun `rate limited without retry seconds sets Error state with generic message`() =
-        runTest {
-            fakeAppUpdater.checkForUpdateResult = UpdateCheckResult.RateLimited(retryAfterSeconds = null)
-
-            vm.checkForUpdate()
+            vm.startUpdateDownload()
             advanceUntilIdle()
 
-            val state = vm.updateState.value
-            assertTrue(state is UpdateState.Error)
-            val message = (state as UpdateState.Error).message
-            assertEquals(fakeResourceProvider.getString(R.string.toast_rate_limited), message)
+            assertEquals(
+                fakeResourceProvider.getString(R.string.error_update_download_failed),
+                (vm.updateState.value as UpdateState.Available).downloadProblem,
+            )
         }
 }

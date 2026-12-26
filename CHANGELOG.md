@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Use and Edit in the Preview** - Read a template with a long press, then use or change it right there.
 - **Customize a Copy Stores Nothing Before You Tap Create** - Looking around no longer leaves a "Default (Copy)" behind.
 - **A Changed Template Keeps Its Place** - Before, it jumped to the end of the menu.
+- **Simpler Update Page** - One button that names version and size, and one tap starts the download. Errors are plain sentences, and you can try again at once.
 - **Create Says What Is Missing** - Without a name, the button now tells you and puts the cursor there. Sentences start with a capital letter.
 
 ### Removed
@@ -24,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **"Up to Date" Only When It Is True** - If the release page cannot be found, the app now says that the check did not work.
 - **Last Line of a Long Message** - It no longer hides behind the phone's navigation buttons.
 
 ## [2.12.0] - 2026-12-26

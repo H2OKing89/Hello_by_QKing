@@ -38,8 +38,7 @@ import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
 import kotlin.math.roundToInt
 
 internal data class UpdateDownloadActions(
-    val onRequestDownloadConfirmation: () -> Unit,
-    val onDismissUpdate: () -> Unit,
+    val onDownload: () -> Unit,
     val onRetryInstall: () -> Unit,
     val onOpenInstallSettings: () -> Unit,
 )
@@ -78,7 +77,9 @@ internal fun SettingsUpdateSection(
         )
         UpdateStatusHeader(updateState)
         UpdateStatusContent(updateState, downloadActions)
-        UpdateCheckForUpdateAction(updateState, navigationActions.onCheckForUpdate)
+        if (updateState.canCheckAgain()) {
+            UpdateCheckForUpdateAction(updateState, navigationActions.onCheckForUpdate)
+        }
     }
 
     ReleasePageAction(navigationActions.onOpenReleasePage)
@@ -165,7 +166,6 @@ private fun UpdateStatusHeader(updateState: UpdateState) {
 private fun updateStatusTitle(state: UpdateState): String =
     when (state) {
         is UpdateState.Idle -> stringResource(R.string.settings_updates_idle_title)
-        is UpdateState.Dismissed -> stringResource(R.string.settings_updates_dismissed_title)
         is UpdateState.Checking -> stringResource(R.string.status_checking_updates)
         is UpdateState.UpToDate -> stringResource(R.string.status_up_to_date)
         is UpdateState.Available -> stringResource(R.string.status_update_available, state.version)
@@ -183,15 +183,13 @@ private fun UpdateStatusContent(
     updateState: UpdateState,
     actions: UpdateDownloadActions,
 ) {
-    UpdateStatusText(updateStatusDescription(updateState))
+    val problem = (updateState as? UpdateState.Available)?.downloadProblem
+    if (problem != null) UpdateStatusText(problem, isProblem = true)
+    updateStatusDescription(updateState)?.let { UpdateStatusText(it) }
 
     when (updateState) {
         is UpdateState.Available ->
-            UpdateAvailableControls(
-                version = updateState.version,
-                onRequestDownloadConfirmation = actions.onRequestDownloadConfirmation,
-                onDismissUpdate = actions.onDismissUpdate,
-            )
+            UpdateDownloadAction(updateState.version, updateState.assetSizeBytes, actions.onDownload)
         is UpdateState.Downloading -> UpdateDownloadProgress(updateState)
         is UpdateState.ReadyToInstall -> UpdateReadyToInstall(actions.onRetryInstall)
         is UpdateState.PermissionRequired ->
@@ -210,17 +208,13 @@ private fun UpdateStatusContent(
 }
 
 @Composable
-private fun updateStatusDescription(state: UpdateState): String =
+private fun updateStatusDescription(state: UpdateState): String? =
     when (state) {
-        is UpdateState.Idle -> stringResource(R.string.settings_updates_idle_description)
-        is UpdateState.Dismissed -> stringResource(R.string.settings_updates_dismissed_description)
-        is UpdateState.Checking -> stringResource(R.string.settings_updates_checking_description)
-        is UpdateState.UpToDate -> stringResource(R.string.settings_updates_current_description)
-        is UpdateState.Available ->
-            stringResource(R.string.settings_updates_available_description, formatBytes(state.assetSizeBytes))
+        // Their title says it all.
+        is UpdateState.Idle, is UpdateState.Checking, is UpdateState.UpToDate, is UpdateState.Verifying -> null
+        is UpdateState.Available -> stringResource(R.string.settings_updates_available_description)
         is UpdateState.DownloadQueued -> stringResource(R.string.settings_updates_queued_description)
         is UpdateState.Downloading -> downloadingStatusText(state)
-        is UpdateState.Verifying -> stringResource(R.string.settings_updates_verifying_description)
         is UpdateState.ReadyToInstall ->
             stringResource(R.string.settings_updates_ready_description, state.download.update.latestVersion)
         is UpdateState.PermissionRequired -> stringResource(R.string.status_permission_required)
@@ -242,6 +236,16 @@ private fun UpdateDownloadProgress(state: UpdateState.Downloading) {
         LinearProgressIndicator(modifier = modifier)
     }
 }
+
+/**
+ * Not beside a fresh offer or a running download. After a failed download the offer may be outdated, and beside
+ * a loaded file a check is the way out of a bad release.
+ */
+private fun UpdateState.canCheckAgain(): Boolean =
+    when (this) {
+        is UpdateState.Available -> downloadProblem != null
+        else -> !isBusy || this is UpdateState.Checking
+    }
 
 internal fun isUpdateFlowBusy(state: UpdateState): Boolean = state.isBusy
 

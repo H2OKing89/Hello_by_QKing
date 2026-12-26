@@ -6,10 +6,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
 private const val TAG = "UpdateChecker"
+private const val HTTP_TOO_MANY_REQUESTS = 429
 
 // Versions up to 2.10.0 ask for the old name H2OKing89/QWelcome, and GitHub sends them on to this one.
 // That ends for good when a new repository gets the old name.
@@ -40,12 +42,18 @@ sealed class UpdateCheckResult {
     object UpToDate : UpdateCheckResult()
 
     data class Error(
-        val message: String,
+        val problem: UpdateProblem,
     ) : UpdateCheckResult()
+}
 
-    data class RateLimited(
-        val retryAfterSeconds: Long?,
-    ) : UpdateCheckResult()
+/** Why an update did not work, in the words the page has for it. Details go to the log only. */
+enum class UpdateProblem {
+    NO_CONNECTION,
+    GITHUB_BUSY,
+    CHECK_FAILED,
+    NO_SPACE,
+    DOWNLOAD_FAILED,
+    UNSAFE_FILE,
 }
 
 /**
@@ -94,48 +102,39 @@ object UpdateChecker {
                     readTimeout = 10_000
                 }
 
-                val responseCode = connection.responseCode
-                if (responseCode != HttpURLConnection.HTTP_OK) {
-                    // 404 means no releases yet
-                    if (responseCode == HttpURLConnection.HTTP_NOT_FOUND) {
-                        Log.d(TAG, "No releases found on GitHub")
-                        return@withContext UpdateCheckResult.UpToDate
-                    }
-                    // 403 often means rate-limited by GitHub
-                    if (responseCode == HttpURLConnection.HTTP_FORBIDDEN) {
-                        val remaining = connection.getHeaderField("X-RateLimit-Remaining")
-                        // Only treat as rate-limited when header is present and equals "0"
-                        if (remaining == "0") {
-                            val resetEpoch =
-                                connection
-                                    .getHeaderField("X-RateLimit-Reset")
-                                    ?.toLongOrNull()
-                            val retrySeconds =
-                                if (resetEpoch != null) {
-                                    (resetEpoch - System.currentTimeMillis() / 1000).coerceAtLeast(0)
-                                } else {
-                                    null
-                                }
-                            Log.w(TAG, "Rate limited by GitHub, retry in ${retrySeconds}s")
-                            return@withContext UpdateCheckResult.RateLimited(retrySeconds)
-                        }
-                        // Fall through to generic error if not rate-limited
-                    }
-                    return@withContext UpdateCheckResult.Error("HTTP $responseCode")
+                readAnswer(connection.responseCode, currentVersionName) {
+                    connection.inputStream.bufferedReader().use { it.readText() }
                 }
-
-                val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
-                parseUpdateResponse(responseBody, currentVersionName)
             } catch (e: CancellationException) {
                 // Rethrow cancellation to preserve structured concurrency
                 throw e
+            } catch (e: IOException) {
+                Log.w(TAG, "GitHub was not reached", e)
+                UpdateCheckResult.Error(UpdateProblem.NO_CONNECTION)
             } catch (e: Exception) {
                 Log.e(TAG, "Update check failed", e)
-                UpdateCheckResult.Error(e.message ?: "Unknown error")
+                UpdateCheckResult.Error(UpdateProblem.CHECK_FAILED)
             } finally {
                 connection?.disconnect()
             }
         }
+
+    /** A missing release page is an error too: "up to date" would hide that no update can arrive any more. */
+    internal fun readAnswer(
+        responseCode: Int,
+        currentVersionName: String,
+        readBody: () -> String,
+    ): UpdateCheckResult {
+        if (responseCode == HttpURLConnection.HTTP_OK) return parseUpdateResponse(readBody(), currentVersionName)
+        Log.w(TAG, "GitHub answered $responseCode")
+        val isBusy = responseCode == HttpURLConnection.HTTP_FORBIDDEN || responseCode == HTTP_TOO_MANY_REQUESTS
+        return UpdateCheckResult.Error(if (isBusy) UpdateProblem.GITHUB_BUSY else UpdateProblem.CHECK_FAILED)
+    }
+
+    private fun unusable(reason: String): UpdateCheckResult {
+        Log.e(TAG, reason)
+        return UpdateCheckResult.Error(UpdateProblem.CHECK_FAILED)
+    }
 
     internal fun parseUpdateResponse(
         responseBody: String,
@@ -156,14 +155,14 @@ object UpdateChecker {
                 .filter { it.name.endsWith(".apk", ignoreCase = true) }
                 .sortedBy { it.name.lowercase() }
                 .firstOrNull()
-                ?: return UpdateCheckResult.Error("Release has no APK asset")
+                ?: return unusable("Release has no APK asset")
 
         val sha256Hex =
             extractSha256Hex(apkAsset.digest)
-                ?: return UpdateCheckResult.Error("Release APK is missing valid SHA-256 digest")
+                ?: return unusable("Release APK is missing valid SHA-256 digest")
 
         if (!isTrustedHttpsUrl(apkAsset.browser_download_url)) {
-            return UpdateCheckResult.Error("Invalid release URL")
+            return unusable("Invalid release URL")
         }
 
         return UpdateCheckResult.UpdateAvailable(
