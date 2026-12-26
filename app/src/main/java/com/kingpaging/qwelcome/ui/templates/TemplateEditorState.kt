@@ -173,7 +173,7 @@ internal fun TemplateEditorContent(
     val saveEnabled = editorUiState.canSaveDraft(isNewOrChanged = isNew || isDirty)
 
     BackHandler(enabled = editorState.showContentEditorDialog) { editorState.closeContentEditor() }
-    BackHandler(enabled = !editorState.showContentEditorDialog) {
+    BackHandler(enabled = isDirty && !editorState.showContentEditorDialog) {
         editorState.dismiss(isDirty, onToggleDiscardDialog, onCancelEditing)
     }
 
@@ -188,7 +188,9 @@ internal fun TemplateEditorContent(
         )
     }
 
-    CyberpunkBackdrop {
+    CyberpunkBackdrop(
+        screenTitle = stringResource(if (isNew) R.string.title_create_template else R.string.title_edit_template),
+    ) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {

@@ -1,6 +1,5 @@
 package com.kingpaging.qwelcome.ui.import_pkg
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -30,9 +29,7 @@ fun ImportScreen(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    BackHandler { onBack() }
-
-    CyberpunkBackdrop {
+    CyberpunkBackdrop(screenTitle = stringResource(R.string.title_import)) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {

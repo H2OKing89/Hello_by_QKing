@@ -71,19 +71,21 @@ fun AddTemplatesScreen(
     // While storing, leaving would hide whether it worked. It takes a moment only.
     val isSaving = (uiState as? AddTemplatesUiState.Review)?.isSaving == true
     val close = { if (!isSaving) onClose() }
-    BackHandler { close() }
+    BackHandler(enabled = isSaving) {}
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(results) {
         results.collect { worked -> if (worked) haptic.worked() else haptic.failed() }
     }
     val count = (uiState as? AddTemplatesUiState.Review)?.outcomes?.size ?: 1
 
-    CyberpunkBackdrop {
+    val title = pluralStringResource(R.plurals.add_template_title, count)
+
+    CyberpunkBackdrop(screenTitle = title) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
                 NeonTopAppBar(
-                    title = { Text(pluralStringResource(R.plurals.add_template_title, count)) },
+                    title = { Text(title) },
                     navigationIcon = {
                         IconButton(onClick = close) {
                             Icon(

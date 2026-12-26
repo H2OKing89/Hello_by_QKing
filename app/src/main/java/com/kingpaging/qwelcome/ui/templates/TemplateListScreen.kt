@@ -1,6 +1,5 @@
 package com.kingpaging.qwelcome.ui.templates
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +52,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
@@ -125,8 +126,6 @@ fun TemplateListScreen(
 
     ScrollToNewActiveTemplate(uiState, templateListState)
 
-    BackHandler { onBack() }
-
     uiState.showDeleteConfirmation?.let { template ->
         DeleteConfirmationDialog(
             templateName = template.name,
@@ -161,7 +160,7 @@ fun TemplateListScreen(
         onShareAsText = onShareAsText,
     )
 
-    CyberpunkBackdrop {
+    CyberpunkBackdrop(screenTitle = stringResource(R.string.title_templates)) {
         Scaffold(
             containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -171,6 +170,7 @@ fun TemplateListScreen(
                         Text(
                             text = stringResource(R.string.title_templates),
                             color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.semantics { heading() },
                         )
                     },
                     navigationIcon = {

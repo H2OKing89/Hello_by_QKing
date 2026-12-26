@@ -28,6 +28,7 @@ import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesViewModel
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +41,7 @@ class ImportRouteActivityResultTest {
 
     private lateinit var importViewModel: ImportViewModel
     private lateinit var addTemplatesViewModel: AddTemplatesViewModel
+    private var leftImport = false
 
     @Before
     fun setUp() {
@@ -58,7 +60,7 @@ class ImportRouteActivityResultTest {
                 ImportRoute(
                     viewModel = importViewModel,
                     addTemplatesViewModel = addTemplatesViewModel,
-                    onBack = {},
+                    onBack = { leftImport = true },
                     onImportComplete = {},
                 )
             }
@@ -72,6 +74,27 @@ class ImportRouteActivityResultTest {
 
     @Test
     fun selectedFileUri_isReadAndItsTemplatesAreShown() {
+        chooseTheFixtureFile()
+
+        composeRule.onNodeWithText("Fixture Template").assertIsDisplayed()
+        intended(hasAction(Intent.ACTION_OPEN_DOCUMENT), times(1))
+    }
+
+    @Test
+    fun backBeforeAdding_returnsToTheChoiceOfFile() {
+        chooseTheFixtureFile()
+
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+
+        composeRule
+            .onNodeWithText(composeRule.activity.getString(R.string.action_select_file))
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Fixture Template").assertDoesNotExist()
+        assertFalse(leftImport)
+        assertFalse(composeRule.activity.isFinishing)
+    }
+
+    private fun chooseTheFixtureFile() {
         intending(hasAction(Intent.ACTION_OPEN_DOCUMENT))
             .respondWith(
                 ActivityResult(
@@ -92,9 +115,6 @@ class ImportRouteActivityResultTest {
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
-
-        composeRule.onNodeWithText("Fixture Template").assertIsDisplayed()
-        intended(hasAction(Intent.ACTION_OPEN_DOCUMENT), times(1))
     }
 
     @Test

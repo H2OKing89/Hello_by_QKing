@@ -5,6 +5,7 @@ package com.kingpaging.qwelcome.ui.import_pkg
 import android.content.res.Resources
 import android.util.Log
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -133,13 +134,16 @@ fun ImportRoute(
     LaunchedEffect(shared) { shared?.let { addTemplatesViewModel.show(it.read) } }
     if (shared != null) {
         val addUiState by addTemplatesViewModel.uiState.collectAsStateWithLifecycle()
+        val isAdded = addUiState is AddTemplatesUiState.Added
+        // Like the arrow: before anything is added, Back returns to the choice of file or clipboard.
+        BackHandler(enabled = !isAdded, onBack = viewModel::reset)
         AddTemplatesScreen(
             uiState = addUiState,
             isFile = true,
             onRetry = null,
             onChooseReplace = addTemplatesViewModel::chooseReplace,
             onConfirm = addTemplatesViewModel::confirm,
-            onClose = { if (addUiState is AddTemplatesUiState.Added) onImportComplete() else viewModel.reset() },
+            onClose = { if (isAdded) onImportComplete() else viewModel.reset() },
             results = addTemplatesViewModel.results,
         )
         return
