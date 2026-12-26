@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.QWelcome" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <!-- Android's own parts, such as the menu for selected text, follow this. values-night has the dark one. -->
+    <style name="Theme.QWelcome.Base" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.QWelcome" parent="Theme.QWelcome.Base">
         <!-- Seen before the first frame and on the card in Recents. -->
         <item name="android:windowBackground">@color/app_background</item>
         <item name="android:colorBackground">@color/app_background</item>
