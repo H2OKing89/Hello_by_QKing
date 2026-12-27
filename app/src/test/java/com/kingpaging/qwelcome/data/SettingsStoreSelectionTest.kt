@@ -41,6 +41,18 @@ class SettingsStoreSelectionTest {
         }
 
     @Test
+    fun theAppearanceIsSaved_andABackupLeavesItAlone() =
+        runBlocking {
+            assertEquals(Appearance(), store.appearanceFlow.first())
+            val chosen = Appearance(themeId = "amber", mode = AppearanceMode.DARK)
+            store.updateAppearance { chosen }
+
+            store.restoreFullBackup(listOf(firstTemplate), TechProfile(name = "Pat Sample"), firstTemplate.id)
+
+            assertEquals(chosen, SettingsStore(context).appearanceFlow.first())
+        }
+
+    @Test
     fun aRestoreWritesNothing_whenAnythingOnTheReviewPageHasChanged() =
         runBlocking {
             val repository = ImportExportRepository(store, FakeResourceProvider())

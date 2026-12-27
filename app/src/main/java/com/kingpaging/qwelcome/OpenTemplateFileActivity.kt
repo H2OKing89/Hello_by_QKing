@@ -2,6 +2,8 @@ package com.kingpaging.qwelcome
 
 import android.content.ContentResolver
 import android.os.Bundle
+import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -14,7 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kingpaging.qwelcome.ui.StartupGate
 import com.kingpaging.qwelcome.ui.templates.AddTemplatesScreen
 import com.kingpaging.qwelcome.ui.templates.readSharedFile
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.WindowTheme
 import com.kingpaging.qwelcome.viewmodel.factory.AppViewModelProvider
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesViewModel
 
@@ -32,8 +34,9 @@ class OpenTemplateFileActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val application = application as QWelcomeApplication
         val uri = intent.data?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
+        holdFirstPicture(application.waitForAppearance())
         setContent {
-            CyberpunkTheme {
+            WindowTheme(window, application.appearance) {
                 StartupGate(application.startupCoordinator) {
                     // The same setting as in the app. Pictures stay blocked until it has been read.
                     val settings by application.appContainer.settingsStore.privacySettingsFlow
@@ -61,5 +64,19 @@ class OpenTemplateFileActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** What the splash screen does for MainActivity. This window has none of its own. */
+    private fun holdFirstPicture(isWaiting: () -> Boolean) {
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(
+            object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (isWaiting()) return false
+                    content.viewTreeObserver.removeOnPreDrawListener(this)
+                    return true
+                }
+            },
+        )
     }
 }

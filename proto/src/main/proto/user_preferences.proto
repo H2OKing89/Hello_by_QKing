@@ -20,6 +20,18 @@ message UserPreferences {
   reserved "recent_share_packages";
   PrivacySettingsProto privacy_settings = 7;
   map<string, int64> template_last_used_epoch_millis = 8;
+  AppearanceProto appearance = 9;
+}
+
+message AppearanceProto {
+  string theme_id = 1; // Empty or unknown to this version: the first theme
+  AppearanceModeProto mode = 2;
+}
+
+enum AppearanceModeProto {
+  APPEARANCE_MODE_SYSTEM = 0;
+  APPEARANCE_MODE_LIGHT = 1;
+  APPEARANCE_MODE_DARK = 2;
 }
 
 message PrivacySettingsProto {

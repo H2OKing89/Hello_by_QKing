@@ -30,7 +30,7 @@ import com.kingpaging.qwelcome.navigation.AndroidNavigator
 import com.kingpaging.qwelcome.navigation.AppNavGraph
 import com.kingpaging.qwelcome.navigation.Navigator
 import com.kingpaging.qwelcome.ui.StartupGate
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.WindowTheme
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.factory.AppViewModelProvider
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsViewModel
@@ -43,7 +43,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Install splash screen before super.onCreate()
-        installSplashScreen()
+        val application = application as QWelcomeApplication
+        val waitForAppearance = application.waitForAppearance()
+        installSplashScreen().setKeepOnScreenCondition { waitForAppearance() }
 
         super.onCreate(savedInstanceState)
 
@@ -61,8 +63,8 @@ class MainActivity : ComponentActivity() {
             WindowManager.LayoutParams.FLAG_SECURE,
         )
         setContent {
-            CyberpunkTheme {
-                StartupGate((application as QWelcomeApplication).startupCoordinator) { App() }
+            WindowTheme(window, application.appearance) {
+                StartupGate(application.startupCoordinator) { App() }
             }
         }
     }

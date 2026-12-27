@@ -60,6 +60,22 @@ class SettingsStoreMappersTest {
     }
 
     @Test
+    fun `appearance toProto and fromProto preserve every mode`() {
+        AppearanceMode.entries.forEach { mode ->
+            val appearance = Appearance(themeId = "amber", mode = mode)
+
+            assertEquals(appearance, Appearance.fromProto(appearance.toProto()))
+        }
+    }
+
+    @Test
+    fun `an appearance mode of a newer version follows the phone`() {
+        val proto = AppearanceProto.newBuilder().setModeValue(99).build()
+
+        assertEquals(AppearanceMode.SYSTEM, Appearance.fromProto(proto).mode)
+    }
+
+    @Test
     fun `privacy settings from legacy proto leave screen capture allowed`() {
         val mapped = PrivacySettings.fromProto(PrivacySettingsProto.getDefaultInstance())
 
