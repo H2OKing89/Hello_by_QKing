@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.kingpaging.qwelcome.ui.theme.cardShadow
 
 /** A labeled settings destination with one accessible click target and wrapping text. */
 @Composable
@@ -34,7 +35,7 @@ internal fun SettingsActionRow(
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().cardShadow(MaterialTheme.shapes.medium),
         shape = MaterialTheme.shapes.medium,
         color = colors.surfaceContainer,
         border = BorderStroke(1.dp, colors.outlineVariant),

@@ -26,7 +26,7 @@ One colour, one meaning:
 
 | Colour | Meaning |
 | --- | --- |
-| `primary` (lavender) | It can be tapped, or it is the one in use |
+| `primary` (the main color of the theme) | It can be tapped, or it is the one in use |
 | `error` | Delete, discard, or something is wrong |
 | `LocalCyberColors.success` | Done |
 | `onSurfaceVariant` (grey) | Help texts, symbols that only decorate, menu dots |
@@ -37,7 +37,26 @@ Never make a text paler with `alpha`: it must stay readable in the sun. Only wha
 but not the line that says why it is off.
 
 Take corners from `MaterialTheme.shapes`, never from a number: `small` (12dp) for buttons, fields and menus,
-`medium` (16dp) for cards, `extraLarge` (28dp) for sheets and dialogs.
+`medium` (16dp) for cards, `extraLarge` (28dp) for sheets and dialogs. The sizes are those of Lavender. Every
+other theme brings its own.
+
+## Themes
+
+A theme decides colors, font, corners and shadows together. They are listed in `HelloTheme`, and Settings shows them
+in that order. Light, dark or like the phone is a choice of its own.
+
+- Never write a color, font or corner into a screen: it would be wrong in eight of nine themes. A card that is not a
+  `NeonPanel` gets `Modifier.cardShadow(shape)`.
+- New theme: two lists of colors in `ThemeColors.kt`, an entry in `HelloTheme`, a name in
+  `strings_settings_hub.xml`. `ThemeContrastTest` must pass: 4.5 : 1 for text and 3 : 1 for the edge of a field.
+  Change the color, not the limit.
+- Never change the ID of a theme. Phones have saved it.
+- A new pair of text and background goes into `ThemeContrastTest`, too.
+- Colors or fonts of somebody else need a license that allows it, and an entry in
+  `app/src/main/assets/THIRD_PARTY_NOTICES.txt`.
+- Wi-Fi names and passwords use `LocalCyberColors.current.wifiDetail`. That font has no ligatures, so `->` stays two
+  signs.
+- App icon, splash screen, QR code and printed sign look the same in every theme.
 
 ## Icons
 

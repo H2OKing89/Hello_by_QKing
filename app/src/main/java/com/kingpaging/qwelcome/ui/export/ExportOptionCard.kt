@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.kingpaging.qwelcome.ui.theme.cardShadow
 
 @Composable
 internal fun ExportOptionCard(
@@ -46,7 +47,7 @@ internal fun ExportOptionCard(
             CardDefaults.cardElevation(
                 defaultElevation = 0.dp,
             ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().cardShadow(MaterialTheme.shapes.medium),
     ) {
         ExportOptionCardContent(title, description, icon, iconTint, isLoading)
     }

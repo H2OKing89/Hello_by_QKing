@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.Appearance
 import com.kingpaging.qwelcome.data.PrivacySettings
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
@@ -181,6 +182,7 @@ class SettingsScreenNavigationTest {
                 SettingsUiState(
                     profile = TechProfile("Avery", "Fiber Technician", "Field Operations"),
                     privacySettings = PrivacySettings(),
+                    appearance = Appearance(),
                     activeTemplate = Template(name = "Welcome", content = "Hello {{ customer_name }}, {{ ssid }}"),
                     updateState = UpdateState.Idle,
                     currentVersion = "1.0.0",
@@ -204,6 +206,8 @@ class SettingsScreenNavigationTest {
                                 suppliedState.value = suppliedState.value.copy(profile = it)
                             },
                             onSetScreenCaptureProtectionEnabled = {},
+                            onSetMode = {},
+                            onSetTheme = {},
                             onDownloadUpdate = {},
                             onRetryInstall = {},
                             onOpenInstallSettings = {},

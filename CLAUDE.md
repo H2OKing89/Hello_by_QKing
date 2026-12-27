@@ -132,15 +132,16 @@ Routes are serializable types in `navigation/Routes.kt`, wired in `AppNavGraph.k
 
 Two formats with versioned schema (`EXPORT_SCHEMA_VERSION`):
 - **TemplatePack** — Templates only, name, text and ID (shared from the library, never replaces unasked)
-- **FullBackup** — Templates, tech profile and the active template. Privacy settings stay on the phone
+- **FullBackup** — Templates, tech profile and the active template. Privacy settings and the theme stay on the phone
 
 Files from every earlier version must still import.
 
 ## Theme System
 
-- Dual light/dark mode (follows system)
+- Nine themes in `HelloTheme`, each light and dark, chosen in Settings. Read the rules in [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md#themes) before adding or changing one
+- Never write a color, font or corner into a screen, take it from `MaterialTheme`
 - Standard colors: `MaterialTheme.colorScheme.primary/secondary/tertiary`
-- Custom colors: `LocalCyberColors.current` (`success`)
+- What Material has no place for: `LocalCyberColors.current` (`success`, `wifiDetail`), `Modifier.cardShadow(shape)`
 - Dark mode check: `LocalDarkTheme.current`
 
 Custom components: `NeonPanel`, `NeonButton`, `NeonOutlinedField`, `CyberpunkBackdrop` in `ui/components/`.

@@ -23,12 +23,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.testutil.onlyOnAPhone
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -45,6 +47,7 @@ class CustomerIntakeActionBarTest {
     private val keyboardOpen = mutableStateOf(false)
     private val fontScale = mutableStateOf(1f)
     private val width = mutableStateOf(384.dp)
+    private val theme = mutableStateOf(HelloTheme.LAVENDER)
     private val taps = mutableListOf<String>()
 
     @Test
@@ -92,29 +95,47 @@ class CustomerIntakeActionBarTest {
         setBar()
 
         listOf(320.dp, 344.dp, 360.dp, 384.dp, 411.dp, 448.dp).forEach { windowWidth ->
-            listOf(1f, 1.15f, 1.3f, 1.5f, 2f).forEach { scale ->
-                width.value = windowWidth
-                fontScale.value = scale
-                composeRule.onNodeWithTag(BAR).assertWidthIsEqualTo(windowWidth)
-                val button = button(R.string.action_sms).getUnclippedBoundsInRoot()
-                val node = composeRule.onNodeWithText("(502) 555-0123", useUnmergedTree = true)
-                val number = node.getUnclippedBoundsInRoot()
-                val case = "$windowWidth $scale $number in $button"
-                node.assertIsDisplayed()
-                assertTrue(case, number.left >= button.left && number.right <= button.right)
-                assertTrue(case, number.top >= button.top && number.bottom <= button.bottom)
-                val layouts = mutableListOf<TextLayoutResult>()
-                node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-                val text = layouts.single()
-                assertEquals(case, 1, text.lineCount)
-                val needed = text.getLineRight(0) - text.getLineLeft(0)
-                assertTrue("$case needs $needed, has ${text.size}", needed <= text.size.width + 1)
-                assertTrue(
-                    "$case needs ${text.getLineBottom(0)}, has ${text.size}",
-                    text.getLineBottom(0) <= text.size.height + 1,
-                )
+            listOf(1f, 1.15f, 1.3f, 1.5f, 2f).forEach { scale -> assertNumberIsWhole(windowWidth, scale) }
+        }
+    }
+
+    @Test
+    fun number_isNeverCutOffInAnyTheme() {
+        onlyOnAPhone("measures text")
+        setBar()
+
+        HelloTheme.entries.forEach {
+            theme.value = it
+            listOf(320.dp, 360.dp, 384.dp, 411.dp).forEach { windowWidth ->
+                listOf(1f, 1.3f, 2f).forEach { scale -> assertNumberIsWhole(windowWidth, scale) }
             }
         }
+    }
+
+    private fun assertNumberIsWhole(
+        windowWidth: Dp,
+        scale: Float,
+    ) {
+        width.value = windowWidth
+        fontScale.value = scale
+        composeRule.onNodeWithTag(BAR).assertWidthIsEqualTo(windowWidth)
+        val button = button(R.string.action_sms).getUnclippedBoundsInRoot()
+        val node = composeRule.onNodeWithText("(502) 555-0123", useUnmergedTree = true)
+        val number = node.getUnclippedBoundsInRoot()
+        val case = "${theme.value} $windowWidth $scale $number in $button"
+        node.assertIsDisplayed()
+        assertTrue(case, number.left >= button.left && number.right <= button.right)
+        assertTrue(case, number.top >= button.top && number.bottom <= button.bottom)
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val text = layouts.single()
+        assertEquals(case, 1, text.lineCount)
+        val needed = text.getLineRight(0) - text.getLineLeft(0)
+        assertTrue("$case needs $needed, has ${text.size}", needed <= text.size.width + 1)
+        assertTrue(
+            "$case needs ${text.getLineBottom(0)}, has ${text.size}",
+            text.getLineBottom(0) <= text.size.height + 1,
+        )
     }
 
     @Test
@@ -166,7 +187,7 @@ class CustomerIntakeActionBarTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(LocalDensity.current.density, fontScale.value),
             ) {
-                CyberpunkTheme {
+                CyberpunkTheme(theme = theme.value) {
                     // Also wider than the phone that runs the test.
                     Box(Modifier.requiredWidth(width.value).testTag(BAR)) {
                         CustomerIntakeActionBar(

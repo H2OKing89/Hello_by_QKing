@@ -40,13 +40,15 @@ class UiDraftRestorationTest {
         restoration.setContent {
             CyberpunkTheme {
                 SettingsScreen(
-                    uiState = SettingsUiState(profile, null, template, UpdateState.Idle, "1.0"),
+                    uiState = SettingsUiState(profile, null, null, template, UpdateState.Idle, "1.0"),
                     onBack = {},
                     onOpenExport = {},
                     onOpenImport = {},
                     onOpenTemplates = {},
                     onSaveProfile = {},
                     onSetScreenCaptureProtectionEnabled = {},
+                    onSetMode = {},
+                    onSetTheme = {},
                     onDownloadUpdate = {},
                     onRetryInstall = {},
                     onOpenInstallSettings = {},

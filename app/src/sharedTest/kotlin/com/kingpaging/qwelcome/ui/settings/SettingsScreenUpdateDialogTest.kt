@@ -37,6 +37,7 @@ import androidx.test.espresso.intent.matcher.IntentMatchers.hasData
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.PendingUpdateDownload
+import com.kingpaging.qwelcome.data.Appearance
 import com.kingpaging.qwelcome.data.PrivacySettings
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.TechProfile
@@ -133,6 +134,7 @@ class SettingsScreenUpdateDialogTest {
                         SettingsUiState(
                             profile = TechProfile(name = "Route-free Tech"),
                             privacySettings = PrivacySettings(),
+                            appearance = Appearance(),
                             activeTemplate = Template(name = "Plain State", content = "Message"),
                             updateState = UpdateState.Idle,
                             currentVersion = "1.0.0",
@@ -143,6 +145,8 @@ class SettingsScreenUpdateDialogTest {
                     onOpenTemplates = {},
                     onSaveProfile = {},
                     onSetScreenCaptureProtectionEnabled = {},
+                    onSetMode = {},
+                    onSetTheme = {},
                     onDownloadUpdate = {},
                     onRetryInstall = {},
                     onOpenInstallSettings = {},

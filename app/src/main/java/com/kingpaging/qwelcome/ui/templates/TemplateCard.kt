@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
+import com.kingpaging.qwelcome.ui.theme.cardShadow
 
 private val PreviewWhitespace = Regex("\\s+")
 
@@ -102,6 +103,7 @@ internal fun TemplateCard(
         modifier =
             modifier
                 .fillMaxWidth()
+                .cardShadow(MaterialTheme.shapes.medium)
                 .semantics {
                     contentDescription = useDescription
                     selected = isActive

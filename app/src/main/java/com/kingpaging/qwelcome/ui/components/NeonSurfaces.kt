@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.kingpaging.qwelcome.ui.theme.cardShadow
 
 @Composable
 fun NeonPanel(
@@ -38,7 +39,7 @@ fun NeonPanel(
         }
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().cardShadow(MaterialTheme.shapes.medium),
         shape = MaterialTheme.shapes.medium,
         color = colorScheme.surface,
         contentColor = colorScheme.onSurface,

@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.AppUpdater
+import com.kingpaging.qwelcome.data.Appearance
+import com.kingpaging.qwelcome.data.AppearanceMode
 import com.kingpaging.qwelcome.data.DownloadEnqueueResult
 import com.kingpaging.qwelcome.data.DownloadStatus
 import com.kingpaging.qwelcome.data.PendingUpdateDownload
@@ -56,6 +58,7 @@ class SettingsViewModelTest {
     fun setup() {
         every { mockStore.techProfileFlow } returns flowOf(testProfile)
         every { mockStore.privacySettingsFlow } returns flowOf(PrivacySettings())
+        every { mockStore.appearanceFlow } returns flowOf(Appearance())
         every { mockStore.activeTemplateFlow } returns flowOf(testTemplate)
         every { mockStore.defaultTemplateContent } returns "Default content"
 
@@ -129,6 +132,23 @@ class SettingsViewModelTest {
             advanceUntilIdle()
 
             assertEquals(true, storedSettings.screenCaptureProtectionEnabled)
+        }
+
+    @Test
+    fun `theme and mode are saved without touching each other`() =
+        runTest {
+            var stored = Appearance()
+            coEvery { mockStore.updateAppearance(any()) } coAnswers {
+                @Suppress("UNCHECKED_CAST")
+                val transform = invocation.args[0] as (Appearance) -> Appearance
+                stored = transform(stored)
+            }
+
+            vm.setTheme("teal")
+            vm.setMode(AppearanceMode.LIGHT)
+            advanceUntilIdle()
+
+            assertEquals(Appearance(themeId = "teal", mode = AppearanceMode.LIGHT), stored)
         }
 
     @Test

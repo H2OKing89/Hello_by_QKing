@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -17,6 +18,7 @@ import com.kingpaging.qwelcome.data.Appearance
 import com.kingpaging.qwelcome.data.AppearanceMode
 import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.protoDataStore
+import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -73,6 +75,14 @@ class MainActivityAppearanceTest {
             }
             composeRule.onNode(hasText("Jordan Example")).assertIsDisplayed()
         }
+
+        HelloTheme.entries.forEach { theme ->
+            runBlocking { application.appContainer.settingsStore.updateAppearance { it.copy(themeId = theme.id) } }
+            composeRule.waitUntil(TIMEOUT_MILLIS) {
+                backgroundColor() == (if (phoneIsDark) theme.look.dark else theme.look.light).scheme.background.toArgb()
+            }
+            composeRule.onNode(hasText("Jordan Example")).assertIsDisplayed()
+        }
     }
 
     /** Resizing a split screen does not start the window again, but Android asks for its colors again. */
@@ -111,10 +121,12 @@ class MainActivityAppearanceTest {
         return result
     }
 
-    private fun backgroundIsDark(): Boolean {
-        var result = false
+    private fun backgroundIsDark(): Boolean = backgroundColor().luminance < HALF
+
+    private fun backgroundColor(): Int {
+        var result = 0
         composeRule.activityRule.scenario.onActivity {
-            result = (it.window.decorView.background as ColorDrawable).color.luminance < HALF
+            result = (it.window.decorView.background as ColorDrawable).color
         }
         return result
     }

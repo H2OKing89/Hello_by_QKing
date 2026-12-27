@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SettingsBackupRestore
@@ -29,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.TechProfile
+import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
 
 @Composable
@@ -52,6 +54,12 @@ internal fun SettingsOverview(
         onClick = { onOpenSection(SettingsSection.BACKUP) },
     )
     SettingsOverviewHeading(R.string.settings_app_heading)
+    SettingsActionRow(
+        title = stringResource(R.string.settings_appearance_title),
+        description = stringResource(HelloTheme.byId(uiState.appearance?.themeId.orEmpty()).nameResource),
+        icon = Icons.Filled.Palette,
+        onClick = { onOpenSection(SettingsSection.APPEARANCE) },
+    )
     SettingsActionRow(
         title = stringResource(R.string.settings_privacy_title),
         description = stringResource(R.string.settings_privacy_summary),

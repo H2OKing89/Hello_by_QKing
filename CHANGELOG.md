@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No unreleased changes.
+### Added
+
+- **Nine Themes** - Settings has a new page, Appearance. Pick Lavender, Amber Minimal, Teal, Cyberpunk, Bubblegum, Kitsune, Synthwave, The Matrix or Tokyo Night. Each one brings its own colors, font and corners, and one tap changes the whole app. Without a choice, everything looks as before.
+- **Light or Dark, as You Like** - The app can stay light or dark, whatever the phone does.
 
 ## [2.13.0] - 2026-12-26
 
