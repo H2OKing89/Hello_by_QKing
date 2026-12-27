@@ -7,13 +7,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
 import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
+import com.kingpaging.qwelcome.ui.components.MessageHost
 import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
 import com.kingpaging.qwelcome.viewmodel.export.ExportType
 import com.kingpaging.qwelcome.viewmodel.export.ExportUiState
@@ -23,10 +26,12 @@ import com.kingpaging.qwelcome.viewmodel.export.ExportUiState
 fun ExportScreen(
     uiState: ExportUiState,
     actions: ExportActions,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     CyberpunkBackdrop(screenTitle = stringResource(R.string.title_export)) {
         Scaffold(
             containerColor = Color.Transparent,
+            snackbarHost = { MessageHost(snackbarHostState) },
             topBar = {
                 NeonTopAppBar(
                     title = { Text(stringResource(R.string.title_export)) },

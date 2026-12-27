@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -42,7 +41,6 @@ fun SettingsRoute(
     val activeTemplate by viewModel.activeTemplate.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val noBrowserMessage = stringResource(R.string.toast_no_browser)
-    val profileSavedMessage by rememberUpdatedState(stringResource(R.string.settings_profile_saved))
 
     LaunchedEffect(viewModel) {
         viewModel.restorePendingUpdate()
@@ -61,10 +59,8 @@ fun SettingsRoute(
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.settingsEvents.collect { event ->
                 when (event) {
-                    SettingsEvent.ProfileSaved -> {
-                        haptic.worked()
-                        showToast(context, profileSavedMessage)
-                    }
+                    // The page itself shows it, right where the button was.
+                    SettingsEvent.ProfileSaved -> haptic.worked()
                     is SettingsEvent.ShowToast -> showToast(context, event.message)
                     is SettingsEvent.ShowToastError -> {
                         haptic.failed()

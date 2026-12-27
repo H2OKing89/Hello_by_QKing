@@ -118,11 +118,27 @@ layout with `imePadding()`.
   JSON, HTTP or text of an exception. The log gets the kind of error, never what somebody pasted.
 - The built-in message is the owner's text. Do not reword it.
 
+## Motion
+
+Every theme has a kind of movement, `ThemeMotion`, as it has a font: it glides, bounces, brings a streak of light, or
+types. There is no setting for it. Read `LocalThemeMotion.current` and never compare themes.
+
+- Move only to show where something comes from, what has changed, or that it worked.
+- Nobody waits for a movement. Buttons and fields work while it runs, and nothing starts only when it ends.
+- Customer details do not take part. They are gone before anything moves, so no old text fades out.
+- Nothing is ever drawn over a QR code. `greetSign` stays around the sign.
+- No more than two flashes in a row, because flicker can harm people.
+- Move through Compose, whose clock Android's "Remove animations" stops. Ask `motionIsOn()` only before work that is
+  pointless without movement, such as the picture for `ThemeSpread`.
+- An icon draws itself once. It must not start again when the phone is turned.
+
 ## Feedback
 
 - Confirm an action once, where it happened.
 - A buzz tells the result: `haptic.worked()` when the app says that something worked, `haptic.failed()` when
   something is missing or failed. One tap gives one buzz at most, and a press alone gives none. No sounds.
+- A message of the app goes through `MessageHost`. `IconMessage` adds an icon that draws itself: a check mark after
+  saving, a shield when the time limit cleared the form. A toast is for what must be seen after the screen is gone.
 - An Undo bar uses `SnackbarDuration.Long`. A new bar replaces the old one instead of
   queueing behind it, and the bar leaves as soon as Undo would overwrite something new.
 - On the intake form, a message never takes the place of the Undo bar, because the previous

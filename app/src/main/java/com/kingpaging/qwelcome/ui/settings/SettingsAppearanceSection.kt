@@ -31,10 +31,17 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,6 +53,7 @@ import com.kingpaging.qwelcome.data.AppearanceMode
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import com.kingpaging.qwelcome.ui.theme.LocalDarkTheme
+import com.kingpaging.qwelcome.ui.theme.LocalThemeSpread
 import com.kingpaging.qwelcome.ui.theme.cardShadow
 
 private const val LARGE_TEXT_SCALE = 1.5f
@@ -59,6 +67,7 @@ internal fun SettingsAppearanceSection(
 ) {
     ModeChoice(appearance.mode, onSetMode)
     val current = HelloTheme.byId(appearance.themeId)
+    val spread = LocalThemeSpread.current
     val columns = if (LocalDensity.current.fontScale >= LARGE_TEXT_SCALE) 1 else 2
     Column(
         modifier = Modifier.selectableGroup(),
@@ -70,12 +79,20 @@ internal fun SettingsAppearanceSection(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 row.forEach { theme ->
+                    var place by remember { mutableStateOf(Offset.Zero) }
                     CyberpunkTheme(theme = theme, darkTheme = LocalDarkTheme.current) {
                         ThemeTile(
                             name = stringResource(theme.nameResource),
                             isSelected = theme == current,
-                            onClick = { onSetTheme(theme) },
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            onClick = {
+                                spread?.startFrom(place)
+                                onSetTheme(theme)
+                            },
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .onGloballyPositioned { place = it.boundsInWindow().center },
                         )
                     }
                 }
@@ -91,11 +108,16 @@ private fun ModeChoice(
     onSetMode: (AppearanceMode) -> Unit,
 ) {
     val modes = AppearanceMode.entries
+    val spread = LocalThemeSpread.current
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
         modes.forEachIndexed { index, mode ->
+            var place by remember { mutableStateOf(Offset.Zero) }
             SegmentedButton(
                 selected = mode == current,
-                onClick = { onSetMode(mode) },
+                onClick = {
+                    spread?.startFrom(place)
+                    onSetMode(mode)
+                },
                 shape =
                     SegmentedButtonDefaults.itemShape(
                         index = index,
@@ -109,7 +131,10 @@ private fun ModeChoice(
                         inactiveContainerColor = MaterialTheme.colorScheme.surface,
                     ),
                 icon = {},
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier =
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .onGloballyPositioned { place = it.boundsInWindow().center },
             ) {
                 Text(stringResource(mode.nameResource))
             }

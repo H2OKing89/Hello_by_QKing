@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Every Theme Moves in Its Own Way** - Lavender, Amber Minimal, Teal and Tokyo Night glide, Bubblegum and Kitsune bounce, Cyberpunk and Synthwave bring a streak of light, and The Matrix types. You see it in five places: messages come up from below, a check mark draws itself after saving, a light runs once around the QR sign, the labels glide back into the fields after New customer, and a new theme spreads out from where you tapped. You never have to wait for it, and "Remove animations" in the phone's settings turns it off.
+
 ### Changed
 
+- **Saved Messages Out of the Way** - After saving the QR sign, the message no longer covers Save and Share. A saved profile is confirmed right where the button was.
 - **No Card After the Time Limit** - When the app has cleared the details to protect privacy, it says so in a short message at the bottom that goes away by itself. Before, a card stayed on top of the form.
 
 ## [2.14.0] - 2026-12-27

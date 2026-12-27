@@ -8,9 +8,12 @@ import android.graphics.Bitmap
 import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.*
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.retain.retain
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
@@ -32,6 +35,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -88,21 +92,24 @@ fun QrCodeBottomSheet(
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        QrCodeScrollableContent(
-            qrPainter = preview.painter,
-            previewFailed = preview.failed,
-            network = QrCodeNetworkDetails(ssid, request.isOpen, request.effectiveSecurityType, password),
-            isSaving = actionController.isSaving,
-            isSharing = actionController.isSharing,
-            isPrinting = actionController.isPrinting,
-            actions =
-                QrCodeSheetActions(
-                    onSave = { actionController.save(request) },
-                    onPrint = { actionController.print(request) },
-                    onShare = { actionController.share(request) },
-                ),
-            modifier = if (keepScreenOn) Modifier.keepScreenOn() else Modifier,
-        )
+        Box {
+            QrCodeScrollableContent(
+                qrPainter = preview.painter,
+                previewFailed = preview.failed,
+                network = QrCodeNetworkDetails(ssid, request.isOpen, request.effectiveSecurityType, password),
+                isSaving = actionController.isSaving,
+                isSharing = actionController.isSharing,
+                isPrinting = actionController.isPrinting,
+                actions =
+                    QrCodeSheetActions(
+                        onSave = { actionController.save(request) },
+                        onPrint = { actionController.print(request) },
+                        onShare = { actionController.share(request) },
+                    ),
+                modifier = if (keepScreenOn) Modifier.keepScreenOn() else Modifier,
+            )
+            MessageHost(actionController.messages, Modifier.align(Alignment.BottomCenter))
+        }
     }
 }
 
@@ -123,7 +130,8 @@ private fun keepScreenOnWhileScanning(): Boolean {
 
 /**
  * Does one thing at a time with the sign. A save outlives the sheet: once started it is finished and
- * reported, even when the sheet was closed or the phone was turned meanwhile.
+ * reported, even when the sheet was closed or the phone was turned meanwhile. A message of Android itself
+ * reaches the technician then. In an open sheet it would cover the buttons.
  */
 internal class QrCodeActionController(
     private val context: Context,
@@ -131,6 +139,7 @@ internal class QrCodeActionController(
     private val scope: CoroutineScope,
     private val haptic: HapticFeedback,
 ) {
+    val messages = SnackbarHostState()
     var isSaving by mutableStateOf(false)
         private set
     var isSharing by mutableStateOf(false)
@@ -150,12 +159,22 @@ internal class QrCodeActionController(
                     runQrAction(context, haptic, R.string.toast_qr_save_failed) {
                         imageService.saveToGallery(request)
                         haptic.worked()
-                        showMessage(context, R.string.toast_qr_saved)
+                        reportSaved()
                     }
                 }
             } finally {
                 isSaving = false
             }
+        }
+    }
+
+    private fun reportSaved() {
+        if (!scope.isActive) return showMessage(context, R.string.toast_qr_saved)
+        val message = IconMessage(context.getString(R.string.toast_qr_saved), LineIcon.CHECK)
+        // On its own, because the next action must not wait for the message to leave.
+        scope.launch {
+            messages.currentSnackbarData?.dismiss()
+            messages.showSnackbar(message)
         }
     }
 

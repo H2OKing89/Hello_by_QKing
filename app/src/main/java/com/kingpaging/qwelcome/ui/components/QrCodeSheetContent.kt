@@ -142,6 +142,7 @@ private fun QrCodePreview(
                 .widthIn(max = previewWidth)
                 .fillMaxWidth()
                 .aspectRatio(ARTWORK_ASPECT_RATIO)
+                .greetSign(isReady = qrPainter != null, shape = MaterialTheme.shapes.medium)
                 .clip(MaterialTheme.shapes.medium)
                 .background(Color.White)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),

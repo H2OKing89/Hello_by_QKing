@@ -18,6 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -30,6 +35,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.ui.components.DrawnIcon
+import com.kingpaging.qwelcome.ui.components.LineIcon
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonOutlinedField
 
@@ -170,6 +177,11 @@ internal fun SettingsProfileSaveAction(
     onSaveProfile: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
+    // Undoing an edit also ends without changes, but nothing was saved then.
+    var isJustSaved by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(hasUnsavedChanges) {
+        if (hasUnsavedChanges) isJustSaved = false
+    }
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -179,7 +191,9 @@ internal fun SettingsProfileSaveAction(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (!hasUnsavedChanges) {
+            if (!hasUnsavedChanges && isJustSaved) {
+                DrawnIcon(LineIcon.CHECK, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            } else if (!hasUnsavedChanges) {
                 Icon(
                     Icons.Filled.CheckCircle,
                     contentDescription = null,
@@ -203,6 +217,7 @@ internal fun SettingsProfileSaveAction(
             NeonButton(
                 onClick = {
                     focusManager.clearFocus()
+                    isJustSaved = true
                     onSaveProfile()
                 },
                 modifier = Modifier.fillMaxWidth(),
