@@ -356,7 +356,7 @@ class CustomerIntakeSavedFormTest {
     }
 
     @Test
-    fun `the note stays until the next detail is typed`() =
+    fun `the message waits until the next detail is typed`() =
         runTest {
             clearFormByTimeLimit()
 
@@ -376,7 +376,31 @@ class CustomerIntakeSavedFormTest {
         }
 
     @Test
-    fun `the note is still there when Android closes the app before anything is typed`() {
+    fun `a message that was seen does not come back when Android closes the app`() {
+        clearFormByTimeLimit()
+
+        vm.onPrivacyMessageShown()
+        assertEquals(CustomerIntakeUiState(), vm.uiState.value)
+        reopenAfterAndroidClosedTheApp()
+
+        assertEquals(CustomerIntakeUiState(), vm.uiState.value)
+    }
+
+    @Test
+    fun `seeing the message does not keep an option longer`() {
+        clearFormByTimeLimit()
+        vm.onHiddenNetworkChanged(true)
+        clock.advanceBy(PRIVACY_LIMIT_MILLIS - 1)
+
+        vm.onPrivacyMessageShown()
+        clock.advanceBy(1)
+        vm.checkInactivityTimeout()
+
+        assertEquals(CustomerIntakeUiState(), vm.uiState.value)
+    }
+
+    @Test
+    fun `the message is still there when Android closes the app before anything is typed`() {
         clearFormByTimeLimit()
 
         reopenAfterAndroidClosedTheApp()
@@ -385,7 +409,7 @@ class CustomerIntakeSavedFormTest {
     }
 
     @Test
-    fun `the note is still there when the limit passes again after an option was chosen`() {
+    fun `the message is still there when the limit passes again after an option was chosen`() {
         clearFormByTimeLimit()
         vm.onHiddenNetworkChanged(true)
         clock.advanceBy(PRIVACY_LIMIT_MILLIS)
@@ -396,7 +420,7 @@ class CustomerIntakeSavedFormTest {
     }
 
     @Test
-    fun `New customer takes the note away`() {
+    fun `New customer takes the message away`() {
         clearFormByTimeLimit()
 
         vm.clearFormWithUndo()

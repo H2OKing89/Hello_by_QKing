@@ -6,7 +6,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.width
@@ -21,7 +20,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -30,9 +28,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -365,26 +361,22 @@ class CustomerIntakeScreenTest {
     }
 
     @Test
-    fun privacyNote_showsAtTheTopWithoutAKeyboard() {
+    fun theTimeLimit_startsAtTheTopWithoutAKeyboard() {
         val ssidField = reachTheLimitWhileTypingTheNetworkName()
 
         composeRule.waitUntil(timeoutMillis = 5_000) { !keyboardVisible.get() }
         ssidField.assertIsNotFocused()
         composeRule.onNode(hasScrollAction()).assert(isScrolledToTop)
-        privacyNote()
-            .assertIsDisplayed()
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
 
     @Test
-    fun privacyNote_showsAtTheTopWhenTheAppIsUsedByKeys() {
+    fun theTimeLimit_startsAtTheTopWhenTheAppIsUsedByKeys() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.setInTouchMode(false)
         try {
             reachTheLimitWhileTypingTheNetworkName()
 
             composeRule.onNode(hasScrollAction()).assert(isScrolledToTop)
-            privacyNote().assertIsDisplayed()
         } finally {
             instrumentation.setInTouchMode(true)
         }
@@ -410,31 +402,6 @@ class CustomerIntakeScreenTest {
         }
         composeRule.waitForIdle()
         return ssidField
-    }
-
-    @Test
-    fun privacyNote_leavesWithoutMovingTheFieldThatIsTypedIn() {
-        val uiState = mutableStateOf(CustomerIntakeUiState(clearedForPrivacy = true))
-        val actions =
-            noOpCustomerIntakeActions().copy(onSsidChanged = { uiState.value = CustomerIntakeUiState(ssid = it) })
-        setSuppliedScreenContent(
-            uiState = uiState,
-            // The full height, because the keyboard takes its share of it.
-            size = Modifier.width(320.dp).fillMaxHeight(),
-            fontScale = 2f,
-            onKeyboardVisibility = keyboardVisible::set,
-            actions = actions,
-        )
-        val ssidField = composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_wifi_ssid)))
-        ssidField.performScrollTo().performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) { keyboardVisible.get() }
-        privacyNote().assertIsNotDisplayed()
-        val topBefore = ssidField.getUnclippedBoundsInRoot().top
-
-        ssidField.performTextInput("H")
-
-        privacyNote().assertDoesNotExist()
-        assertEquals(topBefore.value, ssidField.getUnclippedBoundsInRoot().top.value, 1f)
     }
 
     @Test
@@ -517,8 +484,6 @@ class CustomerIntakeScreenTest {
         composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_customer_name)))
 
     private fun undoButton() = composeRule.onNodeWithText(appContext.getString(R.string.action_undo))
-
-    private fun privacyNote() = composeRule.onNodeWithText(appContext.getString(R.string.intake_privacy_note_title))
 
     private fun tapNewCustomer() {
         composeRule

@@ -37,7 +37,7 @@ data class CustomerIntakeUiState(
     val showQrSheet: Boolean = false,
     /** The QR code was asked for without a password, so its error shows even if the message needs none. */
     val passwordNeededForQr: Boolean = false,
-    /** True after the privacy limit emptied the form, until the next detail is typed. */
+    /** True after the privacy limit emptied the form, until that was read or the next detail is typed. */
     val clearedForPrivacy: Boolean = false,
 ) {
     /** Security selection is the single source of truth for password requirements. */
