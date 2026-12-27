@@ -38,6 +38,7 @@ fun SettingsRoute(
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentProfile by viewModel.techProfile.collectAsStateWithLifecycle()
     val privacySettings by viewModel.privacySettings.collectAsStateWithLifecycle()
+    val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     val activeTemplate by viewModel.activeTemplate.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val noBrowserMessage = stringResource(R.string.toast_no_browser)
@@ -88,6 +89,7 @@ fun SettingsRoute(
             SettingsUiState(
                 profile = currentProfile,
                 privacySettings = privacySettings,
+                appearance = appearance,
                 activeTemplate = activeTemplate,
                 updateState = updateState,
                 currentVersion = viewModel.currentVersion,
@@ -98,6 +100,8 @@ fun SettingsRoute(
         onOpenTemplates = onOpenTemplates,
         onSaveProfile = viewModel::save,
         onSetScreenCaptureProtectionEnabled = viewModel::setScreenCaptureProtectionEnabled,
+        onSetMode = viewModel::setMode,
+        onSetTheme = { viewModel.setTheme(it.id) },
         onDownloadUpdate = viewModel::startUpdateDownload,
         onRetryInstall = viewModel::retryInstallAfterPermission,
         onOpenInstallSettings = {

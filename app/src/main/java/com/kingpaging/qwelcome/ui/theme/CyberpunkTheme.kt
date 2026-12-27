@@ -1,18 +1,18 @@
 package com.kingpaging.qwelcome.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.text.TextStyle
 
 /** Shared color roles for the field workflow. */
 val CyberDarkScheme =
@@ -89,52 +89,13 @@ val CyberLightScheme =
         scrim = Color.Black,
     )
 
-/** 12 dp for what is tapped or typed in, menus and pop-up bars, 16 for cards, 28 for sheets and dialogs. */
-private val CyberShapes =
-    Shapes(
-        extraSmall = RoundedCornerShape(12.dp),
-        small = RoundedCornerShape(12.dp),
-        medium = RoundedCornerShape(16.dp),
-        large = RoundedCornerShape(16.dp),
-        extraLarge = RoundedCornerShape(28.dp),
-    )
-
-/** Everything a theme decides, apart from the type. */
-@Immutable
-internal class ThemeLook(
-    val light: ColorScheme,
-    val dark: ColorScheme,
-    val successOnLight: Color,
-    val successOnDark: Color,
-    val shapes: Shapes,
-)
-
-/** The themes in Settings, in this order. Never change an [id]: it is what the phone has saved. */
-enum class HelloTheme(
-    val id: String,
-    internal val look: ThemeLook,
-) {
-    /** What everybody sees who has not picked a theme. */
-    LAVENDER(
-        id = "lavender",
-        look =
-            ThemeLook(
-                light = CyberLightScheme,
-                dark = CyberDarkScheme,
-                successOnLight = CyberColors.SuccessLight,
-                successOnDark = CyberColors.SuccessDark,
-                shapes = CyberShapes,
-            ),
-    ),
-    ;
-
-    companion object {
-        fun byId(id: String): HelloTheme = entries.firstOrNull { it.id == id } ?: LAVENDER
-    }
-}
-
+/** What Material has no place for. */
 data class CyberExtendedColors(
     val success: Color,
+    /** How much of the main color is behind the name of a detail that every message needs. */
+    val requiredTint: Float = 0.08f,
+    val cardShadow: Shadow? = null,
+    val wifiDetail: TextStyle = WifiDetailStyle,
 )
 
 val LocalCyberColors =
@@ -147,7 +108,7 @@ val LocalDarkTheme =
         error("No LocalDarkTheme provided. Ensure CyberpunkTheme is applied.")
     }
 
-/** Applies the colors and corners of [theme] and readable typography. */
+/** Applies the colors, fonts, corners and shadows of [theme]. They belong together. */
 @Composable
 fun CyberpunkTheme(
     theme: HelloTheme = HelloTheme.LAVENDER,
@@ -155,15 +116,21 @@ fun CyberpunkTheme(
     content: @Composable () -> Unit,
 ) {
     val look = theme.look
+    val colors = if (darkTheme) look.dark else look.light
     CompositionLocalProvider(
         LocalDarkTheme provides darkTheme,
-        LocalCyberColors provides CyberExtendedColors(if (darkTheme) look.successOnDark else look.successOnLight),
+        LocalCyberColors provides colors.extended,
     ) {
         MaterialTheme(
-            colorScheme = if (darkTheme) look.dark else look.light,
-            typography = cyberTypography(isDark = darkTheme),
+            colorScheme = colors.scheme,
+            typography = look.typography,
             shapes = look.shapes,
             content = content,
         )
     }
 }
+
+/** The shadow the theme gives its cards, if any. Comes before the card's own background. */
+@Composable
+internal fun Modifier.cardShadow(shape: Shape): Modifier =
+    LocalCyberColors.current.cardShadow?.let { dropShadow(shape, it) } ?: this

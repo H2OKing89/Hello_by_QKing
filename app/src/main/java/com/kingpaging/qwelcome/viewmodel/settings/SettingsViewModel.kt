@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.kingpaging.qwelcome.BuildConfig
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.AppUpdater
+import com.kingpaging.qwelcome.data.Appearance
+import com.kingpaging.qwelcome.data.AppearanceMode
 import com.kingpaging.qwelcome.data.DownloadEnqueueResult
 import com.kingpaging.qwelcome.data.DownloadStatus
 import com.kingpaging.qwelcome.data.PendingUpdateDownload
@@ -46,6 +48,14 @@ class SettingsViewModel(
 
     val privacySettings: StateFlow<PrivacySettings?> =
         store.privacySettingsFlow.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
+
+    /** Null until it has been read. */
+    val appearance: StateFlow<Appearance?> =
+        store.appearanceFlow.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = null,
@@ -92,6 +102,27 @@ class SettingsViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save privacy settings", e)
+                _settingsEvents.emit(
+                    SettingsEvent.ShowToastError(
+                        resourceProvider.getString(R.string.toast_failed_save_privacy_settings),
+                    ),
+                )
+            }
+        }
+    }
+
+    fun setTheme(themeId: String) = updateAppearance { it.copy(themeId = themeId) }
+
+    fun setMode(mode: AppearanceMode) = updateAppearance { it.copy(mode = mode) }
+
+    private fun updateAppearance(transform: (Appearance) -> Appearance) {
+        viewModelScope.launch {
+            try {
+                store.updateAppearance(transform)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to save the appearance", e)
                 _settingsEvents.emit(
                     SettingsEvent.ShowToastError(
                         resourceProvider.getString(R.string.toast_failed_save_privacy_settings),

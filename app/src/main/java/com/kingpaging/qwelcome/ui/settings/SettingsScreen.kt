@@ -29,11 +29,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.AppearanceMode
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
 import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonDiscardDialog
 import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
+import com.kingpaging.qwelcome.ui.theme.HelloTheme
 
 @Suppress("CyclomaticComplexMethod", "FunctionNaming", "LongMethod", "LongParameterList")
 @Composable
@@ -45,6 +47,8 @@ fun SettingsScreen(
     onOpenTemplates: () -> Unit,
     onSaveProfile: (TechProfile) -> Unit,
     onSetScreenCaptureProtectionEnabled: (Boolean) -> Unit,
+    onSetMode: (AppearanceMode) -> Unit,
+    onSetTheme: (HelloTheme) -> Unit,
     onDownloadUpdate: () -> Unit,
     onRetryInstall: () -> Unit,
     onOpenInstallSettings: () -> Unit,
@@ -149,6 +153,10 @@ fun SettingsScreen(
                                 onTitleChange = { draft.title = it },
                                 onDepartmentChange = { draft.department = it },
                             )
+                        SettingsSection.APPEARANCE ->
+                            uiState.appearance?.let {
+                                SettingsAppearanceSection(it, onSetMode = onSetMode, onSetTheme = onSetTheme)
+                            }
                         SettingsSection.PRIVACY ->
                             SettingsPrivacySection(
                                 privacySettings = uiState.privacySettings,

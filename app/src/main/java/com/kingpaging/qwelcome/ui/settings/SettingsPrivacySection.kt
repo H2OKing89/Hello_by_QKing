@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.PrivacySettings
+import com.kingpaging.qwelcome.ui.theme.cardShadow
 
 @Composable
 internal fun SettingsPrivacySection(
@@ -64,7 +65,7 @@ private fun PrivacySettingRow(
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = colors.surfaceContainer,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().cardShadow(MaterialTheme.shapes.medium),
     ) {
         Row(
             modifier =
