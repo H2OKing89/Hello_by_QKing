@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -30,7 +29,7 @@ import com.kingpaging.qwelcome.navigation.AndroidNavigator
 import com.kingpaging.qwelcome.navigation.AppNavGraph
 import com.kingpaging.qwelcome.navigation.Navigator
 import com.kingpaging.qwelcome.ui.StartupGate
-import com.kingpaging.qwelcome.ui.theme.WindowTheme
+import com.kingpaging.qwelcome.ui.theme.ThemedWindow
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.factory.AppViewModelProvider
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsViewModel
@@ -44,14 +43,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Install splash screen before super.onCreate()
         val application = application as QWelcomeApplication
-        val waitForAppearance = application.waitForAppearance()
-        installSplashScreen().setKeepOnScreenCondition { waitForAppearance() }
+        val themedWindow = ThemedWindow(this, application.appearance, application.startupCoordinator.state)
+        installSplashScreen().setKeepOnScreenCondition(themedWindow::isWaiting)
 
         super.onCreate(savedInstanceState)
 
         navigator = AndroidNavigator(applicationContext)
 
-        enableEdgeToEdge()
+        themedWindow.drawBehindBars()
         window.isNavigationBarContrastEnforced = false
         // The form shows a customer's Wi-Fi password, so keep it off the card in Recents.
         // Screenshots stay under the user's control, see ScreenCaptureProtection.
@@ -63,7 +62,7 @@ class MainActivity : ComponentActivity() {
             WindowManager.LayoutParams.FLAG_SECURE,
         )
         setContent {
-            WindowTheme(window, application.appearance) {
+            themedWindow.Content {
                 StartupGate(application.startupCoordinator) { App() }
             }
         }
