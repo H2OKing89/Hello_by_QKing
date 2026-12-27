@@ -76,7 +76,8 @@ class MainActivityAppearanceTest {
             composeRule.onNode(hasText("Jordan Example")).assertIsDisplayed()
         }
 
-        HelloTheme.entries.forEach { theme ->
+        // Lavender in between, because some light themes have the same white background.
+        HelloTheme.entries.flatMap { listOf(it, HelloTheme.LAVENDER) }.forEach { theme ->
             runBlocking { application.appContainer.settingsStore.updateAppearance { it.copy(themeId = theme.id) } }
             composeRule.waitUntil(TIMEOUT_MILLIS) {
                 backgroundColor() == (if (phoneIsDark) theme.look.dark else theme.look.light).scheme.background.toArgb()
