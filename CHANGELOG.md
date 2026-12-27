@@ -7,10 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No unreleased changes.
+
+## [2.14.0] - 2026-12-27
+
 ### Added
 
 - **Nine Themes** - Settings has a new page, Appearance. Pick Lavender, Amber Minimal, Teal, Cyberpunk, Bubblegum, Kitsune, Synthwave, The Matrix or Tokyo Night. Each one brings its own colors, font and corners, and one tap changes the whole app. Without a choice, everything looks as before.
 - **Light or Dark, as You Like** - The app can stay light or dark, whatever the phone does.
+
+### Fixed
+
+- **Labels With Very Large Text** - A long label such as Network name (SSID) stays on one line instead of breaking through the edge of its field.
 
 ## [2.13.0] - 2026-12-26
 
