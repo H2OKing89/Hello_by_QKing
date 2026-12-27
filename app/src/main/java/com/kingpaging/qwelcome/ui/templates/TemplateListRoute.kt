@@ -20,6 +20,8 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.navigation.Navigator
 import com.kingpaging.qwelcome.ui.EventEmission
+import com.kingpaging.qwelcome.ui.components.IconMessage
+import com.kingpaging.qwelcome.ui.components.LineIcon
 import com.kingpaging.qwelcome.ui.components.failed
 import com.kingpaging.qwelcome.ui.components.worked
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListEvent
@@ -106,11 +108,17 @@ private fun CollectTemplateListEffects(
             scope.launch {
                 if (event.isProblem()) haptic.failed() else haptic.worked()
                 val result =
-                    snackbarHostState.showSnackbar(
-                        message = snackbar.message,
-                        actionLabel = snackbar.actionLabel,
-                        duration = snackbar.duration,
-                    )
+                    if (event is TemplateListEvent.TemplateSaved) {
+                        snackbarHostState.showSnackbar(
+                            IconMessage(snackbar.message, LineIcon.CHECK, snackbar.actionLabel, snackbar.duration),
+                        )
+                    } else {
+                        snackbarHostState.showSnackbar(
+                            message = snackbar.message,
+                            actionLabel = snackbar.actionLabel,
+                            duration = snackbar.duration,
+                        )
+                    }
                 if (result == SnackbarResult.ActionPerformed) {
                     event.performSnackbarAction(viewModel, currentOnOpenEditor, currentOnUse)
                 }

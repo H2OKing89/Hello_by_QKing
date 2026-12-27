@@ -22,11 +22,13 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
@@ -123,7 +125,52 @@ class QrCodeActionControllerTest {
             advanceUntilIdle()
 
             coVerify(exactly = 1) { imageService.saveToGallery(request) }
+            assertEquals(listOf(HapticFeedbackType.Confirm), haptic.buzzes)
+        }
+
+    @Test
+    fun `an open sheet says saved itself and is ready for the next tap meanwhile`() =
+        runTest {
+            coEvery { imageService.saveToGallery(request) } returns Unit
+            every { activity.getString(R.string.toast_qr_saved) } returns "Saved"
+            val controller = controller(openSheet())
+
+            controller.save(request)
+            advanceUntilIdle()
+
+            val message = controller.messages.currentSnackbarData?.visuals as IconMessage
+            assertEquals("Saved", message.message)
+            assertEquals(LineIcon.CHECK, message.icon)
+            assertFalse(controller.isBusy)
+            assertEquals("nothing of Android on top of the buttons", emptyList<Int>(), messages)
+        }
+
+    @Test
+    fun `a sheet closed before its message could be read leaves it to Android`() =
+        runTest {
+            coEvery { imageService.saveToGallery(request) } returns Unit
+            val sheet = openSheet()
+
+            controller(sheet).save(request)
+            runCurrent()
+            sheet.cancel()
+            advanceUntilIdle()
+
             assertShown(R.string.toast_qr_saved)
+        }
+
+    @Test
+    fun `a message that was read is not repeated when the sheet closes`() =
+        runTest {
+            coEvery { imageService.saveToGallery(request) } returns Unit
+            val sheet = openSheet()
+
+            controller(sheet).save(request)
+            advanceTimeBy(2_000)
+            sheet.cancel()
+            advanceUntilIdle()
+
+            assertEquals(emptyList<Int>(), messages)
         }
 
     @Test

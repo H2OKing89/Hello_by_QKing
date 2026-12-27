@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.SharedOutcome
 import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
+import com.kingpaging.qwelcome.ui.components.DrawnIcon
+import com.kingpaging.qwelcome.ui.components.LineIcon
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
 import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
@@ -258,12 +259,7 @@ private fun Added(
     val stored = state.outcomes.mapNotNull { it.toStore }
     val changedInUse = stored.any { it.id == state.inUse.id }
     Centered {
-        Icon(
-            Icons.Default.CheckCircle,
-            contentDescription = null,
-            tint = LocalCyberColors.current.success,
-            modifier = Modifier.size(72.dp),
-        )
+        DrawnIcon(LineIcon.CHECK, Modifier.size(72.dp), tint = LocalCyberColors.current.success)
         PageTitle(
             countText(
                 stored.size - replaced,

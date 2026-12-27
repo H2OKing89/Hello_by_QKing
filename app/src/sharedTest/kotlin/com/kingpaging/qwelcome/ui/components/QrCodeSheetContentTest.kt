@@ -1,16 +1,24 @@
 package com.kingpaging.qwelcome.ui.components
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -22,13 +30,15 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.testutil.onlyOnAPhone
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import com.kingpaging.qwelcome.util.WifiQrGenerator
+import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.concurrent.atomic.AtomicBoolean
 
 @RunWith(AndroidJUnit4::class)
 class QrCodeSheetContentTest {
@@ -68,6 +78,34 @@ class QrCodeSheetContentTest {
             .performClick()
 
         assertTrue(saveRequested.get())
+    }
+
+    /** The customer aims the camera at once, so the light has to stay around the sign. */
+    @Test
+    fun theSign_looksTheSameWhileItIsGreeted() {
+        onlyOnAPhone("compares pictures")
+        var theme by mutableStateOf(HelloTheme.LAVENDER)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            key(theme) {
+                CyberpunkTheme(theme = theme) {
+                    Column { ReadySheet(ColorPainter(Color.Black)) }
+                }
+            }
+        }
+        for (next in listOf(HelloTheme.LAVENDER, HelloTheme.SYNTHWAVE, HelloTheme.MATRIX)) {
+            composeRule.runOnUiThread { theme = next }
+            repeat(MOMENTS) {
+                composeRule.mainClock.advanceTimeBy(NEXT_MOMENT)
+                val sign = composeRule.onNodeWithContentDescription("Example-Home-5G", substring = true).captureToImage()
+                val pixels = sign.toPixelMap()
+                // The edge itself belongs to the frame of the sign.
+                val inside = EDGE until pixels.width - EDGE
+                for (y in EDGE until pixels.height - EDGE step 7) {
+                    assertTrue("$next covers the sign", inside.all { pixels[it, y] == Color.Black })
+                }
+            }
+        }
     }
 
     @Test
@@ -309,5 +347,26 @@ class QrCodeSheetContentTest {
         composeRule.onNodeWithText(context.getString(R.string.security_off)).assertIsDisplayed()
         composeRule.onNodeWithText("********").assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.strings_qr_artwork_password_note)).assertDoesNotExist()
+    }
+
+    @Composable
+    private fun ColumnScope.ReadySheet(sign: Painter) =
+        QrCodeSheetContent(
+            qrPainter = sign,
+            network =
+                QrCodeNetworkDetails(
+                    ssid = "Example-Home-5G",
+                    isOpenNetwork = false,
+                    securityType = WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL,
+                ),
+            isSaving = false,
+            isSharing = false,
+            actions = QrCodeSheetActions(onSave = {}, onShare = {}),
+        )
+
+    private companion object {
+        const val MOMENTS = 12
+        const val NEXT_MOMENT = 150L
+        const val EDGE = 60
     }
 }

@@ -29,6 +29,8 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
+import com.kingpaging.qwelcome.ui.components.IconMessage
+import com.kingpaging.qwelcome.ui.components.LineIcon
 import com.kingpaging.qwelcome.ui.components.failed
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.UiEvent
@@ -85,7 +87,9 @@ fun CustomerIntakeRoute(
         if (uiState.clearedForPrivacy) {
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 snackbarHostState.currentSnackbarData?.dismiss()
-                snackbarHostState.showSnackbar(resources.getString(R.string.intake_cleared_for_privacy))
+                snackbarHostState.showSnackbar(
+                    IconMessage(resources.getString(R.string.intake_cleared_for_privacy), LineIcon.SHIELD),
+                )
                 customerIntakeViewModel.onPrivacyMessageShown()
             }
         }

@@ -120,9 +120,11 @@ fun CyberpunkTheme(
     CompositionLocalProvider(
         LocalDarkTheme provides darkTheme,
         LocalCyberColors provides colors.extended,
+        LocalThemeMotion provides look.motion,
     ) {
         MaterialTheme(
             colorScheme = colors.scheme,
+            motionScheme = look.motion.scheme,
             typography = look.typography,
             shapes = look.shapes,
             content = content,

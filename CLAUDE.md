@@ -143,6 +143,7 @@ Files from every earlier version must still import.
 - Standard colors: `MaterialTheme.colorScheme.primary/secondary/tertiary`
 - What Material has no place for: `LocalCyberColors.current` (`success`, `wifiDetail`), `Modifier.cardShadow(shape)`
 - Dark mode check: `LocalDarkTheme.current`
+- Movement: `LocalThemeMotion.current`, read [Motion](docs/DESIGN_SYSTEM.md#motion) before animating anything. Messages go through `MessageHost`, not `SnackbarHost`
 
 Custom components: `NeonPanel`, `NeonButton`, `NeonOutlinedField`, `CyberpunkBackdrop` in `ui/components/`.
 

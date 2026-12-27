@@ -18,11 +18,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -46,6 +46,7 @@ import com.kingpaging.qwelcome.data.MessageTemplate
 import com.kingpaging.qwelcome.ui.components.BrandHeader
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
 import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
+import com.kingpaging.qwelcome.ui.components.MessageHost
 import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
 import com.kingpaging.qwelcome.ui.components.QrCodeBottomSheet
 import com.kingpaging.qwelcome.util.WifiQrGenerator
@@ -133,6 +134,11 @@ internal fun CustomerIntakeScreen(
     var advancedWifiOptionsExpanded by rememberSaveable { mutableStateOf(false) }
     var securityDropdownExpanded by remember { mutableStateOf(false) }
     var templateDropdownExpanded by remember { mutableStateOf(false) }
+    var justCleared by remember { mutableStateOf(emptyList<IntakeField>()) }
+
+    LaunchedEffect(uiState.hasCustomerData) {
+        if (uiState.hasCustomerData) justCleared = emptyList()
+    }
 
     LaunchedEffect(uiState.clearedForPrivacy) {
         if (uiState.clearedForPrivacy) {
@@ -164,7 +170,7 @@ internal fun CustomerIntakeScreen(
         Scaffold(
             modifier = Modifier.imePadding(),
             containerColor = Color.Transparent,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { MessageHost(snackbarHostState) },
             topBar = {
                 NeonTopAppBar(
                     title = { BrandHeader() },
@@ -175,6 +181,7 @@ internal fun CustomerIntakeScreen(
                                 focusManager.clearFocus()
                                 advancedWifiOptionsExpanded = false
                                 securityDropdownExpanded = false
+                                justCleared = uiState.filledFields
                                 actions.onClearForm()
                                 scope.launch { scrollState.animateScrollTo(0) }
                             },
@@ -252,34 +259,38 @@ internal fun CustomerIntakeScreen(
 
                 // Ctrl+Z would bring the previous customer back into a field that is used again.
                 key(formNumber) {
-                    CustomerFormFields(
-                        uiState = uiState,
-                        focusTargets = formFocusTargets,
-                        passwordVisible = uiState.isPasswordVisible,
-                        onCustomerNameChanged = actions.onCustomerNameChanged,
-                        onCustomerPhoneChanged = actions.onCustomerPhoneChanged,
-                        onSsidChanged = actions.onSsidChanged,
-                        advancedWifiOptionsExpanded = advancedWifiOptionsExpanded,
-                        onAdvancedWifiOptionsExpandedChange = { expanded ->
-                            advancedWifiOptionsExpanded = expanded
-                            if (!expanded) securityDropdownExpanded = false
-                        },
-                        securityType = uiState.securityType,
-                        securityDropdownExpanded = securityDropdownExpanded,
-                        onSecurityDropdownExpandedChange = { securityDropdownExpanded = it },
-                        onSecurityTypeChanged = actions.onSecurityTypeChanged,
-                        isHiddenNetwork = uiState.isHiddenNetwork,
-                        onHiddenNetworkChanged = actions.onHiddenNetworkChanged,
-                        onPasswordChanged = actions.onPasswordChanged,
-                        onPasswordVisibilityToggle = actions.onPasswordVisibilityToggle,
-                        onAccountNumberChanged = actions.onAccountNumberChanged,
-                        onPasted = actions.onPasted,
-                        onFieldLeft = actions.onFieldLeft,
-                        requiresAccount =
-                            MessageTemplate.usesPlaceholder(templateContent, MessageTemplate.KEY_ACCOUNT_NUMBER),
-                        requiresPassword =
-                            MessageTemplate.usesPlaceholder(templateContent, MessageTemplate.KEY_PASSWORD),
-                    )
+                    CompositionLocalProvider(
+                        LocalJustCleared provides if (uiState.hasCustomerData) emptyList() else justCleared,
+                    ) {
+                        CustomerFormFields(
+                            uiState = uiState,
+                            focusTargets = formFocusTargets,
+                            passwordVisible = uiState.isPasswordVisible,
+                            onCustomerNameChanged = actions.onCustomerNameChanged,
+                            onCustomerPhoneChanged = actions.onCustomerPhoneChanged,
+                            onSsidChanged = actions.onSsidChanged,
+                            advancedWifiOptionsExpanded = advancedWifiOptionsExpanded,
+                            onAdvancedWifiOptionsExpandedChange = { expanded ->
+                                advancedWifiOptionsExpanded = expanded
+                                if (!expanded) securityDropdownExpanded = false
+                            },
+                            securityType = uiState.securityType,
+                            securityDropdownExpanded = securityDropdownExpanded,
+                            onSecurityDropdownExpandedChange = { securityDropdownExpanded = it },
+                            onSecurityTypeChanged = actions.onSecurityTypeChanged,
+                            isHiddenNetwork = uiState.isHiddenNetwork,
+                            onHiddenNetworkChanged = actions.onHiddenNetworkChanged,
+                            onPasswordChanged = actions.onPasswordChanged,
+                            onPasswordVisibilityToggle = actions.onPasswordVisibilityToggle,
+                            onAccountNumberChanged = actions.onAccountNumberChanged,
+                            onPasted = actions.onPasted,
+                            onFieldLeft = actions.onFieldLeft,
+                            requiresAccount =
+                                MessageTemplate.usesPlaceholder(templateContent, MessageTemplate.KEY_ACCOUNT_NUMBER),
+                            requiresPassword =
+                                MessageTemplate.usesPlaceholder(templateContent, MessageTemplate.KEY_PASSWORD),
+                        )
+                    }
                 }
             }
         }

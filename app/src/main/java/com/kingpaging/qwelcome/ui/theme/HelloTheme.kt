@@ -30,6 +30,7 @@ enum class HelloTheme(
                 dark = ModeLook(CyberDarkScheme, CyberExtendedColors(CyberColors.SuccessDark, requiredTint = 0.22f)),
                 typography = CyberTypography,
                 shapes = CyberShapes,
+                motion = ThemeMotion.GLIDE,
             ),
     ),
     AMBER_MINIMAL(
@@ -41,6 +42,7 @@ enum class HelloTheme(
                 dark = AmberDark,
                 font = InterFont,
                 corner = 6.dp,
+                motion = ThemeMotion.GLIDE,
                 shadowOnLight = AmberShadow,
                 shadowOnDark = AmberShadow,
             ),
@@ -54,6 +56,7 @@ enum class HelloTheme(
                 dark = TealDark,
                 font = PoppinsFont,
                 corner = 4.dp,
+                motion = ThemeMotion.GLIDE,
                 shadowOnLight = TealShadow,
                 shadowOnDark = TealShadow,
             ),
@@ -67,6 +70,7 @@ enum class HelloTheme(
                 dark = CyberpunkDark,
                 font = OutfitFont,
                 corner = 8.dp,
+                motion = ThemeMotion.LIGHT,
                 shadowOnLight = CyberpunkShadow,
                 shadowOnDark = CyberpunkShadow,
             ),
@@ -80,6 +84,7 @@ enum class HelloTheme(
                 dark = BubblegumDark,
                 font = PoppinsFont,
                 corner = 6.dp,
+                motion = ThemeMotion.BOUNCE,
                 shadowOnLight = BubblegumShadow,
                 shadowOnDark = BubblegumNightShadow,
             ),
@@ -93,6 +98,7 @@ enum class HelloTheme(
                 dark = KitsuneDark,
                 font = InterFont,
                 corner = 8.dp,
+                motion = ThemeMotion.BOUNCE,
                 shadowOnLight = KitsuneShadow,
             ),
     ),
@@ -105,6 +111,7 @@ enum class HelloTheme(
                 dark = SynthwaveDark,
                 font = InterFont,
                 corner = 8.dp,
+                motion = ThemeMotion.LIGHT,
                 shadowOnLight = SynthwaveShadow,
                 shadowOnDark = SynthwaveNightShadow,
             ),
@@ -112,7 +119,14 @@ enum class HelloTheme(
     MATRIX(
         id = "matrix",
         nameResource = R.string.theme_matrix,
-        look = themeLook(light = MatrixLight, dark = MatrixDark, font = JetBrainsMonoFont, corner = 0.dp),
+        look =
+            themeLook(
+                light = MatrixLight,
+                dark = MatrixDark,
+                font = JetBrainsMonoFont,
+                corner = 0.dp,
+                motion = ThemeMotion.TYPEWRITER,
+            ),
     ),
     TOKYO_NIGHT(
         id = "tokyo-night",
@@ -123,6 +137,7 @@ enum class HelloTheme(
                 dark = TokyoNightDark,
                 font = InterFont,
                 corner = 8.dp,
+                motion = ThemeMotion.GLIDE,
                 shadowOnLight = TokyoNightShadow,
                 shadowOnDark = TokyoNightNightShadow,
             ),
@@ -141,6 +156,7 @@ internal class ThemeLook(
     val dark: ModeLook,
     val typography: Typography,
     val shapes: Shapes,
+    val motion: ThemeMotion,
 )
 
 /** The part of a theme that differs between light and dark. */
@@ -179,6 +195,7 @@ private fun themeLook(
     dark: ThemeColors,
     font: FontFamily,
     corner: Dp,
+    motion: ThemeMotion,
     shadowOnLight: Shadow? = null,
     shadowOnDark: Shadow? = null,
 ): ThemeLook {
@@ -189,6 +206,7 @@ private fun themeLook(
         dark = ModeLook(dark.scheme(isDark = true), extended(dark, shadowOnDark)),
         typography = typographyIn(font),
         shapes = Shapes(control, control, card, card, RoundedCornerShape(corner * SHEET_CORNERS)),
+        motion = motion,
     )
 }
 

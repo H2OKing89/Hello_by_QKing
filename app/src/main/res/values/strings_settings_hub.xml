@@ -3,7 +3,6 @@
     <string name="settings_profile_edit">Edit profile</string>
     <string name="settings_profile_setup">Set up your profile</string>
     <string name="settings_profile_setup_hint">Add the details used in your message signature.</string>
-    <string name="settings_profile_saved">Profile saved</string>
     <string name="settings_appearance_title">Appearance</string>
     <string name="appearance_system">System</string>
     <string name="appearance_light">Light</string>

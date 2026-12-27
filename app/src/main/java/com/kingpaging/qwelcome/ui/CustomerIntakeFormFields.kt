@@ -163,7 +163,7 @@ private fun CustomerContactFields(
         value = uiState.customerName,
         onValueChange = onCustomerNameChanged,
         onPasted = { onPasted(IntakeField.CUSTOMER_NAME) },
-        label = { IntakeFieldLabel(R.string.label_customer_name, required = true) },
+        label = { IntakeFieldLabel(IntakeField.CUSTOMER_NAME, R.string.label_customer_name, required = true) },
         keyboardOptions =
             KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,
@@ -183,7 +183,7 @@ private fun CustomerContactFields(
         value = uiState.customerPhone,
         onValueChange = onCustomerPhoneChanged,
         onPasted = { onPasted(IntakeField.CUSTOMER_PHONE) },
-        label = { IntakeFieldLabel(R.string.label_customer_phone, required = false) },
+        label = { IntakeFieldLabel(IntakeField.CUSTOMER_PHONE, R.string.label_customer_phone, required = false) },
         onLeft = { onFieldLeft(IntakeField.CUSTOMER_PHONE) },
         errorText = uiState.customerPhoneError,
         supportingText = {
@@ -243,7 +243,7 @@ private fun WifiCredentialFields(
                 onNext = { focusTargets.password.focusRequester.requestFocus() },
                 onDone = { focusManager.clearFocus() },
             ),
-        label = { IntakeFieldLabel(R.string.label_wifi_ssid, required = true) },
+        label = { IntakeFieldLabel(IntakeField.SSID, R.string.label_wifi_ssid, required = true) },
         errorText = uiState.ssidError,
         supportingText = if (spaceHint != null) ({ SpaceHint(spaceHint) }) else null,
         modifier =
@@ -301,7 +301,7 @@ private fun WifiPasswordField(
                 imeAction = ImeAction.Done,
             ),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-        label = { IntakeFieldLabel(R.string.label_wifi_password, required = required) },
+        label = { IntakeFieldLabel(IntakeField.PASSWORD, R.string.label_wifi_password, required = required) },
         enabled = !uiState.isOpenNetwork,
         onLeft = { onFieldLeft(IntakeField.PASSWORD) },
         errorText = error,
@@ -505,6 +505,7 @@ private fun SecurityTypeSelector(
 
 @Composable
 private fun IntakeFieldLabel(
+    field: IntakeField,
     @StringRes labelResource: Int,
     required: Boolean,
 ) {
@@ -513,7 +514,7 @@ private fun IntakeFieldLabel(
     Text(
         text = if (required) stringResource(R.string.intake_required_label, label) else label,
         modifier =
-            Modifier.semantics {
+            Modifier.glideBack(field).semantics {
                 if (required) stateDescription = requiredDescription
             },
     )
@@ -533,7 +534,7 @@ private fun AccountNumberField(
         value = uiState.accountNumber,
         onValueChange = onAccountNumberChanged,
         onPasted = onPasted,
-        label = { IntakeFieldLabel(R.string.label_account_number, required = required) },
+        label = { IntakeFieldLabel(IntakeField.ACCOUNT_NUMBER, R.string.label_account_number, required = required) },
         errorText = error,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
         keyboardActions = KeyboardActions(onNext = { focusTargets.ssid.focusRequester.requestFocus() }),
