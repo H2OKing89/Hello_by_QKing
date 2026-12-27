@@ -2,6 +2,7 @@
 
 package com.kingpaging.qwelcome.ui.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -24,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentDataType
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDataType
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -32,6 +35,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Constraints
 import java.text.BreakIterator
 
 /**
@@ -95,7 +99,7 @@ fun NeonOutlinedField(
                 if (oldText.isEmpty() && newValue.composition == null && newValue.text.isMoreThanOneKey()) onPasted()
             }
         },
-        label = label,
+        label = { Box(Modifier.onOneLine()) { label() } },
         enabled = enabled,
         singleLine = singleLine,
         isError = errorText != null,
@@ -118,6 +122,30 @@ fun NeonOutlinedField(
         colors = neonFieldColors(accentColor),
     )
 }
+
+private val StartOfTheLine = TransformOrigin(pivotFractionX = 0f, pivotFractionY = 0.5f)
+
+/**
+ * A second line would break through the edge of the field. With large text, a wide font does not leave enough
+ * room for one, so the label becomes only as much smaller as it has to. The line keeps its height, so the field
+ * does not jump when the label moves up.
+ */
+private fun Modifier.onOneLine(): Modifier =
+    layout { measurable, constraints ->
+        val label = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+        if (label.width <= constraints.maxWidth) {
+            layout(label.width, label.height) { label.placeRelative(0, 0) }
+        } else {
+            val scale = constraints.maxWidth.toFloat() / label.width
+            layout(constraints.maxWidth, label.height) {
+                label.placeWithLayer(0, 0) {
+                    scaleX = scale
+                    scaleY = scale
+                    transformOrigin = StartOfTheLine
+                }
+            }
+        }
+    }
 
 /** One emoji can be several characters long, but it is still one tap on the keyboard. */
 private fun String.isMoreThanOneKey(): Boolean {
