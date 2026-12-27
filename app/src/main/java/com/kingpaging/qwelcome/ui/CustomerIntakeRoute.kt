@@ -62,8 +62,9 @@ fun CustomerIntakeRoute(
 
     suspend fun showTemplateMessage(message: String) {
         haptic.failed()
-        if (undoJob?.isActive == true) {
-            // Undo keeps the bar. Closing it would drop the previous customer's details for good.
+        if (undoJob?.isActive == true || uiState.clearedForPrivacy) {
+            // These two keep the bar. Closing it would drop the previous customer's details for good, or
+            // count as having read why the form is empty.
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         } else {
             snackbarHostState.currentSnackbarData?.dismiss()

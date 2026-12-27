@@ -25,6 +25,7 @@ import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -39,6 +40,7 @@ class CustomerIntakePrivacyMessageTest {
     private val appContext: Context = ApplicationProvider.getApplicationContext()
     private val clock = FakeTimeProvider()
     private lateinit var viewModel: CustomerIntakeViewModel
+    private lateinit var templateViewModel: TemplateSelectionViewModel
 
     @Before
     fun setUp() {
@@ -52,7 +54,7 @@ class CustomerIntakePrivacyMessageTest {
                 clock,
                 enableForegroundInactivityTimer = false,
             )
-        val templateViewModel = TemplateSelectionViewModel(settingsStore, resourceProvider)
+        templateViewModel = TemplateSelectionViewModel(settingsStore, resourceProvider)
         composeRule.setContent {
             CyberpunkTheme {
                 CompositionLocalProvider(
@@ -112,6 +114,17 @@ class CustomerIntakePrivacyMessageTest {
 
         message().assertDoesNotExist()
         composeRule.runOnIdle { assertEquals("C", viewModel.uiState.value.customerName) }
+    }
+
+    @Test
+    fun message_isNotPushedAwayByATemplateError() {
+        reachTheLimit()
+
+        composeRule.runOnUiThread { templateViewModel.selectTemplate("deleted-meanwhile") }
+        composeRule.waitForIdle()
+
+        message().assertIsDisplayed()
+        composeRule.runOnIdle { assertTrue(viewModel.uiState.value.clearedForPrivacy) }
     }
 
     private fun reachTheLimit() {
