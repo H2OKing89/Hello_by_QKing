@@ -22,6 +22,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -142,6 +143,34 @@ class QrCodeActionControllerTest {
             assertEquals(LineIcon.CHECK, message.icon)
             assertFalse(controller.isBusy)
             assertEquals("nothing of Android on top of the buttons", emptyList<Int>(), messages)
+        }
+
+    @Test
+    fun `a sheet closed before its message could be read leaves it to Android`() =
+        runTest {
+            coEvery { imageService.saveToGallery(request) } returns Unit
+            val sheet = openSheet()
+
+            controller(sheet).save(request)
+            runCurrent()
+            sheet.cancel()
+            advanceUntilIdle()
+
+            assertShown(R.string.toast_qr_saved)
+        }
+
+    @Test
+    fun `a message that was read is not repeated when the sheet closes`() =
+        runTest {
+            coEvery { imageService.saveToGallery(request) } returns Unit
+            val sheet = openSheet()
+
+            controller(sheet).save(request)
+            advanceTimeBy(2_000)
+            sheet.cancel()
+            advanceUntilIdle()
+
+            assertEquals(emptyList<Int>(), messages)
         }
 
     @Test

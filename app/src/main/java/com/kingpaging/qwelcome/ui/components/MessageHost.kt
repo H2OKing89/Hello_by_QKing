@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.ui.theme.LocalThemeMotion
 import com.kingpaging.qwelcome.ui.theme.ThemeMotion
 import kotlinx.coroutines.delay
+import java.text.Bidi
 
 private const val SHORT_MILLIS = 4_000L
 private const val LONG_MILLIS = 10_000L
@@ -179,10 +180,14 @@ private fun Message(
     }
 }
 
-/** In a theme that types, the letters appear one by one. The text itself is there from the start. */
+/**
+ * In a theme that types, the letters appear one by one. The text itself is there from the start. A name that is
+ * written from right to left appears at once, because the letters would come in the wrong order.
+ */
 @Composable
 private fun TypedText(text: String) {
-    if (LocalThemeMotion.current != ThemeMotion.TYPEWRITER) return Text(text)
+    val isRightToLeft = remember(text) { Bidi.requiresBidi(text.toCharArray(), 0, text.length) }
+    if (LocalThemeMotion.current != ThemeMotion.TYPEWRITER || isRightToLeft) return Text(text)
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val typed = remember { Animatable(0f) }
     LaunchedEffect(Unit) {

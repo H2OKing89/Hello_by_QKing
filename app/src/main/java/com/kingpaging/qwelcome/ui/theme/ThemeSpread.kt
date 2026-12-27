@@ -43,13 +43,28 @@ internal data class ShownTheme(
 /**
  * Lets a new theme spread out from the place that was tapped. For that, the app keeps a picture of the old
  * look for half a second, in memory only, and takes a growing circle out of it. A change that nobody tapped,
- * such as the phone turning dark in the evening, happens at once.
+ * such as the phone turning dark in the evening, happens at once. The picture belongs to the Appearance page and
+ * goes with it: it never covers another page, and no page with customer details can be in it.
  */
 internal class ThemeSpread {
     private var tap: Tap? = null
+    private var isPageOpen = false
     private var isActive by mutableStateOf(false)
     private var oldLook by mutableStateOf<OldLook?>(null)
     private val progress = Animatable(0f)
+
+    val isShowingOldLook: Boolean
+        get() = oldLook != null
+
+    fun onPageOpened() {
+        isPageOpen = true
+    }
+
+    fun onPageClosed() {
+        isPageOpen = false
+        tap = null
+        oldLook = null
+    }
 
     /** @param place the middle of what is tapped, measured from the corner of the window */
     fun startFrom(place: Offset) {
@@ -68,7 +83,7 @@ internal class ThemeSpread {
             tap = null
             if (place != null && shown != wanted && motionIsOn()) {
                 isActive = true
-                val picture = pictureOf(layer)
+                val picture = pictureOf(layer).takeIf { isPageOpen }
                 progress.snapTo(0f)
                 oldLook = picture?.let { OldLook(it, place) }
                 shown = wanted
@@ -94,6 +109,7 @@ internal class ThemeSpread {
     private suspend fun pictureOf(layer: GraphicsLayer): ImageBitmap? {
         // From now on everything is drawn through the layer. It is filled after the next frame.
         repeat(2) { withFrameNanos {} }
+        if (!isPageOpen) return null
         return try {
             layer.toImageBitmap()
         } catch (_: IllegalStateException) {

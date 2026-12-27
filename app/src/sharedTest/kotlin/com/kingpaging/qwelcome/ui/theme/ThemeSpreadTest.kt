@@ -20,7 +20,9 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.kingpaging.qwelcome.testutil.onlyOnAPhone
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,7 +37,7 @@ class ThemeSpreadTest {
     @get:Rule
     val composeRule = createComposeRule(effectContext = motion)
 
-    private val spread = ThemeSpread()
+    private val spread = ThemeSpread().apply { onPageOpened() }
     private var wanted by mutableStateOf(ShownTheme(HelloTheme.LAVENDER, isDark = false))
     private var pageColor = Color.Unspecified
 
@@ -64,6 +66,37 @@ class ThemeSpreadTest {
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
         assertShown(HelloTheme.KITSUNE.look.light)
+    }
+
+    @Test
+    fun oldLook_goesWithThePage() {
+        onlyOnAPhone("takes a picture of the screen")
+        setContent()
+        composeRule.mainClock.autoAdvance = false
+        choose(HelloTheme.TEAL)
+        // The phone draws and takes the picture in its own time, whatever the clock of the test says.
+        composeRule.waitUntil {
+            composeRule.mainClock.advanceTimeByFrame()
+            spread.isShowingOldLook
+        }
+
+        composeRule.runOnUiThread { spread.onPageClosed() }
+
+        composeRule.runOnUiThread { assertFalse(spread.isShowingOldLook) }
+    }
+
+    @Test
+    fun noPicture_isTakenAfterThePageHasGone() {
+        setContent()
+        composeRule.mainClock.autoAdvance = false
+        choose(HelloTheme.TEAL)
+        composeRule.runOnUiThread { spread.onPageClosed() }
+
+        repeat(FRAMES) {
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.runOnUiThread { assertFalse(spread.isShowingOldLook) }
+        }
+        assertShown(HelloTheme.TEAL.look.light)
     }
 
     @Test
@@ -123,6 +156,7 @@ class ThemeSpreadTest {
 
     private companion object {
         const val HALFWAY = 250L
+        const val FRAMES = 20
         const val LATER = 1_100L
     }
 }

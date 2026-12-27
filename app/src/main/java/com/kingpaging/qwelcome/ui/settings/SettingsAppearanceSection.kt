@@ -31,6 +31,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +69,10 @@ internal fun SettingsAppearanceSection(
     ModeChoice(appearance.mode, onSetMode)
     val current = HelloTheme.byId(appearance.themeId)
     val spread = LocalThemeSpread.current
+    DisposableEffect(spread) {
+        spread?.onPageOpened()
+        onDispose { spread?.onPageClosed() }
+    }
     val columns = if (LocalDensity.current.fontScale >= LARGE_TEXT_SCALE) 1 else 2
     Column(
         modifier = Modifier.selectableGroup(),
@@ -85,7 +90,7 @@ internal fun SettingsAppearanceSection(
                             name = stringResource(theme.nameResource),
                             isSelected = theme == current,
                             onClick = {
-                                spread?.startFrom(place)
+                                if (theme != current) spread?.startFrom(place)
                                 onSetTheme(theme)
                             },
                             modifier =
@@ -115,7 +120,7 @@ private fun ModeChoice(
             SegmentedButton(
                 selected = mode == current,
                 onClick = {
-                    spread?.startFrom(place)
+                    if (mode != current) spread?.startFrom(place)
                     onSetMode(mode)
                 },
                 shape =

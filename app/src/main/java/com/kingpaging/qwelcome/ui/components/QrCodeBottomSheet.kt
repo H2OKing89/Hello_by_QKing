@@ -44,6 +44,9 @@ private const val ARTWORK_PREVIEW_WIDTH = 1280
 // Time enough to aim a camera. After that, a phone left on a table must be able to lock itself.
 private const val SCREEN_ON_MILLIS = 5 * 60 * 1000L
 
+// Closing the sheet sooner takes the message away before anyone can have read it.
+private const val TIME_TO_READ_MILLIS = 1_000L
+
 @Composable
 fun QrCodeBottomSheet(
     ssid: String,
@@ -172,9 +175,19 @@ internal class QrCodeActionController(
         if (!scope.isActive) return showMessage(context, R.string.toast_qr_saved)
         val message = IconMessage(context.getString(R.string.toast_qr_saved), LineIcon.CHECK)
         // On its own, because the next action must not wait for the message to leave.
-        scope.launch {
-            messages.currentSnackbarData?.dismiss()
-            messages.showSnackbar(message)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            var isRead = false
+            launch {
+                delay(TIME_TO_READ_MILLIS)
+                isRead = true
+            }
+            try {
+                messages.currentSnackbarData?.dismiss()
+                messages.showSnackbar(message)
+            } catch (exception: CancellationException) {
+                if (!isRead) showMessage(context, R.string.toast_qr_saved)
+                throw exception
+            }
         }
     }
 
