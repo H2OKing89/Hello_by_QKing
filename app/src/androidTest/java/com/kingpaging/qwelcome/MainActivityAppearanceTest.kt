@@ -1,9 +1,9 @@
 package com.kingpaging.qwelcome
 
 import android.content.res.Configuration
-import android.content.res.Resources
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.core.graphics.luminance
 import androidx.core.view.WindowCompat
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import com.kingpaging.qwelcome.data.Appearance
 import com.kingpaging.qwelcome.data.AppearanceMode
 import com.kingpaging.qwelcome.data.UserPreferences
@@ -46,9 +47,12 @@ class MainActivityAppearanceTest {
     /** Android starts windows again when the mode changes. That must not reach into the next test. */
     @After
     fun tearDown() {
-        runBlocking { application.appContainer.settingsStore.updateAppearance { Appearance() } }
-        composeRule.waitUntil(TIMEOUT_MILLIS) { hasDarkSymbols() == !phoneIsDark && androidIsDark() == phoneIsDark }
-        runBlocking { application.protoDataStore.updateData { originalPreferences } }
+        try {
+            runBlocking { application.appContainer.settingsStore.updateAppearance { Appearance() } }
+            composeRule.waitUntil(TIMEOUT_MILLIS) { hasDarkSymbols() == !phoneIsDark && androidIsDark() == phoneIsDark }
+        } finally {
+            runBlocking { application.protoDataStore.updateData { originalPreferences } }
+        }
     }
 
     @Test
@@ -89,9 +93,12 @@ class MainActivityAppearanceTest {
 
     private fun otherThanPhone(): AppearanceMode = if (phoneIsDark) AppearanceMode.LIGHT else AppearanceMode.DARK
 
-    private val phoneIsDark =
-        Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-            Configuration.UI_MODE_NIGHT_YES
+    /** Asks Android, because everything inside the app already follows the mode that was saved before the test. */
+    private val phoneIsDark: Boolean by lazy {
+        val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("dumpsys uimode")
+        val state = ParcelFileDescriptor.AutoCloseInputStream(output).bufferedReader().use { it.readText() }
+        checkNotNull(Regex("mComputedNightMode=(true|false)").find(state)).groupValues[1].toBoolean()
+    }
 
     private fun hasDarkSymbols(): Boolean {
         var result = false
