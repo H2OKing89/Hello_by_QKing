@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No unreleased changes.
+
+## [2.15.0] - 2026-12-27
+
 ### Added
 
 - **Every Theme Moves in Its Own Way** - Lavender, Amber Minimal, Teal and Tokyo Night glide, Bubblegum and Kitsune bounce, Cyberpunk and Synthwave bring a streak of light, and The Matrix types. You see it in five places: messages come up from below, a check mark draws itself after saving, a light runs once around the QR sign, the labels glide back into the fields after New customer, and a new theme spreads out from where you tapped. You never have to wait for it, and "Remove animations" in the phone's settings turns it off.
