@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.core.graphics.luminance
 import androidx.core.view.WindowCompat
 import androidx.test.core.app.ApplicationProvider
+import com.kingpaging.qwelcome.data.Appearance
 import com.kingpaging.qwelcome.data.AppearanceMode
 import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.protoDataStore
@@ -42,12 +43,13 @@ class MainActivityAppearanceTest {
             Unit
         }
 
+    /** Android starts windows again when the mode changes. That must not reach into the next test. */
     @After
-    fun tearDown() =
-        runBlocking {
-            application.protoDataStore.updateData { originalPreferences }
-            Unit
-        }
+    fun tearDown() {
+        runBlocking { application.appContainer.settingsStore.updateAppearance { Appearance() } }
+        composeRule.waitUntil(TIMEOUT_MILLIS) { hasDarkSymbols() == !phoneIsDark && androidIsDark() == phoneIsDark }
+        runBlocking { application.protoDataStore.updateData { originalPreferences } }
+    }
 
     @Test
     fun lightAndDark_winOverThePhone_andKeepTheForm() {
