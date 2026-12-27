@@ -66,6 +66,29 @@ fun PrivacySettings.Companion.fromProto(proto: PrivacySettingsProto): PrivacySet
         screenCaptureProtectionEnabled = proto.screenCaptureProtectionEnabled,
     )
 
+fun Appearance.toProto(): AppearanceProto =
+    AppearanceProto
+        .newBuilder()
+        .setThemeId(themeId)
+        .setMode(
+            when (mode) {
+                AppearanceMode.SYSTEM -> AppearanceModeProto.APPEARANCE_MODE_SYSTEM
+                AppearanceMode.LIGHT -> AppearanceModeProto.APPEARANCE_MODE_LIGHT
+                AppearanceMode.DARK -> AppearanceModeProto.APPEARANCE_MODE_DARK
+            },
+        ).build()
+
+fun Appearance.Companion.fromProto(proto: AppearanceProto): Appearance =
+    Appearance(
+        themeId = proto.themeId,
+        mode =
+            when (proto.mode) {
+                AppearanceModeProto.APPEARANCE_MODE_LIGHT -> AppearanceMode.LIGHT
+                AppearanceModeProto.APPEARANCE_MODE_DARK -> AppearanceMode.DARK
+                else -> AppearanceMode.SYSTEM
+            },
+    )
+
 fun Template.toProto(): TemplateProto =
     TemplateProto
         .newBuilder()

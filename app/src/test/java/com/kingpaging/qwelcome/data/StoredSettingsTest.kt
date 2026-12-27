@@ -30,6 +30,7 @@ class StoredSettingsTest {
             assertValuesKnownTo273(settings)
             assertEquals(PrivacySettings(), PrivacySettings.fromProto(settings.privacySettings))
             assertTrue(settings.templateLastUsedEpochMillisMap.isEmpty())
+            assertEquals(Appearance(), Appearance.fromProto(settings.appearance))
         }
 
     @Test
@@ -46,6 +47,7 @@ class StoredSettingsTest {
                 mapOf(HOME_ID to 1_786_635_000_000L, SHOP_ID to 1_786_701_600_000L),
                 settings.templateLastUsedEpochMillisMap,
             )
+            assertEquals(Appearance(), Appearance.fromProto(settings.appearance))
         }
 
     /** Up to 2.9.0 the app kept a list of the apps used for sharing. Its number is reserved now. */

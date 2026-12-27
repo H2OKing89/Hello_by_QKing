@@ -125,6 +125,22 @@ class SettingsStore(
         }
     }
 
+    // ========== Appearance ==========
+
+    val appearanceFlow: Flow<Appearance> =
+        dataStore.data
+            .catchIoException("Error reading the appearance.")
+            .map { preferences -> Appearance.fromProto(preferences.appearance) }
+
+    suspend fun updateAppearance(transform: (Appearance) -> Appearance) {
+        dataStore.updateData { preferences ->
+            preferences
+                .toBuilder()
+                .setAppearance(transform(Appearance.fromProto(preferences.appearance)).toProto())
+                .build()
+        }
+    }
+
     // ========== Tech Profile ==========
 
     val techProfileFlow: Flow<TechProfile> =

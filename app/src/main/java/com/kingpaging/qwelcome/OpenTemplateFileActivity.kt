@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -14,7 +13,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kingpaging.qwelcome.ui.StartupGate
 import com.kingpaging.qwelcome.ui.templates.AddTemplatesScreen
 import com.kingpaging.qwelcome.ui.templates.readSharedFile
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.ThemedWindow
 import com.kingpaging.qwelcome.viewmodel.factory.AppViewModelProvider
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesViewModel
 
@@ -28,12 +27,14 @@ import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesViewModel
 class OpenTemplateFileActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val application = application as QWelcomeApplication
+        val themedWindow = ThemedWindow(this, application.appearance, application.startupCoordinator.state)
+        themedWindow.drawBehindBars()
         val uri = intent.data?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
+        themedWindow.holdFirstPicture()
         setContent {
-            CyberpunkTheme {
+            themedWindow.Content {
                 StartupGate(application.startupCoordinator) {
                     // The same setting as in the app. Pictures stay blocked until it has been read.
                     val settings by application.appContainer.settingsStore.privacySettingsFlow

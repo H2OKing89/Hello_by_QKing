@@ -2,12 +2,14 @@ package com.kingpaging.qwelcome.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -97,19 +99,43 @@ private val CyberShapes =
         extraLarge = RoundedCornerShape(28.dp),
     )
 
+/** Everything a theme decides, apart from the type. */
+@Immutable
+internal class ThemeLook(
+    val light: ColorScheme,
+    val dark: ColorScheme,
+    val successOnLight: Color,
+    val successOnDark: Color,
+    val shapes: Shapes,
+)
+
+/** The themes in Settings, in this order. Never change an [id]: it is what the phone has saved. */
+enum class HelloTheme(
+    val id: String,
+    internal val look: ThemeLook,
+) {
+    /** What everybody sees who has not picked a theme. */
+    LAVENDER(
+        id = "lavender",
+        look =
+            ThemeLook(
+                light = CyberLightScheme,
+                dark = CyberDarkScheme,
+                successOnLight = CyberColors.SuccessLight,
+                successOnDark = CyberColors.SuccessDark,
+                shapes = CyberShapes,
+            ),
+    ),
+    ;
+
+    companion object {
+        fun byId(id: String): HelloTheme = entries.firstOrNull { it.id == id } ?: LAVENDER
+    }
+}
+
 data class CyberExtendedColors(
     val success: Color,
 )
-
-private val DarkExtendedColors =
-    CyberExtendedColors(
-        success = CyberColors.SuccessDark,
-    )
-
-private val LightExtendedColors =
-    CyberExtendedColors(
-        success = CyberColors.SuccessLight,
-    )
 
 val LocalCyberColors =
     compositionLocalOf<CyberExtendedColors> {
@@ -121,20 +147,22 @@ val LocalDarkTheme =
         error("No LocalDarkTheme provided. Ensure CyberpunkTheme is applied.")
     }
 
-/** Applies the purple brand, calm surfaces and readable typography. */
+/** Applies the colors and corners of [theme] and readable typography. */
 @Composable
 fun CyberpunkTheme(
+    theme: HelloTheme = HelloTheme.LAVENDER,
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
+    val look = theme.look
     CompositionLocalProvider(
         LocalDarkTheme provides darkTheme,
-        LocalCyberColors provides if (darkTheme) DarkExtendedColors else LightExtendedColors,
+        LocalCyberColors provides CyberExtendedColors(if (darkTheme) look.successOnDark else look.successOnLight),
     ) {
         MaterialTheme(
-            colorScheme = if (darkTheme) CyberDarkScheme else CyberLightScheme,
+            colorScheme = if (darkTheme) look.dark else look.light,
             typography = cyberTypography(isDark = darkTheme),
-            shapes = CyberShapes,
+            shapes = look.shapes,
             content = content,
         )
     }
