@@ -75,7 +75,6 @@ class CustomerIntakeViewModel(
     private val enableForegroundInactivityTimer: Boolean = true,
 ) : ViewModel() {
     companion object {
-        // The note on the form (intake_privacy_note_rule) names this number too.
         private const val AUTO_CLEAR_TIMEOUT_MINUTES = 10
         private const val AUTO_CLEAR_TIMEOUT_MS = AUTO_CLEAR_TIMEOUT_MINUTES * 60 * 1000L
 
@@ -376,6 +375,12 @@ class CustomerIntakeViewModel(
         onFormEdited()
     }
 
+    /** Also saved, so the message does not come back when Android closes the app. */
+    fun onPrivacyMessageShown() {
+        _uiState.update { it.copy(clearedForPrivacy = false) }
+        savedForm.write(_uiState.value, lastActivityAt = savedForm.lastActivityAt)
+    }
+
     /** An edited form is a new message, so the next tap must act on it instead of counting as a repeat. */
     private fun onFormEdited() {
         formRevision++
@@ -419,7 +424,7 @@ class CustomerIntakeViewModel(
         val elapsed = timeProvider.elapsedRealtime() - lastActivityAt
         if (elapsed < 0L || elapsed >= limit) {
             dropClearedForm()
-            // The note is only for details that were taken away.
+            // The message is only for details that were taken away.
             startEmptyForm(clearedForPrivacy = form.hasCustomerData || form.clearedForPrivacy)
         } else if (form.hasCustomerData) {
             scheduleInactivityClear(limit - elapsed)

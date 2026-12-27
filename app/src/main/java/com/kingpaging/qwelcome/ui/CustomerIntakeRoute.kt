@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.di.LocalNavigator
@@ -76,6 +77,18 @@ fun CustomerIntakeRoute(
         if (uiState.hasCustomerData) undoJob?.cancel()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { undoJob?.cancel() }
+
+    // Only in front of the technician, and only over once it had its time: a message sent while the app
+    // is coming back is lost before anyone sees it. Typing the next detail takes it away at once.
+    LaunchedEffect(uiState.clearedForPrivacy, lifecycleOwner) {
+        if (uiState.clearedForPrivacy) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(resources.getString(R.string.intake_cleared_for_privacy))
+                customerIntakeViewModel.onPrivacyMessageShown()
+            }
+        }
+    }
 
     // Android 12 and later hide the app on Back. Older versions close it, which would discard the form.
     BackHandler(enabled = Build.VERSION.SDK_INT < Build.VERSION_CODES.S && uiState.hasCustomerData) {

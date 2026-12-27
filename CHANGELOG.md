@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No unreleased changes.
+### Changed
+
+- **No Card After the Time Limit** - When the app has cleared the details to protect privacy, it says so in a short message at the bottom that goes away by itself. Before, a card stayed on top of the form.
 
 ## [2.14.0] - 2026-12-27
 

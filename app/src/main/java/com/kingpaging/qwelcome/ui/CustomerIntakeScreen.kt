@@ -136,14 +136,14 @@ internal fun CustomerIntakeScreen(
 
     LaunchedEffect(uiState.clearedForPrivacy) {
         if (uiState.clearedForPrivacy) {
-            // The same fresh start as New customer. The note is at the top, so the form has to be there.
+            // The same fresh start as New customer.
             focusManager.clearFocus()
             advancedWifiOptionsExpanded = false
             securityDropdownExpanded = false
             templateDropdownExpanded = false
             scrollState.scrollTo(0)
             // Once more a frame later: without touch, Android gives the cleared focus to another field.
-            // That field scrolls itself into view, and would take the note off the screen.
+            // That field scrolls itself into view.
             withFrameNanos {}
             scrollState.scrollTo(0)
         }
@@ -231,7 +231,6 @@ internal fun CustomerIntakeScreen(
                 scrollState = scrollState,
             ) {
                 Column {
-                    CustomerIntakePrivacyNote(visible = uiState.clearedForPrivacy, scrollState = scrollState)
                     CustomerIntakeTemplateSelector(
                         templateUiState = templateUiState,
                         expanded = templateDropdownExpanded,
