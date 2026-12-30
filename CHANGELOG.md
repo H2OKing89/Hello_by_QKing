@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Find Templates Faster** - Search the library by the detail names shown on the cards, such as Network name, or by their placeholder codes. The Template menu puts Paste a template and Manage templates at the top, followed by the active template.
+- **Fix a Template from the Form** - When a template blocks selection, Text or Share, tap Fix to edit it. Saving takes you back to the form. Tap Use now to switch templates, or tap Text or Share again when you're ready.
 
 ### Fixed
 

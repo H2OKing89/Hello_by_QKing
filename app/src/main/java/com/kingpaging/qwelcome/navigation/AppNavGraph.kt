@@ -58,6 +58,7 @@ import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
  * Navigation flow:
  * - Main -> Settings -> Export/Import/TemplateList
  * - Main -> TemplateList (from template dropdown)
+ * - Main and TemplateList -> TemplateEditor
  * - Main and TemplateList -> AddTemplates
  *
  * Declare every destination with [screen]: on Back the old screen lies on top until it has faded out,
@@ -98,11 +99,15 @@ fun AppNavGraph(
         },
         predictivePopExitTransition = { edge -> slideOutHorizontally(swiped) { width -> width.awayFrom(edge) } },
     ) {
-        screen<Routes.Main>(navController) {
+        screen<Routes.Main>(navController) { entry ->
+            val repairedId by entry.savedTemplateId()
             CustomerIntakeRoute(
                 onOpenSettings = { navController.open(Routes.Settings) },
                 onOpenTemplates = { navController.open(Routes.TemplateList) },
                 onPasteTemplate = { navController.open(Routes.AddTemplates(fromClipboard = true)) },
+                onFixTemplate = navController::openEditor,
+                repairedTemplateId = repairedId,
+                onRepairShown = { entry.savedStateHandle[KEY_SAVED_ID] = null },
             )
         }
 
@@ -136,11 +141,7 @@ fun AppNavGraph(
         screen<Routes.TemplateList>(navController) { entry ->
             val templateListViewModel: TemplateListViewModel = destinationViewModel(appContainer)
             val customerIntakeViewModel = LocalCustomerIntakeViewModel.current
-            val savedId by entry.savedStateHandle
-                .getStateFlow<String?>(
-                    KEY_SAVED_ID,
-                    null,
-                ).collectAsStateWithLifecycle()
+            val savedId by entry.savedTemplateId()
             TemplateListRoute(
                 viewModel = templateListViewModel,
                 onBack = { navController.popBackStack<Routes.TemplateList>(inclusive = true) },
@@ -172,10 +173,12 @@ fun AppNavGraph(
                 viewModel = editorViewModel,
                 onBack = { navController.popBackStack<Routes.TemplateEditor>(inclusive = true) },
                 onSaved = { templateId, isNew ->
-                    // The library is not on screen yet, so it finds this when it comes back.
-                    navController.previousBackStackEntry?.savedStateHandle?.let {
-                        it[KEY_SAVED_IS_NEW] = isNew
-                        it[KEY_SAVED_ID] = templateId
+                    // Only the screen that opened the editor should receive the save result.
+                    navController.previousBackStackEntry?.let { previous ->
+                        if (previous.destination.hasRoute<Routes.TemplateList>()) {
+                            previous.savedStateHandle[KEY_SAVED_IS_NEW] = isNew
+                        }
+                        previous.savedStateHandle[KEY_SAVED_ID] = templateId
                     }
                 },
             )
@@ -187,6 +190,10 @@ fun AppNavGraph(
 private const val SCREEN_BELOW_SHIFT = 4
 private const val KEY_SAVED_ID = "savedTemplateId"
 private const val KEY_SAVED_IS_NEW = "savedTemplateIsNew"
+
+@Composable
+private fun NavBackStackEntry.savedTemplateId() =
+    savedStateHandle.getStateFlow<String?>(KEY_SAVED_ID, null).collectAsStateWithLifecycle()
 
 /** The new screen is in place after 200 ms and starts to show while the old one is still fading out. */
 private fun arriveFrom(offset: Int): EnterTransition =

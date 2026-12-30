@@ -66,10 +66,12 @@ class CustomerIntakeTemplateRecoveryTest {
         showIntakeAfterFailedRead()
 
         composeRule.onNodeWithText(appContext.getString(R.string.action_reload_templates)).assertIsDisplayed()
+        composeRule.onNodeWithText(appContext.getString(R.string.action_fix)).assertDoesNotExist()
         tapShare()
 
         composeRule.onNodeWithText(template.name).assertIsDisplayed()
         composeRule.onNodeWithText(appContext.getString(R.string.error_intake_template_changed)).assertIsDisplayed()
+        composeRule.onNodeWithText(appContext.getString(R.string.action_fix)).assertDoesNotExist()
         assertEquals(0, navigator.shareCalls.size)
 
         tapShare()
@@ -93,8 +95,9 @@ class CustomerIntakeTemplateRecoveryTest {
                         emit(preferences)
                     }
 
-                override suspend fun updateData(transform: suspend (UserPreferences) -> UserPreferences): UserPreferences =
-                    error("This test reads settings only")
+                override suspend fun updateData(
+                    transform: suspend (UserPreferences) -> UserPreferences,
+                ): UserPreferences = error("This test reads settings only")
             }
         val store = SettingsStore(appContext, dataStore = dataStore)
         val resources = AndroidResourceProvider(appContext)

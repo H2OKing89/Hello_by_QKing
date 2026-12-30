@@ -44,7 +44,9 @@ flowchart TD
 `AppNavGraph` creates its own factory for destination-scoped ViewModels:
 
 - `TemplateEditorViewModel` receives the navigation back-stack entry's `SavedStateHandle` to restore the selected template or `NEW_TEMPLATE_ID` creation sentinel.
-- What the editor has just stored reaches the library through the `savedStateHandle` of its back-stack entry (`SavedTemplate`). The library names it and offers "Use now".
+- The editor returns the saved template ID through the `savedStateHandle` of the screen that opened it. The library also receives the creation flag for `SavedTemplate`. Each screen consumes its own result once.
+- Intake offers "Fix" when an editable template blocks selection, Text or Share. It opens `Routes.TemplateEditor` with the rejected ID. Saving returns to the same form within its privacy limit. A different template becomes active only after "Use now". Text and Share always require a fresh tap.
+- `IntakeTemplateMessages` cancels old template actions when the selection changes, the form clears or intake pauses. While Undo or the privacy notice has priority, template feedback uses a toast and leaves no action queued.
 - Templates may carry tags from older versions. No screen shows them. Saving a template and a full backup keep them; sharing leaves them out.
 - `TemplateListViewModel` keeps library state while the editor is above its back-stack entry. After the library is popped or the process is recreated, persisted templates reload from `SettingsStore` while transient search and tag filters start fresh.
 - `AddTemplatesViewModel` has no `SavedStateHandle`, because AndroidX would fill it from the request of another app. After process loss its page closes instead of reading the clipboard again.
