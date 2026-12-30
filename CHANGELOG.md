@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No unreleased changes.
+
+## [2.16.0] - 2026-12-30
+
 ### Added
 
 - **Your Signature** - Your profile now tells you whether the template in use includes your signature and how to add it if it’s missing.
