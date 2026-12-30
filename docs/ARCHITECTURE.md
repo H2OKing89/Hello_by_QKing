@@ -74,6 +74,7 @@ flowchart LR
 - Screens render plain UI state and callbacks. They do not obtain ViewModels themselves.
 - Routes obtain shared Activity-scoped ViewModels through `CompositionLocal`s or receive destination-scoped ViewModels directly from `AppNavGraph`, then collect state with `collectAsStateWithLifecycle()` and handle one-shot effects.
 - `MainActivity` provides the shared `CustomerIntakeViewModel`, `SettingsViewModel`, `TemplateSelectionViewModel`, and `Navigator` through `CompositionLocalProvider`.
+- Settings and intake read the same `TemplateSelectionViewModel` state. During loading, a read failure or a missing selection, Settings gives general guidance without naming a template. The profile screen checks `TemplateProblems.of` and `MessageTemplate.usesPlaceholder` against the selected message. Its draft preview uses the same `MessageTemplate.buildTechSignature` formatter as Text and Share. Saving a profile leaves templates and their selection alone.
 - `TemplateListRoute`, `TemplateEditorRoute`, `ImportRoute`, and `ExportRoute` receive destination-scoped ViewModels directly from the navigation graph.
 - Persistent UI state belongs in a `StateFlow`. Transient actions such as snackbars and external intents use feature-specific `SharedFlow` effects.
 

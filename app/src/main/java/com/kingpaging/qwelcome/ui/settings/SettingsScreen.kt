@@ -145,9 +145,8 @@ fun SettingsScreen(
                             )
                         SettingsSection.PROFILE ->
                             SettingsProfileSection(
-                                name = draft.name,
-                                title = draft.title,
-                                department = draft.department,
+                                draft = draft.toProfile(),
+                                activeTemplate = uiState.activeTemplate,
                                 hasUnsavedChanges = hasUnsavedChanges,
                                 onNameChange = { draft.name = it },
                                 onTitleChange = { draft.title = it },

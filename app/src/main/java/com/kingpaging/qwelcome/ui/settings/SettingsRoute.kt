@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.di.LocalSettingsViewModel
+import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.ui.components.failed
 import com.kingpaging.qwelcome.ui.components.worked
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsEvent
@@ -38,7 +39,7 @@ fun SettingsRoute(
     val currentProfile by viewModel.techProfile.collectAsStateWithLifecycle()
     val privacySettings by viewModel.privacySettings.collectAsStateWithLifecycle()
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
-    val activeTemplate by viewModel.activeTemplate.collectAsStateWithLifecycle()
+    val selection by LocalTemplateSelectionViewModel.current.uiState.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val noBrowserMessage = stringResource(R.string.toast_no_browser)
 
@@ -86,7 +87,7 @@ fun SettingsRoute(
                 profile = currentProfile,
                 privacySettings = privacySettings,
                 appearance = appearance,
-                activeTemplate = activeTemplate,
+                activeTemplate = selection.activeTemplate,
                 updateState = updateState,
                 currentVersion = viewModel.currentVersion,
             ),

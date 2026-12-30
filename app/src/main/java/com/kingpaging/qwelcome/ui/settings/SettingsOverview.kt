@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.MessageTemplate
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
@@ -43,7 +44,9 @@ internal fun SettingsOverview(
     SettingsOverviewHeading(R.string.settings_workspace_heading)
     SettingsActionRow(
         title = stringResource(R.string.settings_templates_title),
-        description = stringResource(R.string.text_currently_using_template, uiState.activeTemplate.name),
+        description =
+            uiState.activeTemplate?.let { stringResource(R.string.text_currently_using_template, it.name) }
+                ?: stringResource(R.string.settings_templates_summary),
         icon = Icons.Filled.Description,
         onClick = onOpenTemplates,
     )
@@ -80,7 +83,13 @@ private fun SettingsProfileSummary(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val details = listOf(profile.title, profile.dept).filter(String::isNotBlank).joinToString(" · ")
+    val lines = MessageTemplate.signatureLines(profile)
+    val details =
+        if (lines.isEmpty()) {
+            stringResource(R.string.settings_profile_setup_hint)
+        } else {
+            lines.drop(1).joinToString(" · ")
+        }
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -100,13 +109,12 @@ private fun SettingsProfileSummary(
             ) {
                 Text(stringResource(R.string.settings_profile_title), style = MaterialTheme.typography.labelMedium)
                 Text(
-                    profile.name.ifBlank { stringResource(R.string.settings_profile_setup) },
+                    lines.firstOrNull() ?: stringResource(R.string.settings_profile_setup),
                     style = MaterialTheme.typography.titleLarge,
                 )
-                Text(
-                    details.ifBlank { stringResource(R.string.settings_profile_setup_hint) },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                if (details.isNotEmpty()) {
+                    Text(details, style = MaterialTheme.typography.bodyMedium)
+                }
                 Text(stringResource(R.string.settings_profile_edit), style = MaterialTheme.typography.labelLarge)
             }
             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)

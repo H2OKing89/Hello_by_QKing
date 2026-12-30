@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Your Signature** - Your profile now tells you whether the template in use includes your signature and how to add it if it’s missing.
+
 ### Changed
 
 - **Find Templates Faster** - Search the library by the detail names shown on the cards, such as Network name, or by their placeholder codes. The Template menu puts Paste a template and Manage templates at the top, followed by the active template.

@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intended
@@ -36,19 +37,21 @@ import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasData
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.data.PendingUpdateDownload
 import com.kingpaging.qwelcome.data.Appearance
+import com.kingpaging.qwelcome.data.PendingUpdateDownload
 import com.kingpaging.qwelcome.data.PrivacySettings
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.UpdateCheckResult
 import com.kingpaging.qwelcome.di.LocalSettingsViewModel
+import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.testutil.FakeAppUpdater
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsViewModel
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
+import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
 import org.hamcrest.CoreMatchers.allOf
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -62,6 +65,7 @@ class SettingsScreenUpdateDialogTest {
     val composeRule = createComposeRule()
 
     private lateinit var appContext: Context
+    private lateinit var settingsStore: SettingsStore
     private lateinit var vm: SettingsViewModel
     private lateinit var fakeAppUpdater: FakeAppUpdater
     private val availableUpdate =
@@ -77,7 +81,7 @@ class SettingsScreenUpdateDialogTest {
     @Before
     fun setup() {
         appContext = ApplicationProvider.getApplicationContext()
-        val settingsStore = SettingsStore(appContext)
+        settingsStore = SettingsStore(appContext)
         fakeAppUpdater = FakeAppUpdater().apply { checkForUpdateResult = availableUpdate }
         vm =
             SettingsViewModel(
@@ -267,9 +271,11 @@ class SettingsScreenUpdateDialogTest {
 
     private fun setScreenContent() {
         composeRule.setContent {
+            val selection = viewModel { TemplateSelectionViewModel(settingsStore, AndroidResourceProvider(appContext)) }
             CyberpunkTheme {
                 CompositionLocalProvider(
                     LocalSettingsViewModel provides vm,
+                    LocalTemplateSelectionViewModel provides selection,
                 ) {
                     SettingsRoute(onBack = {})
                 }

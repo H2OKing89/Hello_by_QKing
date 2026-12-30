@@ -13,7 +13,6 @@ import com.kingpaging.qwelcome.data.PendingUpdateDownload
 import com.kingpaging.qwelcome.data.PrivacySettings
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.TechProfile
-import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.UpdateCheckResult
 import com.kingpaging.qwelcome.data.UpdateProblem
 import com.kingpaging.qwelcome.data.VerificationResult
@@ -52,15 +51,12 @@ class SettingsViewModelTest {
     private lateinit var vm: SettingsViewModel
 
     private val testProfile = TechProfile(name = "John", title = "Sr Tech", dept = "IT")
-    private val testTemplate = Template(id = "t1", name = "Test", content = "Hello")
 
     @Before
     fun setup() {
         every { mockStore.techProfileFlow } returns flowOf(testProfile)
         every { mockStore.privacySettingsFlow } returns flowOf(PrivacySettings())
         every { mockStore.appearanceFlow } returns flowOf(Appearance())
-        every { mockStore.activeTemplateFlow } returns flowOf(testTemplate)
-        every { mockStore.defaultTemplateContent } returns "Default content"
 
         fakeAppUpdater = FakeAppUpdater()
         vm = viewModel(fakeAppUpdater)
@@ -75,20 +71,6 @@ class SettingsViewModelTest {
                     assertEquals(testProfile, awaitItem())
                 } else {
                     assertEquals(testProfile, item)
-                }
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `activeTemplate flow reflects store data`() =
-        runTest {
-            vm.activeTemplate.test {
-                val item = awaitItem()
-                if (item.id != testTemplate.id) {
-                    assertEquals(testTemplate, awaitItem())
-                } else {
-                    assertEquals(testTemplate, item)
                 }
                 cancelAndIgnoreRemainingEvents()
             }

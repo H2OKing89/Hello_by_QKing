@@ -10,7 +10,8 @@ data class SettingsUiState(
     val profile: TechProfile,
     val privacySettings: PrivacySettings?,
     val appearance: Appearance?,
-    val activeTemplate: Template,
+    /** Null while loading or when the template in use could not be verified. */
+    val activeTemplate: Template?,
     val updateState: UpdateState,
     val currentVersion: String,
 )
