@@ -7,6 +7,7 @@
     <string name="strings_qr_artwork_password_label">Password</string>
     <string name="strings_qr_artwork_open_password">No password</string>
     <string name="strings_qr_artwork_accessibility">Wi-Fi sign. Network: %1$s. Password: %2$s.</string>
+    <string name="strings_qr_artwork_accessibility_hidden">Wi-Fi sign. The network %1$s is hidden. Enter the network name manually if needed. Password: %2$s.</string>
     <string name="strings_qr_artwork_loading">Preparing your Wi-Fi sign…</string>
     <string name="strings_qr_artwork_failed">The sign preview could not be prepared. You can try saving or sharing it again.</string>
     <string name="strings_qr_artwork_password_note">Shows the Wi-Fi password. Saved pictures may be copied to this phone’s photo backup.</string>

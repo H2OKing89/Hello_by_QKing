@@ -99,7 +99,14 @@ fun QrCodeBottomSheet(
             QrCodeScrollableContent(
                 qrPainter = preview.painter,
                 previewFailed = preview.failed,
-                network = QrCodeNetworkDetails(ssid, request.isOpen, request.effectiveSecurityType, password),
+                network =
+                    QrCodeNetworkDetails(
+                        ssid = request.ssid,
+                        isOpenNetwork = request.isOpen,
+                        securityType = request.effectiveSecurityType,
+                        password = request.password,
+                        isHiddenNetwork = request.isHiddenNetwork,
+                    ),
                 isSaving = actionController.isSaving,
                 isSharing = actionController.isSharing,
                 isPrinting = actionController.isPrinting,

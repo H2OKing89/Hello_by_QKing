@@ -56,6 +56,7 @@ internal data class QrCodeNetworkDetails(
     val isOpenNetwork: Boolean,
     val securityType: WifiQrGenerator.SecurityType,
     val password: String = "",
+    val isHiddenNetwork: Boolean = false,
 ) {
     override fun toString(): String = "QrCodeNetworkDetails(<redacted>)"
 
@@ -155,7 +156,11 @@ private fun QrCodePreview(
                 painter = qrPainter,
                 contentDescription =
                     stringResource(
-                        R.string.strings_qr_artwork_accessibility,
+                        if (network.isHiddenNetwork) {
+                            R.string.strings_qr_artwork_accessibility_hidden
+                        } else {
+                            R.string.strings_qr_artwork_accessibility
+                        },
                         network.ssid,
                         if (network.effectiveSecurityType == WifiQrGenerator.SecurityType.OPEN) {
                             stringResource(R.string.strings_qr_artwork_open_password)
