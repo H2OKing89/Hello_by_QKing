@@ -126,6 +126,15 @@ class SettingsSnapshotTest {
         }
 
     @Test
+    fun `a profile read error is distinct from a stored empty profile`() =
+        runTest {
+            val unavailable = store { throw IOException("unavailable") }
+            unavailable.techProfileFlow.test { assertTrue(awaitError() is IOException) }
+            assertTrue(runCatching { unavailable.getTechProfile() }.exceptionOrNull() is IOException)
+            assertEquals(TechProfile(), store { UserPreferences.getDefaultInstance() }.getTechProfile())
+        }
+
+    @Test
     fun `a read error cannot create a successful empty backup and keeps screen protection on`() =
         runTest {
             val store = store { throw IOException("unavailable") }

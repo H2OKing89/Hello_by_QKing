@@ -154,16 +154,19 @@ class SettingsStore(
 
     // ========== Tech Profile ==========
 
+    // An empty profile is a valid edit. A failed read must never become a draft that can be saved.
     val techProfileFlow: Flow<TechProfile> =
-        dataStore.data
-            .catchIoException("Error reading tech profile.")
-            .map { preferences -> TechProfile.fromProto(preferences.techProfile) }
+        dataStore.data.map { preferences -> TechProfile.fromProto(preferences.techProfile) }
 
-    suspend fun saveTechProfile(profile: TechProfile) {
+    suspend fun saveTechProfile(profile: TechProfile) =
+        updateTechProfile(ProfileEdits(profile.name, profile.title, profile.dept))
+
+    suspend fun updateTechProfile(edits: ProfileEdits) {
         dataStore.updateData { preferences ->
+            val updated = edits.applyTo(TechProfile.fromProto(preferences.techProfile))
             preferences
                 .toBuilder()
-                .setTechProfile(profile.toProto())
+                .setTechProfile(updated.toProto())
                 .build()
         }
     }

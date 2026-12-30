@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Reload Templates** - If Hello cannot read the template list, you can reload it from the form. If the saved template differs from the one shown when you tapped Text or Share, Hello asks you to check the selection and tap again.
 - **Leave the Form While Preparing a Message** - If you open another screen, switch apps, or rotate the phone while Hello is preparing a draft, the draft stops and your form stays available within its privacy time limit.
 - **Template Names** - An emoji like 🎉 now counts as one character and stays intact at the end of a 50-character template name.
+- **Reload Your Profile** - If Hello can’t read your profile, it keeps your edits and lets you reload before saving. This protects the fields you haven’t changed.
 
 ## [2.15.0] - 2026-12-27
 

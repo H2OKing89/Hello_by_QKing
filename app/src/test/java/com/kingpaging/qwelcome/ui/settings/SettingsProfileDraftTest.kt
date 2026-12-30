@@ -1,6 +1,7 @@
 package com.kingpaging.qwelcome.ui.settings
 
 import androidx.compose.runtime.saveable.SaverScope
+import com.kingpaging.qwelcome.data.ProfileEdits
 import com.kingpaging.qwelcome.data.TechProfile
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -26,6 +27,47 @@ class SettingsProfileDraftTest {
         draft.updatePersisted(TechProfile("Imported name", "Imported title", "Imported department"))
 
         assertEquals(TechProfile("Imported name", "Unsaved title", "Imported department"), draft.toProfile())
+    }
+
+    @Test
+    fun `editing during save leaves only the newer edits pending`() {
+        val original = TechProfile(title = "Technician", dept = "Example Fiber")
+        val draft = SettingsProfileDraft(original)
+        draft.name = "Jordan Example"
+        assertEquals(ProfileEdits(name = "Jordan Example"), draft.editsForSave())
+        draft.title = ""
+
+        draft.updatePersisted(original.copy(name = "Jordan Example"))
+        draft.updatePersisted(original)
+
+        assertEquals(original.copy(title = ""), draft.toProfile())
+        assertEquals(ProfileEdits(title = ""), draft.editsForSave())
+    }
+
+    @Test
+    fun `restoring during a save keeps the new edit and releases the saved field`() {
+        val original = TechProfile(title = "Technician")
+        val draft = SettingsProfileDraft(original)
+        draft.name = "Jordan Example"
+        draft.editsForSave()
+        draft.department = "Example Fiber"
+
+        val restored = recreate(draft)
+        restored.updatePersisted(original.copy(name = "Jordan Example"))
+
+        assertEquals(ProfileEdits(dept = "Example Fiber"), restored.editsForSave())
+    }
+
+    @Test
+    fun `a saved edit no longer hides a later change to the same field`() {
+        val original = TechProfile(title = "Technician")
+        val draft = SettingsProfileDraft(original)
+        draft.name = "Jordan Example"
+        draft.updatePersisted(draft.toProfile())
+
+        draft.updatePersisted(original)
+
+        assertEquals(original, draft.toProfile())
     }
 
     @Test
@@ -64,15 +106,19 @@ class SettingsProfileDraftTest {
         draft.title = ""
         draft.department = ""
         draft.updatePersisted(TechProfile())
+        val restored = recreate(draft)
+
+        restored.updatePersisted(persisted)
+
+        assertEquals(TechProfile("Technician", "", ""), restored.toProfile())
+    }
+
+    private fun recreate(draft: SettingsProfileDraft): SettingsProfileDraft {
         val saverScope =
             object : SaverScope {
                 override fun canBeSaved(value: Any): Boolean = true
             }
         val saved = with(SettingsProfileDraft.Saver) { saverScope.save(draft) }
-        val restored = requireNotNull(SettingsProfileDraft.Saver.restore(requireNotNull(saved)))
-
-        restored.updatePersisted(persisted)
-
-        assertEquals(TechProfile("Technician", "", ""), restored.toProfile())
+        return requireNotNull(SettingsProfileDraft.Saver.restore(requireNotNull(saved)))
     }
 }

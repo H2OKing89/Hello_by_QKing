@@ -88,6 +88,10 @@ Text and Share read the selected template and technician profile together throug
 
 The intake template picker observes its list and selection from one DataStore value. If the read fails, the picker offers to reload. The intake route checks the freshly read template against the one shown when the technician tapped Text or Share. If the selection, name or message differs, the technician checks the picker and taps again.
 
+The Settings profile distinguishes loading, failed reads and successful reads, including a deliberately empty profile. Only a successful read updates the draft's baseline. During a read failure the editor keeps the draft and replaces Save with Reload profile. A retry refreshes untouched fields, preserves edits and also restarts the template picker if it failed. Saving still requires a separate tap.
+
+`SettingsStore.updateTechProfile()` applies `ProfileEdits` to the latest profile inside the DataStore transaction. An omitted line stays as stored, and an empty string clears a line. A change to an untouched field therefore survives even if it arrives between reload and Save.
+
 Theme and mode are read before the first picture of a window: startup puts them into `QWelcomeApplication.appearance`, and `ThemedWindow` holds the picture until it has been built with them, for one second at most. It does not wait after a failed start: the page about damaged settings appears at once, in Lavender. `ThemedWindow` also gives the phone's bars and the window background the right colors. From Android 12 on, Android is told the mode, so the splash screen fits. That starts the window again, like a change of the phone's own mode.
 
 `StartupCoordinator` gates feature ViewModels until the first persistence read succeeds. If it fails, a recovery screen offers to try again. Only when the content of the file is damaged (`CorruptionException`), it also offers, with a confirmation, to start with default settings: the damaged file stays beside the new one as `user_preferences.damaged.pb`, and screen capture protection is on. `UserPreferencesSerializer` reads all bytes before it parses them, so a failed read of a healthy file never counts as damage.

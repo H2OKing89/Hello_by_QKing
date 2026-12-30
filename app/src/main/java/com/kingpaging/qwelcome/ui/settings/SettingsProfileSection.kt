@@ -45,6 +45,7 @@ import com.kingpaging.qwelcome.ui.components.DrawnIcon
 import com.kingpaging.qwelcome.ui.components.LineIcon
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonOutlinedField
+import com.kingpaging.qwelcome.viewmodel.settings.ProfileReadState
 
 @Composable
 internal fun SettingsProfileSection(
@@ -54,15 +55,17 @@ internal fun SettingsProfileSection(
     onNameChange: (String) -> Unit,
     onTitleChange: (String) -> Unit,
     onDepartmentChange: (String) -> Unit,
+    profileReady: Boolean = true,
 ) {
     val signature = MessageTemplate.buildTechSignature(draft)
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        ProfileEditorIntro(signatureDescription(activeTemplate, signature.isNotEmpty(), hasUnsavedChanges))
+        val template = activeTemplate.takeIf { profileReady }
+        ProfileEditorIntro(signatureDescription(template, signature.isNotEmpty(), hasUnsavedChanges))
         SettingsTechProfileFields(draft, onNameChange, onTitleChange, onDepartmentChange)
-        ProfileSignatureExample(signature, hasUnsavedChanges)
+        ProfileSignatureExample(signature, hasUnsavedChanges, profileReady)
     }
 }
 
@@ -151,6 +154,7 @@ private fun SettingsTechProfileFields(
 private fun ProfileSignatureExample(
     signature: String,
     hasUnsavedChanges: Boolean,
+    profileReady: Boolean,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -177,7 +181,7 @@ private fun ProfileSignatureExample(
                         MaterialTheme.colorScheme.onSurface
                     },
             )
-            if (signature.isNotEmpty()) {
+            if (signature.isNotEmpty() && (hasUnsavedChanges || profileReady)) {
                 Text(
                     stringResource(
                         if (hasUnsavedChanges) {
@@ -189,6 +193,27 @@ private fun ProfileSignatureExample(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SettingsProfileReadStatus(
+    state: ProfileReadState,
+    onReload: () -> Unit,
+) {
+    val failed = state == ProfileReadState.Failed
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(if (failed) R.string.error_profile_read else R.string.settings_profile_loading),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (failed) {
+            NeonButton(onClick = onReload, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.action_reload_profile))
             }
         }
     }

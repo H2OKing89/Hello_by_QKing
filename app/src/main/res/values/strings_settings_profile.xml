@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_profile_editor_heading">Your signature</string>
+    <string name="settings_profile_loading">Loading your profile…</string>
+    <string name="error_profile_read">Couldn’t load your profile.</string>
+    <string name="action_reload_profile">Reload profile</string>
     <string name="settings_profile_editor_description">Only templates with the Signature detail use your saved profile.</string>
     <string name="settings_profile_signature_builtin">“%1$s” doesn’t include your signature. In Message templates, choose Customize a copy and add Signature. After saving, tap Use now.</string>
     <string name="settings_profile_signature_missing">“%1$s” doesn’t include your signature. Edit it in Message templates and add Signature.</string>

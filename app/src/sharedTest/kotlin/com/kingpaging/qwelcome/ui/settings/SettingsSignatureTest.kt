@@ -31,7 +31,7 @@ import com.kingpaging.qwelcome.viewmodel.settings.SettingsViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -159,12 +159,7 @@ class SettingsSignatureTest {
     fun readFailure_omitsTheOldTemplateAdviceAndKeepsTheDraft() {
         select(signed)
         val available = MutableStateFlow(true)
-        showSettings(
-            available.map { readable ->
-                if (!readable) throw IOException("unavailable")
-                preferences.value
-            },
-        )
+        showSettings(readsWhile(available))
         openProfile()
         nameField().performScrollTo().performTextReplacement("Jordan Example")
         assertHint(R.string.settings_profile_signature_pending)
@@ -176,6 +171,105 @@ class SettingsSignatureTest {
         text(R.string.settings_profile_signature_builtin, "Default").assertDoesNotExist()
         nameField().assertTextContains("Jordan Example")
     }
+
+    @Test
+    fun failedFirstRead_offersReloadInsteadOfSetupAndRetriesUntilTheProfileLoads() {
+        val original = TechProfile("Jordan Example", "Technician", "Example Fiber")
+        setProfile(original)
+        val available = MutableStateFlow(false)
+        showSettings(readsWhile(available))
+
+        text(R.string.error_profile_read).assertIsDisplayed()
+        text(R.string.settings_profile_setup).assertDoesNotExist()
+        text(R.string.settings_profile_edit).assertDoesNotExist()
+        text(R.string.action_reload_profile).performClick()
+        text(R.string.error_profile_read).assertIsDisplayed()
+        assertEquals(original.toProto(), preferences.value.techProfile)
+
+        available.value = true
+        text(R.string.action_reload_profile).performClick()
+        composeRule.onNodeWithText(original.name).assertIsDisplayed()
+        openProfile()
+        nameField().assertTextContains(original.name)
+        text(R.string.settings_profile_saved_status).assertIsDisplayed()
+        text(R.string.action_save_profile).assertDoesNotExist()
+    }
+
+    @Test
+    fun savingNameAfterReadFailurePreservesUntouchedFields() {
+        select(signed)
+        val original = TechProfile(title = "Technician", dept = "Example Fiber")
+        setProfile(original)
+        val available = MutableStateFlow(true)
+        showSettings(readsWhile(available))
+        openProfile()
+        composeRule.onNodeWithText("Technician\nExample Fiber").performScrollTo().assertIsDisplayed()
+        nameField().performScrollTo().performTextReplacement("Jordan Example")
+        assertHint(R.string.settings_profile_signature_pending)
+        available.value = false
+        text(R.string.error_profile_read).assertIsDisplayed()
+        text(R.string.settings_profile_saved_status).assertDoesNotExist()
+        text(R.string.action_save_profile).assertDoesNotExist()
+        nameField().assertTextContains("Jordan Example")
+        composeRule.onNodeWithText("Jordan Example\nTechnician\nExample Fiber").assertExists()
+        assertEquals(original.toProto(), preferences.value.techProfile)
+
+        available.value = true
+        text(R.string.action_reload_profile).performClick()
+        assertHint(R.string.settings_profile_signature_pending)
+        assertEquals(original.toProto(), preferences.value.techProfile)
+        saveProfile()
+        assertEquals(original.copy(name = "Jordan Example").toProto(), preferences.value.techProfile)
+    }
+
+    @Test
+    fun savingAfterReload_keepsAnUntouchedFieldThatChangedJustBeforeTheWrite() {
+        val original = TechProfile(title = "Technician")
+        setProfile(original)
+        val available = MutableStateFlow(true)
+        showSettings(readsWhile(available)) {
+            // Another write completed after the draft was displayed, before this transaction read it.
+            setProfile(original.copy(dept = "Example Fiber"))
+        }
+        openProfile()
+        nameField().performScrollTo().performTextReplacement("Jordan Example")
+        available.value = false
+        text(R.string.error_profile_read).assertIsDisplayed()
+        available.value = true
+        text(R.string.action_reload_profile).performClick()
+        saveProfile()
+
+        val expected = original.copy(name = "Jordan Example", dept = "Example Fiber")
+        assertEquals(expected.toProto(), preferences.value.techProfile)
+        composeRule.onNodeWithText("Jordan Example\nTechnician\nExample Fiber").assertExists()
+    }
+
+    @Test
+    fun retry_keepsAnIntentionalClearAndPicksUpNewValuesForUntouchedFields() {
+        val original = TechProfile(name = "Jordan Example")
+        setProfile(original)
+        val available = MutableStateFlow(true)
+        showSettings(readsWhile(available))
+        openProfile()
+        nameField().performScrollTo().performTextReplacement("")
+        available.value = false
+        text(R.string.error_profile_read).assertIsDisplayed()
+        text(R.string.action_save_profile).assertDoesNotExist()
+
+        val latest = original.copy(title = "Technician", dept = "Example Fiber")
+        setProfile(latest)
+        available.value = true
+        text(R.string.action_reload_profile).performClick()
+        composeRule.onNodeWithText("Technician\nExample Fiber").assertExists()
+        saveProfile()
+        assertEquals(latest.copy(name = "").toProto(), preferences.value.techProfile)
+    }
+
+    private fun readsWhile(available: Flow<Boolean>) =
+        available.combine(preferences) { readable, settings ->
+            if (!readable) throw IOException("unavailable")
+            settings
+        }
 
     private fun select(template: Template) {
         preferences.value =
@@ -195,14 +289,20 @@ class SettingsSignatureTest {
                 .build()
     }
 
-    private fun showSettings(reads: Flow<UserPreferences> = preferences) {
+    private fun showSettings(
+        reads: Flow<UserPreferences> = preferences,
+        beforeWrite: () -> Unit = {},
+    ) {
         val dataStore =
             object : DataStore<UserPreferences> {
                 override val data = reads
 
                 override suspend fun updateData(
                     transform: suspend (UserPreferences) -> UserPreferences,
-                ): UserPreferences = transform(preferences.value).also { preferences.value = it }
+                ): UserPreferences {
+                    beforeWrite()
+                    return transform(preferences.value).also { preferences.value = it }
+                }
             }
         val store = SettingsStore(context, dataStore)
         val resources = AndroidResourceProvider(context)

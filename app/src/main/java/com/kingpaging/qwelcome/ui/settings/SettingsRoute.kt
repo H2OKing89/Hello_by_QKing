@@ -36,10 +36,11 @@ fun SettingsRoute(
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val currentProfile by viewModel.techProfile.collectAsStateWithLifecycle()
+    val profileState by viewModel.profileState.collectAsStateWithLifecycle()
     val privacySettings by viewModel.privacySettings.collectAsStateWithLifecycle()
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
-    val selection by LocalTemplateSelectionViewModel.current.uiState.collectAsStateWithLifecycle()
+    val templates = LocalTemplateSelectionViewModel.current
+    val selection by templates.uiState.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val noBrowserMessage = stringResource(R.string.toast_no_browser)
 
@@ -84,7 +85,7 @@ fun SettingsRoute(
     SettingsScreen(
         uiState =
             SettingsUiState(
-                profile = currentProfile,
+                profile = profileState,
                 privacySettings = privacySettings,
                 appearance = appearance,
                 activeTemplate = selection.activeTemplate,
@@ -95,6 +96,10 @@ fun SettingsRoute(
         onOpenExport = onOpenExport,
         onOpenImport = onOpenImport,
         onOpenTemplates = onOpenTemplates,
+        onReloadProfile = {
+            viewModel.retryLoadingProfile()
+            templates.retryLoadingTemplates()
+        },
         onSaveProfile = viewModel::save,
         onSetScreenCaptureProtectionEnabled = viewModel::setScreenCaptureProtectionEnabled,
         onSetMode = viewModel::setMode,

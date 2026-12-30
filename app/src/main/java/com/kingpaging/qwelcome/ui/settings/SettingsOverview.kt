@@ -32,6 +32,7 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.MessageTemplate
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
+import com.kingpaging.qwelcome.viewmodel.settings.ProfileReadState
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
 
 @Composable
@@ -39,8 +40,14 @@ internal fun SettingsOverview(
     uiState: SettingsUiState,
     onOpenSection: (SettingsSection) -> Unit,
     onOpenTemplates: () -> Unit,
+    onReloadProfile: () -> Unit,
 ) {
-    SettingsProfileSummary(uiState.profile, onClick = { onOpenSection(SettingsSection.PROFILE) })
+    val profile = uiState.profile
+    if (profile is ProfileReadState.Ready) {
+        SettingsProfileSummary(profile.profile, onClick = { onOpenSection(SettingsSection.PROFILE) })
+    } else {
+        SettingsProfileReadStatus(profile, onReloadProfile)
+    }
     SettingsOverviewHeading(R.string.settings_workspace_heading)
     SettingsActionRow(
         title = stringResource(R.string.settings_templates_title),

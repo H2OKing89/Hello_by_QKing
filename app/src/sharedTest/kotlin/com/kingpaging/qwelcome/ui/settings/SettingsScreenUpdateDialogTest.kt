@@ -49,6 +49,7 @@ import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.testutil.FakeAppUpdater
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
+import com.kingpaging.qwelcome.viewmodel.settings.ProfileReadState
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsViewModel
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
@@ -136,7 +137,7 @@ class SettingsScreenUpdateDialogTest {
                 SettingsScreen(
                     uiState =
                         SettingsUiState(
-                            profile = TechProfile(name = "Route-free Tech"),
+                            profile = ProfileReadState.Ready(TechProfile(name = "Route-free Tech")),
                             privacySettings = PrivacySettings(),
                             appearance = Appearance(),
                             activeTemplate = Template(name = "Plain State", content = "Message"),
@@ -147,6 +148,7 @@ class SettingsScreenUpdateDialogTest {
                     onOpenExport = {},
                     onOpenImport = {},
                     onOpenTemplates = {},
+                    onReloadProfile = {},
                     onSaveProfile = {},
                     onSetScreenCaptureProtectionEnabled = {},
                     onSetMode = {},

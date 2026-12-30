@@ -30,12 +30,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.AppearanceMode
-import com.kingpaging.qwelcome.data.TechProfile
+import com.kingpaging.qwelcome.data.ProfileEdits
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
 import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonDiscardDialog
 import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
+import com.kingpaging.qwelcome.viewmodel.settings.ProfileReadState
 
 @Suppress("CyclomaticComplexMethod", "FunctionNaming", "LongMethod", "LongParameterList")
 @Composable
@@ -45,7 +46,8 @@ fun SettingsScreen(
     onOpenExport: () -> Unit,
     onOpenImport: () -> Unit,
     onOpenTemplates: () -> Unit,
-    onSaveProfile: (TechProfile) -> Unit,
+    onReloadProfile: () -> Unit,
+    onSaveProfile: (ProfileEdits) -> Unit,
     onSetScreenCaptureProtectionEnabled: (Boolean) -> Unit,
     onSetMode: (AppearanceMode) -> Unit,
     onSetTheme: (HelloTheme) -> Unit,
@@ -58,16 +60,18 @@ fun SettingsScreen(
     var section by rememberSaveable { mutableStateOf(SettingsSection.OVERVIEW) }
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
     val pageState = rememberSaveableStateHolder()
-    val currentProfile = uiState.profile
+    val currentProfile = (uiState.profile as? ProfileReadState.Ready)?.profile
     val draft = rememberSettingsProfileDraft(currentProfile)
-    val hasUnsavedChanges = draft.toProfile() != currentProfile
+    val hasUnsavedChanges = draft.toProfile() != (currentProfile ?: draft.baseline)
+    // A successful save matches the draft. A different read must merge before we offer Save.
+    val profileReady = currentProfile == draft.baseline || currentProfile == draft.toProfile()
     val focusManager = LocalFocusManager.current
     val goBack: () -> Unit = {
         focusManager.clearFocus()
         when {
             section == SettingsSection.PROFILE && hasUnsavedChanges -> showDiscardDialog = true
             section != SettingsSection.OVERVIEW -> {
-                if (section == SettingsSection.PROFILE) draft.resetTo(currentProfile)
+                if (section == SettingsSection.PROFILE) draft.resetTo(draft.baseline)
                 section = SettingsSection.OVERVIEW
             }
             else -> onBack()
@@ -78,7 +82,7 @@ fun SettingsScreen(
         NeonDiscardDialog(
             message = stringResource(R.string.dialog_discard_changes_message),
             onDiscard = {
-                draft.resetTo(currentProfile)
+                draft.resetTo(draft.baseline)
                 showDiscardDialog = false
                 section = SettingsSection.OVERVIEW
             },
@@ -121,13 +125,11 @@ fun SettingsScreen(
                                         .fillMaxWidth()
                                         .padding(horizontal = 16.dp, vertical = 12.dp),
                             ) {
-                                SettingsProfileSaveAction(
-                                    hasUnsavedChanges = hasUnsavedChanges,
-                                    onSaveProfile = {
-                                        focusManager.clearFocus()
-                                        onSaveProfile(draft.toProfile())
-                                    },
-                                )
+                                if (profileReady) {
+                                    SettingsProfileSaveAction(hasUnsavedChanges) { onSaveProfile(draft.editsForSave()) }
+                                } else {
+                                    SettingsProfileReadStatus(uiState.profile, onReloadProfile)
+                                }
                             }
                         }
                     }
@@ -142,11 +144,13 @@ fun SettingsScreen(
                                 uiState = uiState,
                                 onOpenSection = { section = it },
                                 onOpenTemplates = onOpenTemplates,
+                                onReloadProfile = onReloadProfile,
                             )
                         SettingsSection.PROFILE ->
                             SettingsProfileSection(
                                 draft = draft.toProfile(),
                                 activeTemplate = uiState.activeTemplate,
+                                profileReady = profileReady,
                                 hasUnsavedChanges = hasUnsavedChanges,
                                 onNameChange = { draft.name = it },
                                 onTitleChange = { draft.title = it },
