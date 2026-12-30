@@ -22,6 +22,8 @@ import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionEvent
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Template feedback may replace earlier template feedback, but never Undo or the privacy notice. */
@@ -62,53 +64,63 @@ internal class IntakeTemplateMessages(
         fixId: String? = null,
     ) {
         haptic.failed()
-        show(message) {
-            val result =
-                showSnackbar(
-                    message = message,
-                    actionLabel = fixId?.let { context.getString(R.string.action_fix) },
-                    duration = SnackbarDuration.Long,
-                )
-            if (result == SnackbarResult.ActionPerformed && fixId != null) onFix(fixId)
-        }
+        dismiss()
+        if (toastIfBusy(message)) return
+        job =
+            scope.launch {
+                val result =
+                    host.showSnackbar(
+                        message = message,
+                        actionLabel = fixId?.let { context.getString(R.string.action_fix) },
+                        duration = SnackbarDuration.Long,
+                    )
+                if (result == SnackbarResult.ActionPerformed && fixId != null) onFix(fixId)
+            }
     }
 
     /** Saving a rejected choice does not switch away from the message in use. */
     fun repaired(
         saved: SavedTemplate,
-        state: TemplateSelectionUiState,
+        picker: StateFlow<TemplateSelectionUiState>,
         onUse: (String) -> Unit,
     ) {
-        val id = saved.id
-        val template = state.templates.find { it.id == id } ?: return
-        val action = if (saved.isNew) R.string.toast_template_created else R.string.toast_template_updated
-        val message = context.getString(action, template.name)
-        val offerUse = id != state.activeTemplateId
-        haptic.worked()
-        show(message) {
-            val result =
-                showSnackbar(
-                    IconMessage(
-                        message,
-                        LineIcon.CHECK,
-                        actionLabel = if (offerUse) context.getString(R.string.action_use_now) else null,
-                        duration = if (offerUse) SnackbarDuration.Long else SnackbarDuration.Short,
-                    ),
-                )
-            if (result == SnackbarResult.ActionPerformed && offerUse) onUse(id)
-        }
+        dismiss()
+        val toastOnly = keepCurrentBar()
+        job =
+            scope.launch {
+                // The editor can return before the picker sees a new copy. Wait in the same cancellable
+                // job as the bar so leaving intake, clearing the form or choosing a template stops both.
+                val id = saved.id
+                val state =
+                    picker.first { current ->
+                        !saved.isNew || current.hasLoadError || current.templates.any { it.id == id }
+                    }
+                val template = state.templates.find { it.id == id } ?: return@launch
+                val action = if (saved.isNew) R.string.toast_template_created else R.string.toast_template_updated
+                val message = context.getString(action, template.name)
+                haptic.worked()
+                if (toastIfBusy(message, toastOnly)) return@launch
+                val offerUse = id != state.activeTemplateId
+                val result =
+                    host.showSnackbar(
+                        IconMessage(
+                            message,
+                            LineIcon.CHECK,
+                            actionLabel = if (offerUse) context.getString(R.string.action_use_now) else null,
+                            duration = if (offerUse) SnackbarDuration.Long else SnackbarDuration.Short,
+                        ),
+                    )
+                if (result == SnackbarResult.ActionPerformed && offerUse) onUse(id)
+            }
     }
 
-    private fun show(
+    /** Replacing Undo discards a form. Replacing the privacy notice marks it read. */
+    private fun toastIfBusy(
         message: String,
-        showBar: suspend SnackbarHostState.() -> Unit,
-    ) {
-        dismiss()
-        if (keepCurrentBar()) {
-            // Dismissing Undo would discard the form. Dismissing the privacy notice would mark it as read.
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-        } else {
-            job = scope.launch { host.showBar() }
-        }
+        toastOnly: Boolean = false,
+    ): Boolean {
+        if (!toastOnly && !keepCurrentBar()) return false
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        return true
     }
 }

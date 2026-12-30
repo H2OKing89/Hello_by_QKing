@@ -18,13 +18,17 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.datastore.core.DataStore
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.protoDataStore
 import com.kingpaging.qwelcome.data.toProto
 import com.kingpaging.qwelcome.di.AppContainer
@@ -40,6 +44,9 @@ import com.kingpaging.qwelcome.ui.templates.TEMPLATE_CONTENT_FIELD_TEST_TAG
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -49,6 +56,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /** Follow Fix through the real editor and back to the same intake form. */
 @RunWith(AndroidJUnit4::class)
@@ -63,6 +71,7 @@ class CustomerIntakeTemplateFixTest {
     private val clock = FakeTimeProvider()
     private val working = Template("working", "Standard visit", "Hi {{ customer_name }}, use {{ ssid }}.")
     private val broken = Template("broken", "Repair visit", "Hi {{ customer_name }}.")
+    private val pickerSnapshot = MutableStateFlow<UserPreferences?>(null)
     private lateinit var intake: CustomerIntakeViewModel
 
     @After
@@ -194,7 +203,128 @@ class CustomerIntakeTemplateFixTest {
         assertEquals(working.id, activeId())
     }
 
-    private fun showIntake(active: Template = working) {
+    @Test
+    fun aNewCopyStillOffersUseNowWhenIntakeReturnsBeforeThePickerRefreshes() {
+        saveCopyBeforePickerRefresh()
+        val copyId = refreshPicker()
+        waitForText(context.getString(R.string.toast_template_created, "Repair visit (2)"))
+        text(R.string.action_use_now).assertIsDisplayed()
+        assertEquals(broken.id, activeId())
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptic.buzzes)
+        assertFormAndNoDraft()
+
+        text(R.string.action_use_now).performClick()
+        waitForText("Repair visit (2)")
+        assertEquals(copyId, activeId())
+        assertFormAndNoDraft()
+    }
+
+    @Test
+    fun choosingAnotherTemplateCancelsDelayedConfirmation() {
+        saveCopyBeforePickerRefresh()
+        choose(working)
+        waitForText(working.name)
+        assertEquals(working.id, activeId())
+        text(R.string.action_use_now).assertDoesNotExist()
+        assertTrue(haptic.buzzes.isEmpty())
+        assertFormAndNoDraft()
+    }
+
+    @Test
+    fun reloadingAfterAPickerFailureDoesNotReplayTheOldConfirmation() {
+        saveCopyBeforePickerRefresh()
+        composeRule.runOnIdle { pickerSnapshot.value = null }
+        waitForText(context.getString(R.string.action_reload_templates))
+        refreshPicker()
+        text(R.string.action_reload_templates).performClick()
+
+        waitForText(broken.name)
+        text(R.string.action_use_now).assertDoesNotExist()
+        assertTrue(haptic.buzzes.isEmpty())
+        assertEquals(broken.id, activeId())
+        assertFormAndNoDraft()
+    }
+
+    @Test
+    fun clearingTheFormCancelsDelayedConfirmationAndLeavesUndoAlone() {
+        saveCopyBeforePickerRefresh()
+        button(R.string.content_desc_new_customer).performClick()
+        text(R.string.action_undo).assertIsDisplayed()
+        refreshPicker()
+        text(R.string.action_use_now).assertDoesNotExist()
+        text(R.string.action_undo).performClick()
+        assertFormAndNoDraft()
+        text(R.string.action_use_now).assertDoesNotExist()
+    }
+
+    @Test
+    fun pausingIntakeCancelsDelayedConfirmation() {
+        saveCopyBeforePickerRefresh()
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        refreshPicker()
+        text(R.string.action_use_now).assertDoesNotExist()
+        assertTrue(haptic.buzzes.isEmpty())
+        assertFormAndNoDraft()
+    }
+
+    @Test
+    fun aDelayedConfirmationCannotReplaceThePrivacyNotice() {
+        saveCopyBeforePickerRefresh()
+        expireForm()
+        waitForText(context.getString(R.string.intake_cleared_for_privacy))
+        refreshPicker()
+        text(R.string.intake_cleared_for_privacy).assertIsDisplayed()
+        text(R.string.action_use_now).assertDoesNotExist()
+        assertTrue(haptic.buzzes.isEmpty())
+        assertFalse(intake.uiState.value.hasCustomerData)
+    }
+
+    private fun saveCopyBeforePickerRefresh() {
+        showIntake(active = broken, delayPicker = true)
+        button(R.string.action_share).performClick()
+        openFix(R.string.error_template_cannot_send)
+        val newer = broken.copy(content = "Newer, {{ customer_name }}. Use {{ ssid }}.")
+        runBlocking { container.settingsStore.saveTemplate(newer) }
+        saveRepair()
+        waitForText(context.getString(R.string.action_save_template_copy))
+        text(R.string.action_save_template_copy).performClick()
+        waitForText(context.getString(R.string.label_template))
+        assertFormAndNoDraft()
+        text(R.string.action_use_now).assertDoesNotExist()
+        assertEquals(newer, runBlocking { container.settingsStore.getActiveTemplate() })
+        assertEquals(2, pickerSnapshot.value?.templatesCount)
+        composeRule.runOnIdle { haptic.buzzes.clear() }
+    }
+
+    private fun refreshPicker(): String {
+        val latest = runBlocking { context.protoDataStore.data.first() }
+        assertEquals("Repair visit (2)", latest.templatesList.last().name)
+        composeRule.runOnIdle { pickerSnapshot.value = latest }
+        composeRule.waitForIdle()
+        return latest.templatesList.last().id
+    }
+
+    /** Hold back only observation. The editor and the form read and write the real test store. */
+    private fun delayedPicker(): SettingsStore {
+        val source = context.protoDataStore
+        pickerSnapshot.value = runBlocking { source.data.first() }
+        val held =
+            object : DataStore<UserPreferences> by source {
+                override val data = pickerSnapshot.map { it ?: throw IOException("Picker unavailable") }
+
+                // A choice made in the picker itself publishes the whole updated library.
+                override suspend fun updateData(
+                    transform: suspend (UserPreferences) -> UserPreferences,
+                ): UserPreferences = source.updateData(transform).also { pickerSnapshot.value = it }
+            }
+        return SettingsStore(context, held)
+    }
+
+    private fun showIntake(
+        active: Template = working,
+        delayPicker: Boolean = false,
+    ) {
         // A restored backup can have a damaged template in use.
         runBlocking {
             context.protoDataStore.updateData {
@@ -220,8 +350,9 @@ class CustomerIntakeTemplateFixTest {
         intake.onCustomerNameChanged("Jordan Example")
         intake.onCustomerPhoneChanged("5025550123")
         intake.onSsidChanged("Example-Home-5G")
+        val picker = if (delayPicker) delayedPicker() else store
         composeRule.setContent {
-            val selection = viewModel { TemplateSelectionViewModel(store, resources) }
+            val selection = viewModel { TemplateSelectionViewModel(picker, resources) }
             CyberpunkTheme {
                 CompositionLocalProvider(
                     LocalCustomerIntakeViewModel provides intake,

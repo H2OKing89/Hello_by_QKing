@@ -90,7 +90,7 @@ fun CustomerIntakeRoute(
 
     LaunchedEffect(repairedTemplate, templateUiState.isLoading) {
         if (repairedTemplate != null && !templateUiState.isLoading) {
-            templateMessages.repaired(repairedTemplate, templateUiState, ::selectTemplate)
+            templateMessages.repaired(repairedTemplate, templateSelectionViewModel.uiState, ::selectTemplate)
             onRepairShown()
         }
     }
