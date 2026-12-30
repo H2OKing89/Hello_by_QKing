@@ -16,6 +16,7 @@ import com.kingpaging.qwelcome.ui.components.IconMessage
 import com.kingpaging.qwelcome.ui.components.LineIcon
 import com.kingpaging.qwelcome.ui.components.failed
 import com.kingpaging.qwelcome.ui.components.worked
+import com.kingpaging.qwelcome.ui.templates.SavedTemplate
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionEvent
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionUiState
@@ -74,12 +75,14 @@ internal class IntakeTemplateMessages(
 
     /** Saving a rejected choice does not switch away from the message in use. */
     fun repaired(
-        id: String,
+        saved: SavedTemplate,
         state: TemplateSelectionUiState,
         onUse: (String) -> Unit,
     ) {
+        val id = saved.id
         val template = state.templates.find { it.id == id } ?: return
-        val message = context.getString(R.string.toast_template_updated, template.name)
+        val action = if (saved.isNew) R.string.toast_template_created else R.string.toast_template_updated
+        val message = context.getString(action, template.name)
         val offerUse = id != state.activeTemplateId
         haptic.worked()
         show(message) {

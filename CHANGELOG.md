@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Restore an Empty Backup** - If a backup has no custom templates and a blank profile, Hello tells you which message came into use or that nothing changed. Your saved profile and templates stay in place.
 - **Paste a Backup** - Hello can read backups when a chat app changes the indentation. Spaces inside your saved text stay intact. If the backup is incomplete, Hello suggests trying the original file.
 - **Share the Whole Selection** - If a selected template disappears before Hello prepares your file, sharing stops so you can check your selection.
+- **Keep Your Template Draft** - If the saved template changes or is deleted while you edit, Hello keeps your draft. Save it as a copy or reload the latest version if it’s available. This also works when Android restores the editor.
 
 ## [2.15.0] - 2026-12-27
 

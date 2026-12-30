@@ -108,6 +108,29 @@ class CustomerIntakeTemplateFixTest {
     }
 
     @Test
+    fun conflictingRepairCanSaveACopyWithoutChangingTheActiveMessageOrOpeningADraft() {
+        showIntake(active = broken)
+        button(R.string.action_share).performClick()
+        openFix(R.string.error_template_cannot_send)
+        val later = broken.copy(content = "Newer, {{ customer_name }}. Use {{ ssid }}.")
+        runBlocking { container.settingsStore.saveTemplate(later) }
+
+        saveRepair()
+        waitForText(context.getString(R.string.action_save_template_copy))
+        text(R.string.action_save_template_copy).performClick()
+        waitForText(context.getString(R.string.toast_template_created, "Repair visit (2)"))
+        waitForText(context.getString(R.string.action_use_now))
+        assertEquals(later, runBlocking { container.settingsStore.getActiveTemplate() })
+        assertFormAndNoDraft()
+
+        text(R.string.action_use_now).performClick()
+        waitForText("Repair visit (2)")
+        val inUse = runBlocking { container.settingsStore.getActiveTemplate() }
+        assertEquals("Ready, {{ customer_name }}. Use {{ ssid }}.", inUse.content)
+        assertFormAndNoDraft()
+    }
+
+    @Test
     fun choosingAWorkingTemplate_dismissesTheOldFix() {
         showIntake()
         choose(broken)

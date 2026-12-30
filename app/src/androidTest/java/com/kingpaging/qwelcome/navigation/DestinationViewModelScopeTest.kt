@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -266,6 +267,31 @@ class DestinationViewModelScopeTest {
                 composeRule.onAllNodesWithText("Updated: ", substring = true).fetchSemanticsNodes().size == 1
             }
             useNow.assertCountEquals(0)
+        }
+
+    @Test
+    fun savingAConflictingDraftAsACopyReportsCreationAndLeavesTheNewerMessageInUse() =
+        withTwoSavedTemplates {
+            navigateTo(Routes.TemplateList)
+            navigateTo(Routes.TemplateEditor(TEMPLATE_IN_USE.id))
+            composeRule.onNode(hasSetTextAction()).performTextReplacement("Draft copy")
+            val later = TEMPLATE_IN_USE.copy(content = TEMPLATE_IN_USE.content + " Later edit.")
+            runBlocking { appContainer.settingsStore.saveTemplate(later) }
+            composeRule.onNodeWithContentDescription("Save").performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText("Save as a copy").fetchSemanticsNodes().size == 1
+            }
+            assertCurrentDestination<Routes.TemplateEditor>()
+            composeRule.onNodeWithText("Save as a copy").performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText("Created: Draft copy").fetchSemanticsNodes().size == 1
+            }
+
+            assertCurrentDestination<Routes.TemplateList>()
+            composeRule.onNodeWithText("Use now").assertIsDisplayed()
+            val store = appContainer.settingsStore
+            assertEquals(later, runBlocking { store.getActiveTemplate() })
+            assertEquals(3, runBlocking { store.getUserTemplates().size })
         }
 
     @Test

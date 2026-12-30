@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
+import java.time.Instant
 
 private const val TAG = "SettingsStore"
 
@@ -34,6 +35,16 @@ data class TemplateSelectionChange(
     val previousActiveTemplateId: String,
     val previousSelectedLastUsedAt: Long?,
 )
+
+enum class TemplateEditConflict { CHANGED, DELETED, UNVERIFIED }
+
+internal fun Template?.editConflict(originalVersion: String?): TemplateEditConflict? =
+    when {
+        this == null -> TemplateEditConflict.DELETED
+        originalVersion == null -> TemplateEditConflict.UNVERIFIED
+        editVersion() != originalVersion -> TemplateEditConflict.CHANGED
+        else -> null
+    }
 
 sealed interface TemplateSelectionResult {
     data class Selected(
@@ -232,7 +243,8 @@ class SettingsStore(
 
     suspend fun getTemplate(id: String): Template? {
         if (id == DEFAULT_TEMPLATE_ID) return builtInDefaultTemplate
-        return getUserTemplates().find { it.id == id }
+        // A failed reload must not look like a deletion to the editor.
+        return dataStore.data.first().findTemplate(id)
     }
 
     suspend fun getActiveTemplateId(): String = activeTemplateIdFlow.first()
@@ -322,6 +334,50 @@ class SettingsStore(
                     .also { restoredPreferences = it }
             }
         return updatedPreferences == restoredPreferences
+    }
+
+    /** Returns a conflict without writing, or null after committing the edit in its original position. */
+    internal suspend fun saveTemplateEdit(
+        id: String,
+        originalVersion: String?,
+        name: String,
+        content: String,
+    ): TemplateEditConflict? {
+        var conflict: TemplateEditConflict? = null
+        dataStore.updateData { preferences ->
+            val index = preferences.templatesList.indexOfFirst { it.id == id }
+            val current = preferences.templatesList.getOrNull(index)?.let { Template.fromProto(it) }
+            conflict = current.editConflict(originalVersion)
+            if (conflict != null || current == null) return@updateData preferences
+
+            val edited =
+                current.copy(
+                    name = name.trimTemplateName(),
+                    content = MessageTemplate.normalize(content),
+                    modifiedAt = Instant.now().toString(),
+                )
+            TemplateStructureValidation.requireValidUserTemplates(listOf(edited))
+            preferences.toBuilder().setTemplates(index, edited.toProto()).build()
+        }
+        return conflict
+    }
+
+    /** Save only the draft fields under a fresh ID. Choose a free name from the same library we append to. */
+    internal suspend fun saveTemplateCopy(
+        name: String,
+        content: String,
+    ): String {
+        var savedId: String? = null
+        dataStore.updateData { preferences ->
+            val taken = preferences.templatesList.mapTo(mutableSetOf()) { TemplateText.nameKey(it.name) }
+            taken += TemplateText.nameKey(builtInDefaultTemplate.name)
+            val free = freeTemplateName(name, taken) { " ($it)" }
+            val copy = Template.create(free, content)
+            TemplateStructureValidation.requireValidUserTemplates(listOf(copy))
+            savedId = copy.id
+            preferences.toBuilder().addTemplates(copy.toProto()).build()
+        }
+        return checkNotNull(savedId)
     }
 
     /** An edited template keeps its place in the menu, a new one goes to the end. */

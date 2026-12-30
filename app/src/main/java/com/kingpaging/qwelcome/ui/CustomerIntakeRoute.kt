@@ -35,6 +35,7 @@ import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.ui.components.IconMessage
 import com.kingpaging.qwelcome.ui.components.LineIcon
 import com.kingpaging.qwelcome.ui.components.failed
+import com.kingpaging.qwelcome.ui.templates.SavedTemplate
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.UiEvent
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
@@ -48,7 +49,7 @@ fun CustomerIntakeRoute(
     onOpenTemplates: () -> Unit = {},
     onPasteTemplate: () -> Unit = {},
     onFixTemplate: (String) -> Unit = {},
-    repairedTemplateId: String? = null,
+    repairedTemplate: SavedTemplate? = null,
     onRepairShown: () -> Unit = {},
 ) {
     val customerIntakeViewModel = LocalCustomerIntakeViewModel.current
@@ -87,9 +88,9 @@ fun CustomerIntakeRoute(
         templateSelectionViewModel.selectTemplate(id)
     }
 
-    LaunchedEffect(repairedTemplateId, templateUiState.isLoading) {
-        if (repairedTemplateId != null && !templateUiState.isLoading) {
-            templateMessages.repaired(repairedTemplateId, templateUiState, ::selectTemplate)
+    LaunchedEffect(repairedTemplate, templateUiState.isLoading) {
+        if (repairedTemplate != null && !templateUiState.isLoading) {
+            templateMessages.repaired(repairedTemplate, templateUiState, ::selectTemplate)
             onRepairShown()
         }
     }

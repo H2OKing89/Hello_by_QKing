@@ -100,13 +100,12 @@ fun AppNavGraph(
         predictivePopExitTransition = { edge -> slideOutHorizontally(swiped) { width -> width.awayFrom(edge) } },
     ) {
         screen<Routes.Main>(navController) { entry ->
-            val repairedId by entry.savedTemplateId()
             CustomerIntakeRoute(
                 onOpenSettings = { navController.open(Routes.Settings) },
                 onOpenTemplates = { navController.open(Routes.TemplateList) },
                 onPasteTemplate = { navController.open(Routes.AddTemplates(fromClipboard = true)) },
                 onFixTemplate = navController::openEditor,
-                repairedTemplateId = repairedId,
+                repairedTemplate = entry.savedTemplate(),
                 onRepairShown = { entry.savedStateHandle[KEY_SAVED_ID] = null },
             )
         }
@@ -141,17 +140,13 @@ fun AppNavGraph(
         screen<Routes.TemplateList>(navController) { entry ->
             val templateListViewModel: TemplateListViewModel = destinationViewModel(appContainer)
             val customerIntakeViewModel = LocalCustomerIntakeViewModel.current
-            val savedId by entry.savedTemplateId()
             TemplateListRoute(
                 viewModel = templateListViewModel,
                 onBack = { navController.popBackStack<Routes.TemplateList>(inclusive = true) },
                 onOpenEditor = navController::openEditor,
                 onAddTemplates = { fromClipboard -> navController.open(Routes.AddTemplates(fromClipboard)) },
                 onTemplateChosen = customerIntakeViewModel::recordUserActivity,
-                saved =
-                    remember(savedId) {
-                        savedId?.let { SavedTemplate(it, entry.savedStateHandle[KEY_SAVED_IS_NEW] ?: false) }
-                    },
+                saved = entry.savedTemplate(),
                 onSavedShown = { entry.savedStateHandle[KEY_SAVED_ID] = null },
             )
         }
@@ -175,9 +170,7 @@ fun AppNavGraph(
                 onSaved = { templateId, isNew ->
                     // Only the screen that opened the editor should receive the save result.
                     navController.previousBackStackEntry?.let { previous ->
-                        if (previous.destination.hasRoute<Routes.TemplateList>()) {
-                            previous.savedStateHandle[KEY_SAVED_IS_NEW] = isNew
-                        }
+                        previous.savedStateHandle[KEY_SAVED_IS_NEW] = isNew
                         previous.savedStateHandle[KEY_SAVED_ID] = templateId
                     }
                 },
@@ -192,8 +185,10 @@ private const val KEY_SAVED_ID = "savedTemplateId"
 private const val KEY_SAVED_IS_NEW = "savedTemplateIsNew"
 
 @Composable
-private fun NavBackStackEntry.savedTemplateId() =
-    savedStateHandle.getStateFlow<String?>(KEY_SAVED_ID, null).collectAsStateWithLifecycle()
+private fun NavBackStackEntry.savedTemplate(): SavedTemplate? {
+    val id by savedStateHandle.getStateFlow<String?>(KEY_SAVED_ID, null).collectAsStateWithLifecycle()
+    return id?.let { SavedTemplate(it, savedStateHandle[KEY_SAVED_IS_NEW] ?: false) }
+}
 
 /** The new screen is in place after 200 ms and starts to show while the old one is still fading out. */
 private fun arriveFrom(offset: Int): EnterTransition =

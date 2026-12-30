@@ -103,6 +103,9 @@ class TemplateEditorScreenTest {
                     onContentChange = {},
                     onNameErrorChange = {},
                     onToggleDiscardDialog = {},
+                    onSaveCopy = {},
+                    onReload = {},
+                    onKeepEditing = {},
                 )
             }
         }

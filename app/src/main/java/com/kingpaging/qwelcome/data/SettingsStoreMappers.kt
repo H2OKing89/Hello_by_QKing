@@ -1,6 +1,7 @@
 package com.kingpaging.qwelcome.data
 
 import android.util.Log
+import java.security.MessageDigest
 
 private const val TAG = "SettingsStoreMappers"
 private const val MAX_PROFILE_FIELD_LENGTH = 500
@@ -114,3 +115,7 @@ fun Template.Companion.fromProto(proto: TemplateProto): Template =
         sortOrder = proto.sortOrder,
         tags = proto.tagsList,
     )
+
+/** A small, stable comparison value for Android's saved draft. Imports can reuse timestamps. */
+internal fun Template.editVersion(): String =
+    MessageDigest.getInstance("SHA-256").digest(toProto().toByteArray()).toHexString()

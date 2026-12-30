@@ -44,7 +44,7 @@ flowchart TD
 `AppNavGraph` creates its own factory for destination-scoped ViewModels:
 
 - `TemplateEditorViewModel` receives the navigation back-stack entry's `SavedStateHandle` to restore the selected template or `NEW_TEMPLATE_ID` creation sentinel.
-- The editor returns the saved template ID through the `savedStateHandle` of the screen that opened it. The library also receives the creation flag for `SavedTemplate`. Each screen consumes its own result once.
+- The editor returns the saved template ID and creation flag through the `savedStateHandle` of the screen that opened it. The library and intake each consume their own `SavedTemplate` result once. A copy counts as a new template.
 - Intake offers "Fix" when an editable template blocks selection, Text or Share. It opens `Routes.TemplateEditor` with the rejected ID. Saving returns to the same form within its privacy limit. A different template becomes active only after "Use now". Text and Share always require a fresh tap.
 - `IntakeTemplateMessages` cancels old template actions when the selection changes, the form clears or intake pauses. While Undo or the privacy notice has priority, template feedback uses a toast and leaves no action queued.
 - Templates may carry tags from older versions. No screen shows them. Saving a template and a full backup keep them; sharing leaves them out.
@@ -103,6 +103,14 @@ Template rules are enforced at the data boundary:
 - The editor, shared templates and copies limit names to 50 Unicode code points. `takeCodePoints()` keeps spaces while typing and never splits a surrogate pair. `trimTemplateName()` removes outer spaces when saving or sharing. A copy's suffix counts toward the same limit.
 - `TemplateStructureValidation` rejects blank and reserved IDs, duplicate IDs within a batch, and blank names/content before import or persistence.
 - `TemplateProblems.of(content)` is the one check for missing details, slips such as `{{ pasword }}`, customer details inside a web link, and the title of a shared template inside a message. It runs in the editor, on the cards, when a template is chosen or shared, on import, and before Text and Share. Undo and a restored backup keep a template with a slip in use, so the check before sending must stay.
+
+### Editing templates
+
+`SavedTemplateDraft` keeps the edited name and message together in the editor’s `SavedStateHandle`. The original version is a SHA-256 digest of the mapped template proto, including the ID and metadata. Imports can retain an old timestamp while changing the message. The digest adds no field to settings or backup files. A pristine editor can refresh on recreation. A restored draft keeps its original version, including a missing version from an older app.
+
+`SettingsStore.saveTemplateEdit()` checks that version and writes the edit in one DataStore update. A changed, deleted or unverified original leaves the library untouched and the draft open. Other records, recency and selection can change independently. Save as a copy chooses a free name for the draft and appends a new template with a new ID in one update. The original’s hidden metadata stays with the original. Only an explicit Reload that successfully reads the template discards the draft and replaces the text field, including its Undo history. A failed read allows retry. A deleted template cannot be reloaded.
+
+### Import and backup
 
 `ImportExportRepository` coordinates JSON export, validation, conflict resolution, and persistence through focused services on an injectable computation dispatcher. Full backups may contain zero custom templates, and import confirmation displays compatibility and content warnings. Full-backup imports call `SettingsStore.restoreFullBackup()`, which writes templates, technician profile, and active-template selection in one `DataStore.updateData` transaction.
 

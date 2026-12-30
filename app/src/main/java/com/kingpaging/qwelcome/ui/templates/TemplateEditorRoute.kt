@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.ui.EventEmission
 import com.kingpaging.qwelcome.ui.components.failed
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorEvent
@@ -42,15 +41,24 @@ fun TemplateEditorRoute(
             }
         }
 
-    if (!editorUiState.isLoading && template == null) {
-        LaunchedEffect(Unit) { safeNavigate() }
+    if (template == null) {
+        if (editorUiState.loadFailed) {
+            val hasDraft = editorUiState.hasDetachedDraft
+            TemplateLoadError(
+                hasDraft = hasDraft,
+                onRetry = viewModel::retryLoad,
+                onDismiss = if (hasDraft) viewModel::continueDraft else safeNavigate,
+            )
+        } else if (!editorUiState.isLoading) {
+            LaunchedEffect(Unit) { safeNavigate() }
+        }
         return
     }
-    if (template == null) return
 
     LaunchedEffect(eventEmission) {
         eventEmission?.event?.let { event ->
             when (event) {
+                TemplateEditorEvent.SaveBlocked -> haptic.failed()
                 is TemplateEditorEvent.Error -> {
                     haptic.failed()
                     Toast
@@ -66,7 +74,7 @@ fun TemplateEditorRoute(
 
     LaunchedEffect(editorUiState.savedTemplateId) {
         editorUiState.savedTemplateId?.let { id ->
-            onSaved(id, template.id == NEW_TEMPLATE_ID)
+            onSaved(id, template.id != id)
             safeNavigate()
         }
     }
@@ -80,5 +88,8 @@ fun TemplateEditorRoute(
         onContentChange = viewModel::updateContent,
         onNameErrorChange = viewModel::setNameError,
         onToggleDiscardDialog = viewModel::toggleDiscardDialog,
+        onSaveCopy = viewModel::saveAsCopy,
+        onReload = viewModel::reloadTemplate,
+        onKeepEditing = viewModel::keepEditing,
     )
 }

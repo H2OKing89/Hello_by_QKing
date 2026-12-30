@@ -53,7 +53,7 @@ private const val NAME_ITEM = 1
 
 /** A missing name does not switch the button off: a tap on it says so and puts the cursor there. */
 private fun TemplateEditorUiState.canSaveDraft(isNewOrChanged: Boolean): Boolean =
-    contentError == null && !isSaving && !isSaveCompleted && isNewOrChanged
+    contentError == null && acceptsAction && isNewOrChanged
 
 private class TemplateEditorState(
     val contentFieldState: TextFieldState,
@@ -140,7 +140,6 @@ private fun BindTemplateEditorState(
 @Composable
 internal fun TemplateEditorContent(
     template: Template,
-    defaultContent: String,
     editorUiState: TemplateEditorUiState,
     onCreate: (name: String, content: String) -> Unit,
     onUpdate: (name: String, content: String) -> Unit,
@@ -151,8 +150,6 @@ internal fun TemplateEditorContent(
     onToggleDiscardDialog: (Boolean) -> Unit,
 ) {
     val isNew = template.id == NEW_TEMPLATE_ID
-    val originalName = if (isNew) "" else template.name
-    val originalContent = if (isNew) defaultContent else template.content
 
     val editorState = rememberTemplateEditorState(editorUiState.contentText)
     val contentFocusRequester = remember { FocusRequester() }
@@ -166,9 +163,7 @@ internal fun TemplateEditorContent(
         onContentChange = onContentChange,
     )
 
-    val isDirty =
-        editorUiState.name != originalName ||
-            editorUiState.contentText != originalContent
+    val isDirty = editorUiState.isDirty
     val saveEnabled = editorUiState.canSaveDraft(isNewOrChanged = isNew || isDirty)
 
     BackHandler(enabled = editorState.showContentEditorDialog) { editorState.closeContentEditor() }

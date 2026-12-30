@@ -5,10 +5,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.data.MessageTemplate
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.TemplateEditConflict
 import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.data.takeCodePoints
 import com.kingpaging.qwelcome.data.trimTemplateName
@@ -22,15 +22,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Instant
+import java.io.IOException
 
 private const val TAG = "TemplateEditorViewModel"
-
-private const val KEY_TEMPLATE_ID = "templateId"
-private const val KEY_NAME = "editorName"
-private const val KEY_CONTENT = "editorContent"
-private const val KEY_SHOW_DISCARD_DIALOG = "editorShowDiscardDialog"
-private const val KEY_SAVED_TEMPLATE_ID = "editorSavedTemplateId"
 
 data class TemplateEditorUiState(
     val template: Template? = null,
@@ -43,11 +37,21 @@ data class TemplateEditorUiState(
     /** What was stored. A state and not an event, because the app may be in the background when storing ends. */
     val savedTemplateId: String? = null,
     val isSaving: Boolean = false,
+    val loadFailed: Boolean = false,
+    val hasDetachedDraft: Boolean = false,
+    val conflict: TemplateEditConflict? = null,
+    val revision: Int = 0,
 ) {
+    val isDirty: Boolean
+        get() = hasDetachedDraft || (template != null && (name != template.name || contentText != template.content))
+
     val isSaveCompleted: Boolean get() = savedTemplateId != null
+    val acceptsAction: Boolean get() = !isSaving && !isSaveCompleted
 }
 
 sealed class TemplateEditorEvent {
+    data object SaveBlocked : TemplateEditorEvent()
+
     data class Error(
         val message: String,
     ) : TemplateEditorEvent()
@@ -55,11 +59,12 @@ sealed class TemplateEditorEvent {
 
 @Suppress("TooManyFunctions", "TooGenericExceptionCaught")
 class TemplateEditorViewModel(
-    private val savedStateHandle: SavedStateHandle,
+    savedStateHandle: SavedStateHandle,
     private val settingsStore: SettingsStore,
     private val resourceProvider: ResourceProvider,
 ) : ViewModel() {
-    private val templateId: String = checkNotNull(savedStateHandle[KEY_TEMPLATE_ID])
+    private val draft = SavedTemplateDraft(savedStateHandle)
+    private val templateId = draft.templateId
 
     private val _uiState = MutableStateFlow(TemplateEditorUiState())
     val uiState: StateFlow<TemplateEditorUiState> = _uiState.asStateFlow()
@@ -68,45 +73,58 @@ class TemplateEditorViewModel(
     val events: SharedFlow<TemplateEditorEvent> = _events.asSharedFlow()
 
     init {
+        load()
+    }
+
+    fun retryLoad() {
+        if (_uiState.value.loadFailed) load()
+    }
+
+    private fun load() {
+        _uiState.value = TemplateEditorUiState()
         viewModelScope.launch {
-            val template =
-                if (templateId == NEW_TEMPLATE_ID) {
-                    Template(
-                        id = NEW_TEMPLATE_ID,
-                        name = "",
-                        content = settingsStore.defaultTemplateContent,
-                    )
-                } else {
-                    settingsStore.getTemplate(templateId)
-                }
-            val initialContent = savedStateHandle[KEY_CONTENT] ?: template?.content.orEmpty()
-            _uiState.value =
-                TemplateEditorUiState(
-                    template = template,
-                    isLoading = false,
-                    name = savedStateHandle[KEY_NAME] ?: template?.name.orEmpty(),
-                    contentText = initialContent,
-                    contentError = problemsIn(initialContent),
-                    showDiscardDialog = savedStateHandle[KEY_SHOW_DISCARD_DIALOG] ?: false,
-                    savedTemplateId = savedStateHandle[KEY_SAVED_TEMPLATE_ID],
-                )
+            try {
+                val template =
+                    if (templateId == NEW_TEMPLATE_ID) {
+                        Template(id = NEW_TEMPLATE_ID, name = "", content = settingsStore.defaultTemplateContent)
+                    } else {
+                        settingsStore.getTemplate(templateId)
+                    }
+                showTemplate(template)
+            } catch (_: IOException) {
+                _uiState.value =
+                    TemplateEditorUiState(isLoading = false, loadFailed = true, hasDetachedDraft = draft.hasDraft)
+            }
         }
+    }
+
+    /** A failed read cannot confirm deletion. Let the user work on their draft until Save can check again. */
+    fun continueDraft() {
+        if (!_uiState.value.loadFailed || !draft.hasDraft) return
+        val state = draft.open(stored = null)
+        show(state.copy(conflict = null, contentError = problemsIn(state.contentText)))
+    }
+
+    private fun showTemplate(
+        template: Template?,
+        reload: Boolean = false,
+    ) {
+        val state = draft.open(template, reload)
+        show(state.copy(contentError = problemsIn(state.contentText)))
+    }
+
+    private fun show(state: TemplateEditorUiState) {
+        draft.write(state)
+        _uiState.value = state
     }
 
     fun updateName(name: String) {
-        val value = name.takeCodePoints()
-        savedStateHandle[KEY_NAME] = value
-        _uiState.update { it.copy(name = value, nameError = null) }
+        show(_uiState.value.copy(name = name.takeCodePoints(), nameError = null))
     }
 
     fun updateContent(content: String) {
-        savedStateHandle[KEY_CONTENT] = content
-        _uiState.update {
-            it.copy(
-                contentText = content,
-                contentError = problemsIn(content),
-            )
-        }
+        val state = _uiState.value
+        if (content != state.contentText) show(state.copy(contentText = content, contentError = problemsIn(content)))
     }
 
     fun setNameError(nameError: Int?) {
@@ -114,29 +132,18 @@ class TemplateEditorViewModel(
     }
 
     fun toggleDiscardDialog(show: Boolean = !_uiState.value.showDiscardDialog) {
-        savedStateHandle[KEY_SHOW_DISCARD_DIALOG] = show
-        _uiState.update { it.copy(showDiscardDialog = show) }
+        show(_uiState.value.copy(showDiscardDialog = show))
     }
 
     fun createTemplate(
         name: String,
         content: String,
     ) {
-        if (!beginSave(name, content)) return
-
-        viewModelScope.launch {
-            try {
-                val template = Template.create(name.trimTemplateName(), content)
-                settingsStore.saveTemplate(template)
-                markSaved(template.id)
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                Log.e(TAG, "Failed to create template", exception)
-                emitError(R.string.error_template_create_failed)
-            } finally {
-                _uiState.update { it.copy(isSaving = false) }
-            }
+        if (templateId != NEW_TEMPLATE_ID || !canSave(name, content)) return
+        runAction(R.string.error_template_create_failed) {
+            val template = Template.create(name.trimTemplateName(), content)
+            settingsStore.saveTemplate(template)
+            markSaved(template.id)
         }
     }
 
@@ -144,50 +151,88 @@ class TemplateEditorViewModel(
         name: String,
         content: String,
     ) {
-        if (!beginSave(name, content)) return
+        val state = _uiState.value
+        if (templateId == NEW_TEMPLATE_ID || state.conflict != null || !canSave(name, content)) return
+        // Capture both fields even if the last text change has not reached the editor's snapshotFlow yet.
+        show(state.copy(name = name, contentText = content))
+        runAction(R.string.error_template_update_failed) {
+            if (state.template == null) {
+                emitError(R.string.error_template_update_failed)
+                return@runAction
+            }
+            val conflict = settingsStore.saveTemplateEdit(templateId, draft.originalVersion, name, content)
+            if (conflict == null) {
+                markSaved(templateId)
+            } else {
+                showConflict(conflict)
+            }
+        }
+    }
 
+    fun keepEditing() {
+        val state = _uiState.value
+        if (!state.isSaving) show(state.copy(conflict = null))
+    }
+
+    fun saveAsCopy() {
+        val state = _uiState.value
+        if (state.conflict == null || !canSave(state.name, state.contentText)) return
+        runAction(R.string.error_template_create_failed) {
+            markSaved(settingsStore.saveTemplateCopy(state.name, state.contentText))
+        }
+    }
+
+    fun reloadTemplate() {
+        val state = _uiState.value
+        if (state.conflict == null || state.conflict == TemplateEditConflict.DELETED) return
+        runAction(R.string.error_template_reload_failed) {
+            val latest = settingsStore.getTemplate(templateId)
+            if (latest == null) {
+                showConflict(TemplateEditConflict.DELETED)
+            } else {
+                showTemplate(latest, reload = true)
+            }
+        }
+    }
+
+    private suspend fun showConflict(conflict: TemplateEditConflict) {
+        show(_uiState.value.copy(conflict = conflict, hasDetachedDraft = true))
+        _events.emit(TemplateEditorEvent.SaveBlocked)
+    }
+
+    private fun runAction(
+        failure: Int,
+        action: suspend () -> Unit,
+    ) {
+        val state = _uiState.value
+        if (!state.acceptsAction) return
+        _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             try {
-                val existing =
-                    settingsStore.getTemplate(templateId) ?: run {
-                        emitError(R.string.error_template_update_failed)
-                        return@launch
-                    }
-                val updated =
-                    existing.copy(
-                        name = name.trimTemplateName(),
-                        content = MessageTemplate.normalize(content),
-                        modifiedAt = Instant.now().toString(),
-                    )
-                settingsStore.saveTemplate(updated)
-                markSaved(updated.id)
+                action()
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                Log.e(TAG, "Failed to update template", exception)
-                emitError(R.string.error_template_update_failed)
+                Log.e(TAG, "Template action failed: ${exception.javaClass.simpleName}")
+                emitError(failure)
             } finally {
                 _uiState.update { it.copy(isSaving = false) }
             }
         }
     }
 
-    private fun beginSave(
+    private fun canSave(
         name: String,
         content: String,
     ): Boolean {
         val state = _uiState.value
         return when {
-            state.isLoading || state.isSaving || state.isSaveCompleted -> false
+            state.isLoading || state.loadFailed || !state.acceptsAction -> false
             name.isBlank() -> {
                 setNameError(R.string.error_name_required)
                 false
             }
-            !validateContent(content) -> false
-            else -> {
-                _uiState.update { it.copy(isSaving = true) }
-                true
-            }
+            else -> validateContent(content)
         }
     }
 
@@ -202,8 +247,7 @@ class TemplateEditorViewModel(
         TemplateProblems.of(content).takeUnless { it.isEmpty }?.describe(resourceProvider)
 
     private fun markSaved(id: String) {
-        savedStateHandle[KEY_SAVED_TEMPLATE_ID] = id
-        _uiState.update { it.copy(savedTemplateId = id) }
+        show(_uiState.value.copy(savedTemplateId = id, conflict = null))
     }
 
     private suspend fun emitError(messageResId: Int) {
