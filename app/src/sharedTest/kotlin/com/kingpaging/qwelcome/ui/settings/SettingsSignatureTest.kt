@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -260,7 +261,7 @@ class SettingsSignatureTest {
         setProfile(latest)
         available.value = true
         text(R.string.action_reload_profile).performClick()
-        composeRule.onNodeWithText("Technician\nExample Fiber").assertExists()
+        composeRule.waitUntilExactlyOneExists(hasText("Technician\nExample Fiber"), timeoutMillis = 5_000)
         saveProfile()
         assertEquals(latest.copy(name = "").toProto(), preferences.value.techProfile)
     }
@@ -325,8 +326,13 @@ class SettingsSignatureTest {
     }
 
     private fun saveProfile() {
-        text(R.string.action_save_profile).performClick()
-        text(R.string.settings_profile_saved_status).assertExists()
+        // Reloading a draft restores the action only when the new profile has arrived.
+        val save = text(R.string.action_save_profile)
+        composeRule.waitUntil(timeoutMillis = 5_000) { save.isDisplayed() }
+        save.performClick()
+        // Saving dismisses the keyboard while the profile update reaches the screen.
+        val saved = text(R.string.settings_profile_saved_status)
+        composeRule.waitUntil(timeoutMillis = 5_000) { saved.isDisplayed() }
     }
 
     private fun assertHint(

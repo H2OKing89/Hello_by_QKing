@@ -1,22 +1,34 @@
 package com.kingpaging.qwelcome.ui.components
 
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.WifiQrGenerator
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -83,6 +95,45 @@ class QrCodeBottomSheetTest {
     }
 
     @Test
+    fun savePdfOpensOnlyTheDocumentPickerAndCancelLeavesTheSignReady() {
+        val requests = mutableListOf<Pair<Int, Intent>>()
+        val owner =
+            object : ActivityResultRegistryOwner {
+                override val activityResultRegistry =
+                    object : ActivityResultRegistry() {
+                        override fun <I, O> onLaunch(
+                            requestCode: Int,
+                            contract: ActivityResultContract<I, O>,
+                            input: I,
+                            options: ActivityOptionsCompat?,
+                        ) {
+                            requests += requestCode to contract.createIntent(context, input)
+                        }
+                    }
+            }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                CyberpunkTheme { QrCodeBottomSheet(NETWORK_NAME, PASSWORD, onDismiss = {}) }
+            }
+        }
+        val savePdf = composeRule.onNodeWithText("Save PDF")
+        savePdf.performScrollTo().performClick()
+        composeRule.waitForIdle()
+        val (code, intent) = requests.single()
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, intent.action)
+        assertEquals("application/pdf", intent.type)
+        assertEquals(setOf(Intent.EXTRA_TITLE), intent.extras?.keySet())
+        assertEquals("Wi-Fi sign.pdf", intent.getStringExtra(Intent.EXTRA_TITLE))
+        assertEquals(null, intent.data)
+        assertEquals(null, intent.clipData)
+        composeRule.onNodeWithText("Print").assertIsNotEnabled()
+        composeRule.runOnUiThread { owner.activityResultRegistry.dispatchResult(code, Activity.RESULT_CANCELED, null) }
+        savePdf.assertIsEnabled()
+        composeRule.onNodeWithText("Print").assertIsEnabled()
+        composeRule.onNodeWithText(NETWORK_NAME).assertExists()
+    }
+
+    @Test
     fun invalidCredentialsOfferOnlyAnExplanationAndClose() {
         var closed = false
         composeRule.setContent {
@@ -93,7 +144,7 @@ class QrCodeBottomSheetTest {
         composeRule.onNodeWithText(context.getString(R.string.error_qr_invalid_credentials)).assertIsDisplayed()
         composeRule.onNodeWithText(NETWORK_NAME).assertDoesNotExist()
         composeRule.onNodeWithText("short").assertDoesNotExist()
-        composeRule.onNodeWithText("Save").assertDoesNotExist()
+        composeRule.onNodeWithText("Save image").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Wi-Fi QR code").assertDoesNotExist()
         composeRule.onNodeWithText("Close").performClick()
         assertTrue(closed)
@@ -128,7 +179,7 @@ class QrCodeBottomSheetTest {
 
     /** What the sheet's window asks Android for. */
     private fun keepsScreenOn(): Boolean {
-        val sheet = composeRule.onNodeWithText(context.getString(R.string.action_save)).fetchSemanticsNode().root
+        val sheet = composeRule.onNodeWithText(context.getString(R.string.qr_save_image)).fetchSemanticsNode().root
         return (sheet as ViewRootForTest).view.keepScreenOn
     }
 }

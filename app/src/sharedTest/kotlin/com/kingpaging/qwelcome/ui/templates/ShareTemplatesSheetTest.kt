@@ -1,5 +1,7 @@
 package com.kingpaging.qwelcome.ui.templates
 
+import android.view.KeyEvent
+import android.view.View
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.testutil.onlyOnAPhone
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
@@ -114,23 +117,49 @@ class ShareTemplatesSheetTest {
         val field = search()
         val window = (field.fetchSemanticsNode().root as ViewRootForTest).view
 
-        fun keyboardVisible() =
-            ui.runOnUiThread {
-                ViewCompat.getRootWindowInsets(window)?.isVisible(WindowInsetsCompat.Type.ime()) == true
-            }
-
         field.performClick()
-        ui.waitUntil(5_000) { keyboardVisible() }
+        ui.waitUntil(5_000) { keyboardVisible(window) }
         field.assertIsFocused().performTextInput("gue")
         field.assertIsFocused().performTextInput("st")
         row(guest).assertIsDisplayed().performClick()
         field.performImeAction()
-        ui.waitUntil(5_000) { !keyboardVisible() }
+        ui.waitUntil(5_000) { !keyboardVisible(window) }
         row(guest).assertIsOn()
         ui.onNodeWithText("2 selected").assertIsDisplayed()
         ui.onNodeWithText("1 hidden by search").assertIsDisplayed()
         ui.onNodeWithText("Share 2 as a file").assertIsDisplayed()
     }
+
+    @Test
+    fun hidingTheKeyboardWithBackKeepsTheWholeSheetInReach() {
+        onlyOnAPhone("This exercises Back while the on-screen keyboard owns the window.")
+        show()
+        val field = search()
+        val window = (field.fetchSemanticsNode().root as ViewRootForTest).view
+        val searchTop = field.fetchSemanticsNode().boundsInWindow.top
+        val shareTop = ui.onNodeWithText("Share as a file").fetchSemanticsNode().boundsInWindow.top
+        field.performClick()
+        ui.waitUntil(5_000) { keyboardVisible(window) }
+        "guest".forEach { letter -> field.assertIsFocused().performTextInput(letter.toString()) }
+        row(guest).assertIsDisplayed().performClick()
+        assertTrue(keyboardVisible(window))
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        ui.waitUntil(5_000) { !keyboardVisible(window) }
+
+        row(guest).assertIsOn()
+        ui.onNodeWithText("2 selected").assertIsDisplayed()
+        ui.onNodeWithText("1 hidden by search").assertIsDisplayed()
+        val action = ui.onNodeWithText("Share 2 as a file").assertIsDisplayed().assertIsEnabled()
+        assertEquals(searchTop, field.fetchSemanticsNode().boundsInWindow.top, 1f)
+        assertEquals(shareTop, action.fetchSemanticsNode().boundsInWindow.top, 1f)
+        action.performClick()
+        assertEquals(listOf(listOf(first.id, guest.id)), files)
+    }
+
+    private fun keyboardVisible(window: View) =
+        ui.runOnUiThread {
+            ViewCompat.getRootWindowInsets(window)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        }
 
     @Test
     fun previewAndRecreationKeepTheLastRowAndItsSelectionInPlace() {

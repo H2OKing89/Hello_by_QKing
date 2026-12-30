@@ -58,7 +58,7 @@ class WifiQrPhoneLayoutTest {
         val code = assertWholeCode()
         val details = ui.onNodeWithText(network.ssid).assertIsDisplayed().getBoundsInRoot()
         assertTrue(details.top >= code.bottom)
-        val print = ui.onNodeWithText("Print / Save PDF").assertIsDisplayed().fetchSemanticsNode()
+        val print = ui.onNodeWithText("Print").assertIsDisplayed().fetchSemanticsNode()
         assertEquals(print.size.height.toFloat(), print.boundsInRoot.height, 0.5f)
     }
 
@@ -74,7 +74,7 @@ class WifiQrPhoneLayoutTest {
             assertEquals(18.sp, layout.layoutInput.style.fontSize)
             assertEquals(Hyphens.None, layout.layoutInput.style.hyphens)
         }
-        for (action in listOf("Save", "Share", "Print / Save PDF")) {
+        for (action in listOf("Save image", "Share", "Save PDF", "Print")) {
             ui
                 .onNodeWithText(action)
                 .performScrollTo()
@@ -119,7 +119,7 @@ class WifiQrPhoneLayoutTest {
         ui.onNodeWithText("Scan with your camera", substring = true).assertDoesNotExist()
         ui.onNodeWithText(network.ssid).assertIsDisplayed()
         ui.onNodeWithText(network.password).assertIsDisplayed()
-        ui.onNodeWithText("Save").assertIsEnabled()
+        ui.onNodeWithText("Save image").assertIsEnabled()
         ui.onNodeWithContentDescription("Wi-Fi QR code").assertDoesNotExist()
         ui.runOnIdle {
             failed = false

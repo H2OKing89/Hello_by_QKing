@@ -103,6 +103,22 @@ class MainActivityDraftLifecycleTest {
             composeRule.waitUntil(TIMEOUT_MILLIS) { currentActivity.get() !== original }
 
             finishReadAndCheckCancellation()
+            // The new activity exists before its window has focus. The form stays covered until then.
+            composeRule.waitUntil(TIMEOUT_MILLIS) {
+                composeRule.runOnUiThread { currentActivity.get().hasWindowFocus() }
+            }
+            assertFormAndRetry(scenario)
+        }
+
+    @Test
+    fun liveRecentsTakingOnlyWindowFocus_cancelsBothDraftsAndKeepsTheForm() =
+        withPendingDrafts { scenario ->
+            scenario.onActivity {
+                it.onWindowFocusChanged(false)
+                assertEquals(Lifecycle.State.RESUMED, it.lifecycle.currentState)
+            }
+            finishReadAndCheckCancellation()
+            scenario.onActivity { it.onWindowFocusChanged(true) }
             assertFormAndRetry(scenario)
         }
 

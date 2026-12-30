@@ -43,7 +43,9 @@ The tests of the shrunk build, which is the app as users get it:
   -Pandroid.testInstrumentationRunnerArguments.class=com.kingpaging.qwelcome.smoke.ReleaseSmokeTest,com.kingpaging.qwelcome.navigation.DestinationViewModelScopeTest,com.kingpaging.qwelcome.data.QrCodeImageServiceTest
 ```
 
-For a single class, add its name to the first command, for example `-Pandroid.testInstrumentationRunnerArguments.class=com.kingpaging.qwelcome.ui.templates.TemplateEditorScreenTest`. When many tests in one run fail on a Samsung phone, run the failed classes again one by one before you look for a fault in the app. On an emulator, two tests in `CustomerIntakePasteTest` fail because Google's keyboard corrects the text they type. They pass while that keyboard is switched off in Android's settings.
+For a single class, add its name to the first command, for example `-Pandroid.testInstrumentationRunnerArguments.class=com.kingpaging.qwelcome.ui.templates.TemplateEditorScreenTest`. When many tests in one run fail on a Samsung phone, run the failed classes again one by one before you look for a fault in the app.
+
+Keep the on-screen keyboard enabled for device tests. Several layout checks need it. [CustomerIntakePasteTest](../app/src/sharedTest/kotlin/com/kingpaging/qwelcome/ui/CustomerIntakePasteTest.kt) supplies its own input through the focused field’s Android input connection. Its test window uses [FLAG_ALT_FOCUSABLE_IM](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_ALT_FOCUSABLE_IM) so the installed keyboard cannot change those words at the same time.
 
 The report is in `app/build/reports/androidTests/connected/`.
 

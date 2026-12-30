@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
+import android.net.Uri
 import android.os.CancellationSignal
 import android.os.Environment
 import android.os.OperationCanceledException
@@ -11,15 +12,18 @@ import android.os.ParcelFileDescriptor
 import android.print.PageRange
 import android.print.PrintAttributes
 import android.provider.MediaStore
+import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.MultiFormatReader
+import com.google.zxing.NotFoundException
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.ResultMetadataType
 import com.google.zxing.common.HybridBinarizer
+import com.kingpaging.qwelcome.data.QrCodeImageService
 import com.kingpaging.qwelcome.data.WifiQrImageRequest
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +52,7 @@ class WifiQrPrintDocumentAdapterTest {
 
     @Test
     fun preCancelledWriteDoesNotPublishPdf() {
-        val adapter = WifiQrPrintDocumentAdapter(context, WifiQrImageRequest("King", "12345678"))
+        val adapter = WifiQrPrintDocumentAdapter(context, { error("A cancelled write must not read the sign") })
         val file = File.createTempFile("cancelled_wifi_print_", ".pdf", context.cacheDir)
         try {
             val signal = CancellationSignal().apply { cancel() }
@@ -62,12 +66,99 @@ class WifiQrPrintDocumentAdapterTest {
         }
     }
 
+    @Test
+    fun previewAndFinalPrintOnTheSamePaperUseDifferentPages() {
+        var reads = 0
+        val request = WifiQrImageRequest("Example-Home-5G", "fiber-demo-2026")
+        val adapter =
+            WifiQrPrintDocumentAdapter(context, {
+                reads++
+                request
+            })
+        val paper = attributes(PrintAttributes.MediaSize.NA_LETTER)
+        val file = File.createTempFile("wifi_print_", ".pdf", context.cacheDir)
+        try {
+            // Backing out of the PDF destination picker asks for a preview again.
+            for (preview in listOf(true, false, true)) {
+                writeDocument(adapter, paper, file, preview = preview)
+                PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { renderer ->
+                    assertEquals(1, renderer.pageCount)
+                    renderer.openPage(0).use { page ->
+                        val bitmap = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+                        try {
+                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            if (preview) {
+                                assertThrows(NotFoundException::class.java) { decode(bitmap) }
+                            } else {
+                                assertEquals(request.payload(), decode(bitmap))
+                            }
+                        } finally {
+                            bitmap.recycle()
+                        }
+                    }
+                }
+            }
+            assertEquals(1, reads)
+        } finally {
+            finish(adapter)
+            file.delete()
+        }
+    }
+
+    @Test
+    fun directPdfTruncatesTheChosenDocumentAndTheSavedSignScans() {
+        val request = WifiQrImageRequest("Example-Home-5G", "fiber-demo-2026", isHiddenNetwork = true)
+        val directory = File(context.cacheDir, "shared_files").apply { mkdirs() }
+        val file = File.createTempFile("test_sign_", ".pdf", directory)
+        try {
+            val service = QrCodeImageService(context)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
+            file.writeBytes(ByteArray(1_000_000))
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking { service.savePdf(request, Uri.fromFile(file)) }
+            }
+            assertEquals(1_000_000L, file.length())
+            runBlocking { service.savePdf(request, uri) }
+
+            assertTrue(file.length() in 1L until 1_000_000L)
+            PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { renderer ->
+                assertEquals(1, renderer.pageCount)
+                renderer.openPage(0).use { page ->
+                    val bitmap = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+                    try {
+                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                        assertEquals(request.payload(), decode(bitmap))
+                    } finally {
+                        bitmap.recycle()
+                    }
+                }
+            }
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun expiredVisitDoesNotWriteAFinalSign() {
+        val adapter = WifiQrPrintDocumentAdapter(context, { null })
+        val file = File.createTempFile("expired_wifi_print_", ".pdf", context.cacheDir)
+        try {
+            assertThrows(IllegalStateException::class.java) {
+                writeDocument(adapter, attributes(PrintAttributes.MediaSize.NA_LETTER), file)
+            }
+            assertEquals(0L, file.length())
+        } finally {
+            finish(adapter)
+            file.delete()
+        }
+    }
+
     private fun assertPrintedPdfScans(
         mediaSize: PrintAttributes.MediaSize,
         previewName: String,
     ) {
         val request = WifiQrImageRequest("King", "12345678")
-        val adapter = WifiQrPrintDocumentAdapter(context, request)
+        val adapter = WifiQrPrintDocumentAdapter(context, { request })
         val file = File.createTempFile("wifi_print_", ".pdf", context.cacheDir)
         try {
             val pages = writeDocument(adapter, attributes(mediaSize), file)
@@ -117,11 +208,13 @@ class WifiQrPrintDocumentAdapterTest {
         attributes: PrintAttributes,
         file: File,
         cancellationSignal: CancellationSignal = CancellationSignal(),
+        preview: Boolean = false,
     ): Array<PageRange> =
         runBlocking(Dispatchers.IO) {
-            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_WRITE_ONLY).use { destination ->
+            val mode = ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_TRUNCATE
+            ParcelFileDescriptor.open(file, mode).use { destination ->
                 adapter.writeAndCloseDocument(
-                    attributes,
+                    WifiQrPrintLayout(attributes, preview),
                     arrayOf(PageRange.ALL_PAGES),
                     destination,
                     cancellationSignal,

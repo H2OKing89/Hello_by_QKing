@@ -74,7 +74,7 @@ class QrCodeSheetContentTest {
 
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         composeRule
-            .onNodeWithText(context.getString(R.string.action_save))
+            .onNodeWithText(context.getString(R.string.qr_save_image))
             .performClick()
 
         assertTrue(saveRequested.get())
@@ -112,6 +112,7 @@ class QrCodeSheetContentTest {
     fun compactHeightWithLargeFontsKeepsActionsReachable() {
         val saveRequested = AtomicBoolean(false)
         val printRequested = AtomicBoolean(false)
+        val pdfRequested = AtomicBoolean(false)
         composeRule.setContent {
             CyberpunkTheme {
                 val density = LocalDensity.current.density
@@ -131,6 +132,7 @@ class QrCodeSheetContentTest {
                                 onSave = { saveRequested.set(true) },
                                 onShare = {},
                                 onPrint = { printRequested.set(true) },
+                                onSavePdf = { pdfRequested.set(true) },
                             ),
                         modifier = Modifier.width(320.dp).height(280.dp),
                     )
@@ -140,7 +142,7 @@ class QrCodeSheetContentTest {
 
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         composeRule
-            .onNodeWithText(context.getString(R.string.action_save))
+            .onNodeWithText(context.getString(R.string.qr_save_image))
             .performScrollTo()
             .assertIsDisplayed()
             .performClick()
@@ -149,6 +151,13 @@ class QrCodeSheetContentTest {
             .onNodeWithText(context.getString(R.string.action_share))
             .performScrollTo()
             .assertIsDisplayed()
+        composeRule
+            .onNodeWithText(context.getString(R.string.qr_save_pdf))
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(pdfRequested.get())
+        assertTrue(!printRequested.get())
         composeRule
             .onNodeWithText(context.getString(R.string.qr_print_action))
             .performScrollTo()
@@ -169,14 +178,15 @@ class QrCodeSheetContentTest {
                     isSharing = busyAction.value == 1,
                     actions = QrCodeSheetActions({}, {}, {}),
                     isPrinting = busyAction.value == 2,
+                    isSavingPdf = busyAction.value == 3,
                 )
             }
         }
 
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        repeat(3) { action ->
+        repeat(4) { action ->
             composeRule.runOnIdle { busyAction.value = action }
-            listOf(R.string.action_save, R.string.action_share, R.string.qr_print_action).forEach { label ->
+            listOf(R.string.qr_save_image, R.string.action_share, R.string.qr_print_action, R.string.qr_save_pdf).forEach { label ->
                 composeRule.onNodeWithText(context.getString(label)).assertIsNotEnabled()
             }
         }
@@ -238,7 +248,7 @@ class QrCodeSheetContentTest {
 
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val note = composeRule.onNodeWithText(context.getString(R.string.strings_qr_artwork_password_note))
-        val save = composeRule.onNodeWithText(context.getString(R.string.action_save))
+        val save = composeRule.onNodeWithText(context.getString(R.string.qr_save_image))
         note.assertIsDisplayed()
         // A screen reader goes from top to bottom, so it reads the note first as well.
         assertTrue(note.getBoundsInRoot().bottom <= save.getBoundsInRoot().top)

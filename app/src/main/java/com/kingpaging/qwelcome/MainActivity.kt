@@ -75,6 +75,16 @@ class MainActivity : ComponentActivity() {
         if (!isTopResumedActivity) intakeViewModel?.cancelPendingMessageActions()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // A live Recents card can take focus without pausing the activity or changing top-resumed.
+        if (hasFocus) {
+            intakeViewModel?.checkInactivityTimeout()
+        } else {
+            intakeViewModel?.cancelPendingMessageActions()
+        }
+    }
+
     @Suppress("LongMethod")
     @Composable
     private fun App() {

@@ -88,12 +88,13 @@ internal class IntakeTemplateMessages(
         val toastOnly = keepCurrentBar()
         job =
             scope.launch {
-                // The editor can return before the picker sees a new copy. Wait in the same cancellable
-                // job as the bar so leaving intake, clearing the form or choosing a template stops both.
+                // When the editor returns, the picker may still show the broken version under the
+                // same ID or be missing a new copy. Wait for a usable row in the bar's cancellable job.
                 val id = saved.id
                 val state =
                     picker.first { current ->
-                        !saved.isNew || current.hasLoadError || current.templates.any { it.id == id }
+                        current.hasLoadError ||
+                            current.templates.any { it.id == id && TemplateProblems.of(it.content).isEmpty }
                     }
                 val template = state.templates.find { it.id == id } ?: return@launch
                 val action = if (saved.isNew) R.string.toast_template_created else R.string.toast_template_updated

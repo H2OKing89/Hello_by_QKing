@@ -46,6 +46,8 @@ private const val ICON_START_ANGLE = 225f
 private const val ICON_SWEEP_ANGLE = 90f
 private const val HEADING_TOP = 0.15f
 private const val HEADING_SIZE = 0.063f
+private const val PREVIEW_HEADING_HEIGHT = 0.40f
+private const val PREVIEW_INSTRUCTION_SIZE = 0.043f
 internal const val TEXT_WIDTH = 0.84f
 private const val INSTRUCTION_GAP = 0.007f
 internal const val INSTRUCTION_SIZE = 0.026f
@@ -86,26 +88,48 @@ internal fun drawWifiQrArtwork(
     width: Int,
     height: Int,
     labels: WifiQrArtworkLabels,
+) = drawSignFrame(canvas, width, height) { pageWidth, pageHeight ->
+    val fields = WifiQrCredentialFields(request, labels, pageWidth, Ink, MutedInk)
+    val fieldsTop = pageHeight - pageWidth * CREDENTIAL_BOTTOM_MARGIN - fields.height
+    val painter = QrCodePainter(request.payload(), wifiQrOptions())
+    drawWifiIcon(canvas, pageWidth)
+    val headingBottom = drawHeading(canvas, pageWidth, labels.title, labels.instruction)
+    val qrTop = headingBottom + pageWidth * QR_TOP_GAP
+    val qrSide = min(pageWidth * QR_MAX_SIDE, fieldsTop - pageWidth * CREDENTIAL_QR_GAP - qrTop)
+    require(qrSide > 0) { "The page is too small for the Wi-Fi sign" }
+    drawQr(canvas, pageWidth, qrTop, qrSide, painter)
+    fields.draw(canvas, fieldsTop)
+}
+
+/** The system can keep this page in Recents. It never receives a network, even as a QR pattern. */
+internal fun drawWifiQrPrintPreview(
+    canvas: Canvas,
+    width: Int,
+    height: Int,
+    title: String,
+    instruction: String,
+) = drawSignFrame(canvas, width, height) { pageWidth, pageHeight ->
+    canvas.translate(0f, (pageHeight - pageWidth * PREVIEW_HEADING_HEIGHT) / 2f)
+    drawWifiIcon(canvas, pageWidth)
+    drawHeading(canvas, pageWidth, title, instruction, PREVIEW_INSTRUCTION_SIZE)
+}
+
+private inline fun drawSignFrame(
+    canvas: Canvas,
+    width: Int,
+    height: Int,
+    content: (Float, Float) -> Unit,
 ) {
     require(width > 0 && height > 0)
     val pageHeight = min(height.toFloat(), width.toFloat() * WIFI_QR_PRINT_HEIGHT / WIFI_QR_PRINT_WIDTH)
     val pageWidth = min(width.toFloat(), pageHeight / LETTER_HEIGHT_RATIO)
-    val fields = WifiQrCredentialFields(request, labels, pageWidth, Ink, MutedInk)
-    val fieldsTop = pageHeight - pageWidth * CREDENTIAL_BOTTOM_MARGIN - fields.height
-    val painter = QrCodePainter(request.payload(), wifiQrOptions())
     canvas.drawColor(Color.WHITE)
     canvas.save()
     try {
         // Landscape and unusually tall media keep a centered portrait sign.
         canvas.translate((width - pageWidth) / 2f, (height - pageHeight) / 2f)
         drawFrame(canvas, pageWidth, pageHeight)
-        drawWifiIcon(canvas, pageWidth)
-        val headingBottom = drawHeading(canvas, pageWidth, labels)
-        val qrTop = headingBottom + pageWidth * QR_TOP_GAP
-        val qrSide = min(pageWidth * QR_MAX_SIDE, fieldsTop - pageWidth * CREDENTIAL_QR_GAP - qrTop)
-        require(qrSide > 0) { "The page is too small for the Wi-Fi sign" }
-        drawQr(canvas, pageWidth, qrTop, qrSide, painter)
-        fields.draw(canvas, fieldsTop)
+        content(pageWidth, pageHeight)
     } finally {
         canvas.restore()
     }
@@ -179,16 +203,18 @@ private fun drawWifiIcon(
 private fun drawHeading(
     canvas: Canvas,
     width: Float,
-    labels: WifiQrArtworkLabels,
+    title: String,
+    instruction: String,
+    instructionSize: Float = INSTRUCTION_SIZE,
 ): Float {
     val textWidth = (width * TEXT_WIDTH).toInt().coerceAtLeast(1)
-    val heading = wifiQrTextLayout(labels.title, textWidth, width * HEADING_SIZE, Ink, Typeface.DEFAULT_BOLD)
+    val heading = wifiQrTextLayout(title, textWidth, width * HEADING_SIZE, Ink, Typeface.DEFAULT_BOLD)
     val top = width * HEADING_TOP
     drawWifiQrCenteredText(canvas, heading, width, top)
     val instructionTop = top + heading.height + width * INSTRUCTION_GAP
-    val instruction = wifiQrTextLayout(labels.instruction, textWidth, width * INSTRUCTION_SIZE, MutedInk)
-    drawWifiQrCenteredText(canvas, instruction, width, instructionTop)
-    return instructionTop + instruction.height
+    val detail = wifiQrTextLayout(instruction, textWidth, width * instructionSize, MutedInk)
+    drawWifiQrCenteredText(canvas, detail, width, instructionTop)
+    return instructionTop + detail.height
 }
 
 /** Use whole pixels and the same four-module white margin on screen and in the exported sign. */

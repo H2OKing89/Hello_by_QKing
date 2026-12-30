@@ -4,10 +4,13 @@ package com.kingpaging.qwelcome.ui.components
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
-import androidx.compose.foundation.layout.Box
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.material3.*
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.*
@@ -19,15 +22,19 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.QrCodeImageService
 import com.kingpaging.qwelcome.data.WifiQrImageRequest
+import com.kingpaging.qwelcome.ui.ObserveIntakeWindow
+import com.kingpaging.qwelcome.ui.PrivateVisitContent
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -47,6 +54,7 @@ fun QrCodeBottomSheet(
     isOpenNetwork: Boolean = false,
     securityType: WifiQrGenerator.SecurityType = WifiQrGenerator.DEFAULT_SECURITY_TYPE,
     isHiddenNetwork: Boolean = false,
+    isVisitActive: () -> Boolean = { true },
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -76,9 +84,15 @@ fun QrCodeBottomSheet(
     }
     // Discard the old pattern synchronously, even before the next producer starts.
     val preview = key(wifiString) { rememberQrPreview(wifiString) }
+    // Keep the one outstanding choice across rotation, never in Android's saved state.
+    val pdf = retain { PendingWifiQrPdf() }
     val actionController =
-        remember(context, imageService, scope, haptic) {
-            QrCodeActionController(context, imageService, scope, haptic)
+        remember(context, imageService, scope, haptic, pdf) {
+            QrCodeActionController(context, imageService, scope, haptic, pdf)
+        }
+    val chooseFile =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+            actionController.onPdfDestination(uri, request, isVisitActive)
         }
     val sheetState =
         rememberBottomSheetState(
@@ -86,6 +100,7 @@ fun QrCodeBottomSheet(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         )
     val keepScreenOn = keepScreenOnWhileScanning()
+    val hostWindow = LocalWindowInfo.current
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -93,7 +108,15 @@ fun QrCodeBottomSheet(
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        Box {
+        ObserveIntakeWindow()
+        val window = LocalWindowInfo.current
+        // A sheet can have its own focus or share the host's during the handoff.
+        val hasFocus = { window.isWindowFocused || hostWindow.isWindowFocused }
+        val focused = hasFocus()
+        LaunchedEffect(focused) {
+            if (!focused) actionController.cancelPendingShare()
+        }
+        PrivateVisitContent(hidden = !focused) {
             QrCodeScrollableContent(
                 qrPainter = preview.painter,
                 previewFailed = preview.failed,
@@ -108,14 +131,20 @@ fun QrCodeBottomSheet(
                 isSaving = actionController.isSaving,
                 isSharing = actionController.isSharing,
                 isPrinting = actionController.isPrinting,
+                isSavingPdf = actionController.isSavingPdf,
                 actions =
                     QrCodeSheetActions(
                         onSave = { actionController.save(request) },
-                        onPrint = { actionController.print(request) },
-                        onShare = { actionController.share(request) },
+                        onSavePdf = {
+                            if (hasFocus() && isVisitActive()) {
+                                actionController.choosePdf(request) { chooseFile.launch(it) }
+                            }
+                        },
+                        onPrint = { actionController.print(request, isVisitActive) },
+                        onShare = { actionController.share(request) { hasFocus() && isVisitActive() } },
                         onDismiss = onDismiss,
                     ),
-                modifier = if (keepScreenOn) Modifier.keepScreenOn() else Modifier,
+                modifier = if (keepScreenOn && focused) Modifier.keepScreenOn() else Modifier,
             )
             MessageHost(actionController.messages, Modifier.align(Alignment.BottomCenter))
         }
@@ -137,6 +166,31 @@ private fun keepScreenOnWhileScanning(): Boolean {
     return keepScreenOn
 }
 
+internal class PendingWifiQrPdf {
+    private var request by mutableStateOf<WifiQrImageRequest?>(null)
+    val waiting: Boolean get() = request != null
+
+    fun choose(
+        sign: WifiQrImageRequest,
+        launchPicker: () -> Unit,
+    ) {
+        request = sign
+        var launched = false
+        try {
+            launchPicker()
+            launched = true
+        } finally {
+            if (!launched) request = null
+        }
+    }
+
+    fun takeFor(current: WifiQrImageRequest): WifiQrImageRequest? {
+        val original = request
+        request = null
+        return original?.takeIf { it == current }
+    }
+}
+
 /**
  * Does one thing at a time with the sign. A save outlives the sheet: once started it is finished and
  * reported, even when the sheet was closed or the phone was turned meanwhile. A message of Android itself
@@ -147,39 +201,81 @@ internal class QrCodeActionController(
     private val imageService: QrCodeImageService,
     private val scope: CoroutineScope,
     private val haptic: HapticFeedback,
+    private val pdf: PendingWifiQrPdf = PendingWifiQrPdf(),
 ) {
     val messages = SnackbarHostState()
     var isSaving by mutableStateOf(false)
         private set
     var isSharing by mutableStateOf(false)
         private set
+    private var pendingShare: Job? = null
     var isPrinting by mutableStateOf(false)
         private set
+    private var writingPdf by mutableStateOf(false)
+    val isSavingPdf: Boolean
+        get() = writingPdf || pdf.waiting
     val isBusy: Boolean
-        get() = isSaving || isSharing || isPrinting
+        get() = isSaving || isSharing || isPrinting || isSavingPdf
 
-    fun save(request: WifiQrImageRequest) {
-        if (isBusy) return
-        isSaving = true
-        // Undispatched, so that closing the sheet in the same moment cannot stop the save from starting.
+    fun choosePdf(
+        request: WifiQrImageRequest,
+        launchPicker: (String) -> Unit,
+    ) {
+        if (isBusy || !scope.isActive) return
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            try {
-                withContext(NonCancellable) {
-                    runQrAction(context, haptic, R.string.toast_qr_save_failed) {
-                        imageService.saveToGallery(request)
-                        haptic.worked()
-                        reportSaved()
-                    }
-                }
-            } finally {
-                isSaving = false
+            runQrAction(context, haptic, R.string.qr_pdf_failed) {
+                pdf.choose(request) { launchPicker(context.getString(R.string.qr_print_document_title) + ".pdf") }
             }
         }
     }
 
-    private fun reportSaved() {
-        if (!scope.isActive) return showMessage(context, R.string.toast_qr_saved)
-        val message = IconMessage(context.getString(R.string.toast_qr_saved), LineIcon.CHECK)
+    fun onPdfDestination(
+        uri: Uri?,
+        current: WifiQrImageRequest,
+        isVisitActive: () -> Boolean,
+    ) {
+        val original = pdf.takeFor(current) ?: return
+        if (uri == null || !scope.isActive || !isVisitActive()) return
+        saveSign(R.string.qr_pdf_failed, R.string.qr_pdf_saved, toPdf = true) {
+            imageService.savePdf(original, uri)
+        }
+    }
+
+    fun save(request: WifiQrImageRequest) {
+        saveSign(R.string.toast_qr_save_failed, R.string.toast_qr_saved, toPdf = false) {
+            imageService.saveToGallery(request)
+        }
+    }
+
+    private fun saveSign(
+        @StringRes failed: Int,
+        @StringRes saved: Int,
+        toPdf: Boolean,
+        write: suspend () -> Unit,
+    ) {
+        if (isBusy) return
+        if (toPdf) writingPdf = true else isSaving = true
+        // Undispatched, so that closing the sheet in the same moment cannot stop the save from starting.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                withContext(NonCancellable) {
+                    runQrAction(context, haptic, failed) {
+                        write()
+                        haptic.worked()
+                        reportSaved(saved)
+                    }
+                }
+            } finally {
+                if (toPdf) writingPdf = false else isSaving = false
+            }
+        }
+    }
+
+    private fun reportSaved(
+        @StringRes saved: Int,
+    ) {
+        if (!scope.isActive) return showMessage(context, saved)
+        val message = IconMessage(context.getString(saved), LineIcon.CHECK)
         // On its own, because the next action must not wait for the message to leave.
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             var isRead = false
@@ -191,48 +287,70 @@ internal class QrCodeActionController(
                 messages.currentSnackbarData?.dismiss()
                 messages.showSnackbar(message)
             } catch (exception: CancellationException) {
-                if (!isRead) showMessage(context, R.string.toast_qr_saved)
+                if (!isRead) showMessage(context, saved)
                 throw exception
             }
         }
     }
 
-    fun share(request: WifiQrImageRequest) {
-        if (isBusy) return
-        isSharing = true
-        scope.launch {
-            try {
-                runQrAction(context, haptic, R.string.toast_qr_share_failed) {
-                    val resources = context.resources
-                    val uri = imageService.prepareShare(request)
-                    val intent =
-                        Intent(Intent.ACTION_SEND).apply {
-                            type = "image/png"
-                            putExtra(Intent.EXTRA_STREAM, uri)
-                            putExtra(
-                                Intent.EXTRA_TEXT,
-                                request.shareText { id, details -> resources.getString(id, *details) },
-                            )
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
-                    context.startActivity(
-                        Intent.createChooser(intent, resources.getString(R.string.chooser_share_wifi_qr)),
-                    )
-                }
-            } finally {
-                isSharing = false
-            }
-        }
+    fun cancelPendingShare() {
+        pendingShare?.cancel()
     }
 
-    fun print(request: WifiQrImageRequest) {
+    fun share(
+        request: WifiQrImageRequest,
+        canOpenChooser: () -> Boolean = { true },
+    ) {
+        if (isBusy || !scope.isActive) return
+        isSharing = true
+        pendingShare =
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    runQrAction(context, haptic, R.string.toast_qr_share_failed) {
+                        imageService.prepareShare(request) { uri ->
+                            if (!canOpenChooser()) return@prepareShare false
+                            context.startActivity(shareChooser(request, uri))
+                            true
+                        }
+                    }
+                } finally {
+                    isSharing = false
+                }
+            }
+    }
+
+    private fun shareChooser(
+        request: WifiQrImageRequest,
+        uri: Uri,
+    ): Intent {
+        val send =
+            Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_TEXT, request.shareText { id, details -> context.getString(id, *details) })
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        // Only the system preview belongs in a separate task excluded from Recents.
+        return Intent
+            .createChooser(send, context.getString(R.string.chooser_share_wifi_qr))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
+    }
+
+    fun print(
+        request: WifiQrImageRequest,
+        isVisitActive: () -> Boolean,
+    ) {
         if (isBusy) return
         isPrinting = true
         scope.launch {
             var submitted = false
             try {
                 runQrAction(context, haptic, R.string.qr_print_failed) {
-                    printWifiQrArtwork(context, request) { isPrinting = false }
+                    printWifiQrArtwork(
+                        context,
+                        currentSign = { request.takeIf { scope.isActive && isVisitActive() } },
+                        onFinished = { isPrinting = false },
+                    )
                     submitted = true
                 }
             } finally {

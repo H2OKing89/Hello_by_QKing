@@ -14,6 +14,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
+import com.kingpaging.qwelcome.ui.IntakeMenuWindow
 
 /**
  * Read-only dropdown styled consistently with the form fields.
@@ -42,6 +44,7 @@ fun NeonDropdownMenuBox(
     scrollState: ScrollState = rememberScrollState(),
     menuContent: @Composable ColumnScope.() -> Unit,
 ) {
+    val hostWindow = LocalWindowInfo.current
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = onExpandedChange,
@@ -75,7 +78,8 @@ fun NeonDropdownMenuBox(
             expanded = expanded,
             onDismissRequest = { onExpandedChange(false) },
             scrollState = scrollState,
-            content = menuContent,
-        )
+        ) {
+            IntakeMenuWindow(hostWindow, menuContent)
+        }
     }
 }

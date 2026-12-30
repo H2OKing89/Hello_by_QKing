@@ -98,6 +98,28 @@ class CustomerIntakeSessionTest {
         }
 
     @Test
+    fun finalSignRequiresTheOriginalQrVisitAndDoesNotExtendItsDeadline() =
+        runTest {
+            val vm = intake()
+            val visit = vm.formNumber.value
+            assertFalse(vm.isQrVisitActive(visit))
+            vm.onShowQrClicked()
+            advanceTimeBy(3 * TEN_MINUTES - 1)
+            assertTrue(vm.isQrVisitActive(visit))
+            assertEquals(0L, saved.lastActivityAt)
+            // No runCurrent. A suspended app can get a print request before the timer runs.
+            advanceTimeBy(1)
+            assertFalse(vm.isQrVisitActive(visit))
+            assertExpired(vm)
+            fill(vm)
+            vm.onShowQrClicked()
+            assertFalse(vm.isQrVisitActive(visit))
+            assertTrue(vm.isQrVisitActive(vm.formNumber.value))
+            vm.setShowQrSheet(false)
+            assertFalse(vm.isQrVisitActive(vm.formNumber.value))
+        }
+
+    @Test
     fun undoOfAnOpenQrRestoresTheHiddenFormWithoutTheQrOrItsLongerDeadline() =
         runTest {
             val vm = intake()

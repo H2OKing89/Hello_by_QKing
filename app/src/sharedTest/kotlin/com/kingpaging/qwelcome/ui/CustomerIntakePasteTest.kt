@@ -2,6 +2,7 @@ package com.kingpaging.qwelcome.ui
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -52,6 +54,10 @@ class CustomerIntakePasteTest {
 
     @Before
     fun setUp() {
+        // This test supplies the keyboard. Keep the installed keyboard from editing the same words.
+        composeRule.runOnUiThread {
+            composeRule.activity.window.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+        }
         val settingsStore = SettingsStore(appContext)
         val resourceProvider = AndroidResourceProvider(appContext)
         val intakeViewModel = CustomerIntakeViewModel(SavedStateHandle(), settingsStore, resourceProvider)
@@ -111,8 +117,7 @@ class CustomerIntakePasteTest {
             keyboard { setComposingText("Example", 1) }
             keyboard { finishComposingText() }
 
-            field(label).assertIsFocused()
-            assertText(label, "Jordan Example")
+            assertCursorAfter(label, "Jordan Example")
         }
 
         field(R.string.label_wifi_password).performScrollTo().performClick()
@@ -217,8 +222,7 @@ class CustomerIntakePasteTest {
             field(R.string.label_customer_name).performScrollTo().performClick()
             keyboard { commitText("Jordan Example", 1) }
 
-            field(R.string.label_customer_name).assertIsFocused()
-            assertText(R.string.label_customer_name, "Jordan Example")
+            assertCursorAfter(R.string.label_customer_name, "Jordan Example")
         } finally {
             automation.serviceInfo = service.apply { flags = flagsBefore }
             composeRule.waitUntil(timeoutMillis = 5_000) { !accessibility.isTouchExplorationEnabled }
@@ -233,6 +237,16 @@ class CustomerIntakePasteTest {
             checkNotNull(view.onCreateInputConnection(EditorInfo())).step()
         }
         composeRule.waitForIdle()
+    }
+
+    private fun assertCursorAfter(
+        @StringRes label: Int,
+        text: String,
+    ) {
+        assertText(label, text)
+        field(label)
+            .assertIsFocused()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(text.length)))
     }
 
     private fun assertText(

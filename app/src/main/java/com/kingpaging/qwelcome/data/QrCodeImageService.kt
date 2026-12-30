@@ -10,6 +10,9 @@ import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import com.kingpaging.qwelcome.util.sanitizeFileName
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -28,14 +31,44 @@ class QrCodeImageService(
 
     suspend fun pruneExpiredShares() = withContext(Dispatchers.IO) { shareCache.pruneExpired() }
 
-    suspend fun prepareShare(request: WifiQrImageRequest): Uri =
+    /** Only the document the technician chose. No temporary copy or persistent URI grant. */
+    suspend fun savePdf(
+        request: WifiQrImageRequest,
+        destination: Uri,
+    ) {
+        require(destination.scheme == ContentResolver.SCHEME_CONTENT)
         withContext(Dispatchers.IO) {
-            val file =
-                withBitmap(request) { bitmap ->
-                    shareCache.write(request.ssid) { output -> writePng(bitmap, output) }
-                }
-            FileProvider.getUriForFile(appContext, "${appContext.packageName}.provider", file)
+            val stream =
+                appContext.contentResolver.openOutputStream(destination, "wt")
+                    ?: throw IOException("Could not open the PDF destination")
+            stream.use { writeWifiQrPdf(appContext, wifiQrPrintAttributes(appContext), it, request) }
         }
+    }
+
+    /** Keep the image only after the caller accepts the URI on its original dispatcher. */
+    suspend fun prepareShare(
+        request: WifiQrImageRequest,
+        handOff: (Uri) -> Boolean,
+    ) {
+        var pending: File? = null
+        try {
+            val uri =
+                withContext(Dispatchers.IO) {
+                    val file =
+                        withBitmap(request) { bitmap ->
+                            ensureActive()
+                            shareCache.write(request.ssid) { output -> writePng(bitmap, output) }
+                        }
+                    // Cancellation can discard the result on the way back to the UI.
+                    pending = file
+                    FileProvider.getUriForFile(appContext, "${appContext.packageName}.provider", file)
+                }
+            currentCoroutineContext().ensureActive()
+            if (handOff(uri)) pending = null
+        } finally {
+            pending?.let { file -> withContext(NonCancellable + Dispatchers.IO) { file.delete() } }
+        }
+    }
 
     suspend fun saveToGallery(request: WifiQrImageRequest) {
         withContext(Dispatchers.IO) {

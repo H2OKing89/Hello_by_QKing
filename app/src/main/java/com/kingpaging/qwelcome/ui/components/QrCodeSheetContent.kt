@@ -2,9 +2,11 @@
 
 package com.kingpaging.qwelcome.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -58,6 +62,7 @@ internal data class QrCodeSheetActions(
     val onSave: () -> Unit,
     val onShare: () -> Unit,
     val onPrint: () -> Unit = {},
+    val onSavePdf: () -> Unit = {},
     val onDismiss: () -> Unit = {},
 )
 
@@ -71,6 +76,7 @@ internal fun QrCodeScrollableContent(
     modifier: Modifier = Modifier,
     previewFailed: Boolean = false,
     isPrinting: Boolean = false,
+    isSavingPdf: Boolean = false,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val compact = maxWidth / LocalDensity.current.fontScale < 280.dp
@@ -91,9 +97,7 @@ internal fun QrCodeScrollableContent(
                         QrCodePasswordNote()
                         Spacer(Modifier.height(8.dp))
                     }
-                    QrCodeActionRow(isSaving, isSharing, isPrinting, actions)
-                    Spacer(Modifier.height(8.dp))
-                    QrPrintAction(isPrinting, !isSaving && !isSharing && !isPrinting, actions.onPrint)
+                    QrOutputActions(isSaving, isSharing, isPrinting, isSavingPdf, actions)
                 }
             },
         ) { (title, code, details), bounds ->
@@ -157,112 +161,100 @@ private fun QrCodePasswordNote() {
 }
 
 @Composable
-private fun QrCodeActionRow(
+private fun QrOutputActions(
     isSaving: Boolean,
     isSharing: Boolean,
     isPrinting: Boolean,
+    isSavingPdf: Boolean,
     actions: QrCodeSheetActions,
 ) {
-    val enabled = !isSaving && !isSharing && !isPrinting
+    val enabled = !isSaving && !isSharing && !isPrinting && !isSavingPdf
+    QrActionPair(
+        first = {
+            QrOutputButton(
+                it,
+                R.string.qr_save_image,
+                Icons.Default.Download,
+                enabled,
+                isSaving,
+                actions.onSave,
+                NeonButtonStyle.PRIMARY,
+            )
+        },
+        second = {
+            QrOutputButton(
+                it,
+                R.string.action_share,
+                Icons.Default.Share,
+                enabled,
+                isSharing,
+                actions.onShare,
+                NeonButtonStyle.SECONDARY,
+            )
+        },
+    )
+    Spacer(Modifier.height(8.dp))
+    QrActionPair(
+        first = {
+            QrOutputButton(
+                it,
+                R.string.qr_save_pdf,
+                Icons.Default.PictureAsPdf,
+                enabled,
+                isSavingPdf,
+                actions.onSavePdf,
+            )
+        },
+        second = {
+            QrOutputButton(it, R.string.qr_print_action, Icons.Default.Print, enabled, isPrinting, actions.onPrint)
+        },
+    )
+}
+
+@Composable
+private fun QrActionPair(
+    first: @Composable (Modifier) -> Unit,
+    second: @Composable (Modifier) -> Unit,
+) {
     if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            QrSaveAction(isSaving, enabled, actions.onSave, Modifier.fillMaxWidth())
-            QrShareAction(isSharing, enabled, actions.onShare, Modifier.fillMaxWidth())
+            first(Modifier.fillMaxWidth())
+            second(Modifier.fillMaxWidth())
         }
     } else {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            QrSaveAction(isSaving, enabled, actions.onSave, Modifier.weight(1f))
-            QrShareAction(isSharing, enabled, actions.onShare, Modifier.weight(1f))
+            first(Modifier.weight(1f))
+            second(Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun QrPrintAction(
-    isPrinting: Boolean,
-    enabled: Boolean,
-    onPrint: () -> Unit,
-) {
-    NeonButton(
-        onClick = onPrint,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
-        style = NeonButtonStyle.TERTIARY,
-    ) {
-        if (isPrinting) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        } else {
-            Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(18.dp))
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.qr_print_action))
-    }
-}
-
-@Composable
-private fun QrSaveAction(
-    isSaving: Boolean,
-    enabled: Boolean,
-    onSave: () -> Unit,
+private fun QrOutputButton(
     modifier: Modifier,
-) {
-    NeonButton(
-        onClick = onSave,
-        enabled = enabled,
-        modifier = modifier,
-    ) {
-        if (isSaving) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        } else {
-            Icon(
-                Icons.Default.Download,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.action_save))
-    }
-}
-
-@Composable
-private fun QrShareAction(
-    isSharing: Boolean,
+    @StringRes label: Int,
+    icon: ImageVector,
     enabled: Boolean,
-    onShare: () -> Unit,
-    modifier: Modifier,
+    busy: Boolean,
+    onClick: () -> Unit,
+    style: NeonButtonStyle = NeonButtonStyle.TERTIARY,
 ) {
     NeonButton(
-        onClick = onShare,
-        enabled = enabled,
+        onClick = onClick,
         modifier = modifier,
-        style = NeonButtonStyle.SECONDARY,
+        enabled = enabled,
+        style = style,
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
     ) {
-        if (isSharing) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.primary,
-            )
+        if (busy) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
         } else {
-            Icon(
-                Icons.Default.Share,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
+            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.action_share))
+        Text(stringResource(label), textAlign = TextAlign.Center)
     }
 }

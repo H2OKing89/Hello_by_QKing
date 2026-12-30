@@ -1,10 +1,12 @@
 package com.kingpaging.qwelcome.ui.templates
 
 import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.net.Uri
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -35,6 +37,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
 class AddTemplatesRouteTest {
@@ -51,6 +54,7 @@ class AddTemplatesRouteTest {
             content = "Hi {{ customer_name }}, {{ ssid }} works again.",
         )
     private var closed = 0
+    private val reads = AtomicInteger()
     private var viewModel = newViewModel()
 
     @Before
@@ -66,25 +70,31 @@ class AddTemplatesRouteTest {
     fun clear() =
         runBlocking {
             application.resetTemplates()
-            copy(ClipData.newPlainText("", ""))
-        }
-
-    private fun copy(clip: ClipData) =
-        composeRule.runOnUiThread {
-            (application.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
         }
 
     private fun newViewModel() = AddTemplatesViewModel(application.appContainer.importExportRepository)
 
     private fun paste(clip: ClipData) {
-        copy(clip)
+        // A device test must leave the technician's clipboard alone, including during cleanup.
+        val clipboard =
+            object : Clipboard {
+                override suspend fun getClipEntry(): ClipEntry {
+                    reads.incrementAndGet()
+                    return ClipEntry(clip)
+                }
+
+                override suspend fun setClipEntry(clipEntry: ClipEntry?) = error("Paste must only read")
+            }
         restoration.setContent {
             CyberpunkTheme {
-                AddTemplatesRoute(viewModel, fromClipboard = true, onClose = { closed++ })
+                CompositionLocalProvider(LocalClipboard provides clipboard) {
+                    AddTemplatesRoute(viewModel, fromClipboard = true, onClose = { closed++ })
+                }
             }
         }
         composeRule.waitUntil(TIMEOUT) { viewModel.uiState.value != AddTemplatesUiState.Reading }
         composeRule.waitForIdle()
+        assertEquals(1, reads.get())
     }
 
     private fun paste(template: Template) = paste(ClipData.newPlainText("chat", TemplateText.write(template)))
@@ -160,6 +170,7 @@ class AddTemplatesRouteTest {
 
         assertFalse(viewModel.hasStarted)
         assertTrue(closed > 0)
+        assertEquals(1, reads.get())
     }
 
     private companion object {

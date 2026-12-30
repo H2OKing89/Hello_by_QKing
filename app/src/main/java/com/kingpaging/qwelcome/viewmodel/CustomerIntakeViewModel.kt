@@ -105,6 +105,12 @@ class CustomerIntakeViewModel(
         session.recordActivity { it.copy(showQrSheet = show) }
     }
 
+    /** A system print window may ask for the final sign long after opening the preview. */
+    internal fun isQrVisitActive(expectedForm: Int): Boolean {
+        checkInactivityTimeout()
+        return formNumber.value == expectedForm && uiState.value.showQrSheet
+    }
+
     /** The timer keeps running: a paused app can still be in view, for example in split screen. */
     fun onPause() {
         cancelPendingMessageActions()

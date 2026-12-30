@@ -3,6 +3,12 @@ package com.kingpaging.qwelcome.ui
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -39,6 +45,7 @@ class CustomerIntakePrivacyMessageTest {
 
     private val appContext: Context = ApplicationProvider.getApplicationContext()
     private val clock = FakeTimeProvider()
+    private var inFront by mutableStateOf(true)
     private lateinit var viewModel: CustomerIntakeViewModel
     private lateinit var templateViewModel: TemplateSelectionViewModel
 
@@ -57,7 +64,16 @@ class CustomerIntakePrivacyMessageTest {
         templateViewModel = TemplateSelectionViewModel(settingsStore, resourceProvider)
         composeRule.setContent {
             CyberpunkTheme {
+                val host = LocalWindowInfo.current
+                val window =
+                    remember(host) {
+                        object : WindowInfo by host {
+                            override val isWindowFocused: Boolean
+                                get() = inFront && host.isWindowFocused
+                        }
+                    }
                 CompositionLocalProvider(
+                    LocalWindowInfo provides window,
                     LocalCustomerIntakeViewModel provides viewModel,
                     LocalTemplateSelectionViewModel provides templateViewModel,
                     LocalNavigator provides FakeNavigator(),
@@ -68,6 +84,22 @@ class CustomerIntakePrivacyMessageTest {
         }
         nameField().performTextInput("Jordan Example")
         composeRule.waitForIdle()
+    }
+
+    @Test
+    fun thePrivacyNoticeWaitsWhileALiveRecentsCardKeepsTheActivityResumed() {
+        composeRule.runOnIdle { inFront = false }
+        reachTheLimit()
+        composeRule.mainClock.advanceTimeBy(LONGER_THAN_THE_BAR)
+        message().assertDoesNotExist()
+        composeRule.runOnIdle {
+            assertTrue(viewModel.uiState.value.clearedForPrivacy)
+            assertEquals("", viewModel.uiState.value.customerName)
+            inFront = true
+        }
+        message().assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(LONGER_THAN_THE_BAR)
+        message().assertDoesNotExist()
     }
 
     @Test
@@ -139,6 +171,9 @@ class CustomerIntakePrivacyMessageTest {
 
     private fun comeBack() {
         composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        // On a phone, RESUMED can arrive before the window is back in front of the technician.
+        val activity = composeRule.activity
+        composeRule.waitUntil(5_000) { composeRule.runOnUiThread { activity.hasWindowFocus() } }
         composeRule.waitForIdle()
     }
 

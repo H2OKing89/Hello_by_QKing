@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Your Signature** - Your profile now tells you whether the template in use includes your signature and how to add it if it’s missing.
+- **Save a Wi-Fi Sign as a PDF** - Choose Save PDF on the QR screen to pick a file location directly. Save image still puts a picture in your gallery.
 
 ### Changed
 
@@ -34,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Paste a Backup** - Hello can read backups when a chat app changes the indentation. Spaces inside your saved text stay intact. If the backup is incomplete, Hello suggests trying the original file.
 - **Share the Whole Selection** - If a selected template disappears before Hello prepares your file, sharing stops so you can check your selection.
 - **Keep Your Template Draft** - If the saved template changes or is deleted while you edit, Hello keeps your draft. Save it as a copy or reload the latest version if it’s available. This also works when Android restores the editor.
+- **Switch Apps Privately** - Hello hides the form and QR code when you switch apps or use the other half of split screen. Return to see the same visit within its privacy limit. The Wi-Fi share preview opens separately from Hello’s card.
+- **Print a Wi-Fi Sign** - Android’s print preview hides the QR code and Wi-Fi details. The printed sign or saved PDF still includes them. The suggested filename is now Wi-Fi sign.pdf.
+- **Share After Searching** - Closing the keyboard keeps the selected templates and Share button in reach.
+- **Rename During a Repair** - After you fix and rename a template, the confirmation shows its new name.
 
 ## [2.15.0] - 2026-12-27
 

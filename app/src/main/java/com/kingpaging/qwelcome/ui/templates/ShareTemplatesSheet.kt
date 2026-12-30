@@ -3,6 +3,8 @@
 package com.kingpaging.qwelcome.ui.templates
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -34,6 +36,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -180,15 +183,13 @@ private fun ShareLayout(
             Column(Modifier.fillMaxWidth().onSizeChanged { actionsHeight = it.height }) { actions(compact) }
         }
         Column {
-            LazyColumn(
+            ShareList(
                 state = state,
                 modifier = Modifier.fillMaxWidth().weight(1f, fill = fill).testTag(SHARE_LIST_TAG),
+                heading = { Column(bar.onSizeChanged { headingHeight = it.height }) { header(compact) } },
             ) {
                 // Keep the same search field when the keyboard opens. In a short window the
                 // count takes its place as the sticky header once the heading scrolls away.
-                stickyHeader(key = "heading") {
-                    Column(bar.onSizeChanged { headingHeight = it.height }) { header(compact) }
-                }
                 if (!dock) stickyHeader(key = "selection") { selection() }
                 rows()
                 if (!dock) item(key = "actions") { footer() }
@@ -197,6 +198,40 @@ private fun ShareLayout(
                 selection()
                 footer()
             }
+        }
+    }
+}
+
+/** Search is inside the pinned heading. Compose can try to scroll that heading above the start
+ * of the list to reveal its own field. The sheet would take the unused scroll as a downward drag. */
+@Composable
+private fun ShareList(
+    state: LazyListState,
+    modifier: Modifier,
+    heading: @Composable () -> Unit,
+    rows: LazyListScope.() -> Unit,
+) {
+    val standard = LocalBringIntoViewSpec.current
+    val listScroll =
+        remember(state, standard) {
+            object : BringIntoViewSpec by standard {
+                override fun calculateScrollDistance(
+                    offset: Float,
+                    size: Float,
+                    containerSize: Float,
+                ): Float {
+                    val distance = standard.calculateScrollDistance(offset, size, containerSize)
+                    return if (distance < 0f && !state.canScrollBackward) 0f else distance
+                }
+            }
+        }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides listScroll) {
+        LazyColumn(state = state, modifier = modifier) {
+            stickyHeader(key = "heading") {
+                // The search field still scrolls its own text horizontally.
+                CompositionLocalProvider(LocalBringIntoViewSpec provides standard) { heading() }
+            }
+            rows()
         }
     }
 }

@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -60,7 +61,8 @@ fun CustomerIntakeRoute(
     val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by customerIntakeViewModel.uiState.collectAsStateWithLifecycle()
-    val formNumber by customerIntakeViewModel.formNumber.collectAsStateWithLifecycle()
+    // A delayed QR handoff must keep the number of the visit that opened it.
+    val formNumber = customerIntakeViewModel.formNumber.collectAsStateWithLifecycle().value
     val templateUiState by templateSelectionViewModel.uiState.collectAsStateWithLifecycle()
     val shownTemplate = templateUiState.activeTemplate
     val formFocusTargets = remember { CustomerFormFocusTargets() }
@@ -107,8 +109,9 @@ fun CustomerIntakeRoute(
 
     // Only in front of the technician, and only over once it had its time: a message sent while the app
     // is coming back is lost before anyone sees it. Typing the next detail takes it away at once.
-    LaunchedEffect(uiState.clearedForPrivacy, lifecycleOwner) {
-        if (uiState.clearedForPrivacy) {
+    val canShowPrivacyNotice = uiState.clearedForPrivacy && LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(canShowPrivacyNotice, lifecycleOwner) {
+        if (canShowPrivacyNotice) {
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 templateMessages.dismiss()
                 snackbarHostState.currentSnackbarData?.dismiss()
@@ -136,6 +139,7 @@ fun CustomerIntakeRoute(
         actions =
             CustomerIntakeActions(
                 onDismissQr = { customerIntakeViewModel.setShowQrSheet(false) },
+                isQrVisitActive = { customerIntakeViewModel.isQrVisitActive(formNumber) },
                 onClearForm = {
                     templateMessages.dismiss()
                     customerIntakeViewModel.clearFormWithUndo()?.let { undoToken ->

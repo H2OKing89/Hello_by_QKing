@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -44,6 +45,7 @@ import com.kingpaging.qwelcome.ui.templates.TEMPLATE_CONTENT_FIELD_TEST_TAG
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -75,7 +77,7 @@ class CustomerIntakeTemplateFixTest {
     private lateinit var intake: CustomerIntakeViewModel
 
     @After
-    fun tearDown() = runBlocking { withTimeout(TIMEOUT) { context.resetTemplates() } }
+    fun tearDown() = storeCall { context.resetTemplates() }
 
     @Test
     fun rejectedChoice_opensThatTemplateAndOnlyUseNowChangesTheSelection() {
@@ -122,19 +124,19 @@ class CustomerIntakeTemplateFixTest {
         button(R.string.action_share).performClick()
         openFix(R.string.error_template_cannot_send)
         val later = broken.copy(content = "Newer, {{ customer_name }}. Use {{ ssid }}.")
-        runBlocking { container.settingsStore.saveTemplate(later) }
+        storeCall { container.settingsStore.saveTemplate(later) }
 
         saveRepair()
         waitForText(context.getString(R.string.action_save_template_copy))
         text(R.string.action_save_template_copy).performClick()
         waitForText(context.getString(R.string.toast_template_created, "Repair visit (2)"))
         waitForText(context.getString(R.string.action_use_now))
-        assertEquals(later, runBlocking { container.settingsStore.getActiveTemplate() })
+        assertEquals(later, storeCall { container.settingsStore.getActiveTemplate() })
         assertFormAndNoDraft()
 
         text(R.string.action_use_now).performClick()
         waitForText("Repair visit (2)")
-        val inUse = runBlocking { container.settingsStore.getActiveTemplate() }
+        val inUse = storeCall { container.settingsStore.getActiveTemplate() }
         assertEquals("Ready, {{ customer_name }}. Use {{ ssid }}.", inUse.content)
         assertFormAndNoDraft()
     }
@@ -201,6 +203,27 @@ class CustomerIntakeTemplateFixTest {
         assertFalse(intake.uiState.value.hasCustomerData)
         assertTrue(intake.uiState.value.clearedForPrivacy)
         assertEquals(working.id, activeId())
+    }
+
+    @Test
+    fun renamingWhileFixingWaitsForTheUpdatedName() {
+        showIntake(active = broken, delayPicker = true)
+        button(R.string.action_share).performClick()
+        openFix(R.string.error_template_cannot_send)
+        composeRule.onNode(hasSetTextAction()).performTextReplacement("Repaired visit")
+        saveRepair()
+        waitForText(context.getString(R.string.label_template))
+        val saved = storeCall { context.protoDataStore.data.first() }
+        assertEquals("Repaired visit", saved.templatesList.single { it.id == broken.id }.name)
+        assertEquals(broken.id, saved.activeTemplateId)
+        composeRule.onNodeWithText(context.getString(R.string.toast_template_updated, broken.name)).assertDoesNotExist()
+
+        composeRule.runOnIdle { pickerSnapshot.value = saved }
+        waitForText("Repaired visit")
+        waitForText(context.getString(R.string.toast_template_updated, "Repaired visit"))
+        text(R.string.action_use_now).assertDoesNotExist()
+        assertEquals(broken.id, activeId())
+        assertFormAndNoDraft()
     }
 
     @Test
@@ -285,20 +308,20 @@ class CustomerIntakeTemplateFixTest {
         button(R.string.action_share).performClick()
         openFix(R.string.error_template_cannot_send)
         val newer = broken.copy(content = "Newer, {{ customer_name }}. Use {{ ssid }}.")
-        runBlocking { container.settingsStore.saveTemplate(newer) }
+        storeCall { container.settingsStore.saveTemplate(newer) }
         saveRepair()
         waitForText(context.getString(R.string.action_save_template_copy))
         text(R.string.action_save_template_copy).performClick()
         waitForText(context.getString(R.string.label_template))
         assertFormAndNoDraft()
         text(R.string.action_use_now).assertDoesNotExist()
-        assertEquals(newer, runBlocking { container.settingsStore.getActiveTemplate() })
+        assertEquals(newer, storeCall { container.settingsStore.getActiveTemplate() })
         assertEquals(2, pickerSnapshot.value?.templatesCount)
         composeRule.runOnIdle { haptic.buzzes.clear() }
     }
 
     private fun refreshPicker(): String {
-        val latest = runBlocking { context.protoDataStore.data.first() }
+        val latest = storeCall { context.protoDataStore.data.first() }
         assertEquals("Repair visit (2)", latest.templatesList.last().name)
         composeRule.runOnIdle { pickerSnapshot.value = latest }
         composeRule.waitForIdle()
@@ -308,7 +331,7 @@ class CustomerIntakeTemplateFixTest {
     /** Hold back only observation. The editor and the form read and write the real test store. */
     private fun delayedPicker(): SettingsStore {
         val source = context.protoDataStore
-        pickerSnapshot.value = runBlocking { source.data.first() }
+        pickerSnapshot.value = storeCall { source.data.first() }
         val held =
             object : DataStore<UserPreferences> by source {
                 override val data = pickerSnapshot.map { it ?: throw IOException("Picker unavailable") }
@@ -326,7 +349,7 @@ class CustomerIntakeTemplateFixTest {
         delayPicker: Boolean = false,
     ) {
         // A restored backup can have a damaged template in use.
-        runBlocking {
+        storeCall {
             context.protoDataStore.updateData {
                 it
                     .toBuilder()
@@ -407,7 +430,11 @@ class CustomerIntakeTemplateFixTest {
         assertTrue(navigator.smsCalls.isEmpty())
     }
 
-    private fun activeId() = runBlocking { container.settingsStore.getActiveTemplateId() }
+    // A stalled DataStore operation must fail this test instead of blocking the entire screen suite.
+    private fun <T> storeCall(block: suspend () -> T): T =
+        runBlocking(Dispatchers.IO) { withTimeout(TIMEOUT) { block() } }
+
+    private fun activeId() = storeCall { container.settingsStore.getActiveTemplateId() }
 
     private fun waitForRejection() {
         composeRule.waitUntil(TIMEOUT) { composeRule.runOnIdle { haptic.buzzes.isNotEmpty() } }
