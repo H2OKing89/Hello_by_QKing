@@ -23,6 +23,9 @@ sealed interface SharedRead {
         val cutOffIds: Set<String> = emptySet(),
     ) : SharedRead
 
+    /** A valid backup can have a profile but no custom templates. Keep no profile data here. */
+    data object BackupWithoutTemplates : SharedRead
+
     enum class Unusable : SharedRead { NOT_FOUND, DAMAGED, NEWER, TOO_BIG }
 }
 
@@ -34,7 +37,7 @@ internal class SharedTemplateReader(
     /** An export that can be read comes first, then a message with its title line. Only then it is a guess. */
     fun read(text: String): SharedRead {
         if (text.length > MAX_SHARED_LENGTH) return SharedRead.Unusable.TOO_BIG
-        val export = text.fromFirstToLastBrace()
+        val export = text.extractExportJson()
         val metadata = decode<ExportMetadata>(export)
         return when {
             metadata != null -> readExport(export, metadata)
@@ -83,7 +86,9 @@ internal class SharedTemplateReader(
                 ExportKind.FULL_BACKUP -> decode<FullBackup>(text)?.templates
                 else -> null
             } ?: return if (isNewer) SharedRead.Unusable.NEWER else SharedRead.Unusable.DAMAGED
-        if (templates.isEmpty()) return SharedRead.Unusable.NOT_FOUND
+        if (templates.isEmpty()) {
+            return if (isBackup) SharedRead.BackupWithoutTemplates else SharedRead.Unusable.NOT_FOUND
+        }
         val cleaned = clean(templates)
         return if (cleaned is SharedRead.Templates) {
             cleaned.copy(
@@ -102,12 +107,8 @@ internal class SharedTemplateReader(
             cleanSharedTemplates(templates, nameIfMissing)?.let(SharedRead::Templates) ?: SharedRead.Unusable.DAMAGED
         }
 
-    /** Some chat apps turn the spaces of the indent into non-breaking ones, which JSON does not allow. */
-    private inline fun <reified T> decode(text: String): T? =
-        tryDecode<T>(text) ?: tryDecode<T>(text.replace('\u00A0', ' '))
-
     // The exception quotes the text, which may be a customer message: never log or show it.
-    private inline fun <reified T> tryDecode(text: String): T? =
+    private inline fun <reified T> decode(text: String): T? =
         try {
             json.decodeFromString<T>(text)
         } catch (_: IllegalArgumentException) {
@@ -115,5 +116,27 @@ internal class SharedTemplateReader(
         }
 }
 
-/** From the first brace to the last, so that a name in front or a signature behind does no harm. */
-internal fun String.fromFirstToLastBrace(): String = "{" + substringAfter('{', "").substringBeforeLast('}', "") + "}"
+/** Ignore a sender or signature around an export. Keep the original text for plain chat messages. */
+internal fun String.extractExportJson(): String {
+    val start = indexOf('{')
+    val end = lastIndexOf('}')
+    if (start < 0 || end <= start) return "{}"
+    return substring(start, end + 1).repairExportSpacing()
+}
+
+/** Chat apps can change indentation to non-breaking spaces. Inside a quoted value they are data. */
+private fun String.repairExportSpacing(): String {
+    if ('\u00A0' !in this) return this
+    val chars = toCharArray()
+    var inString = false
+    var escaped = false
+    chars.forEachIndexed { index, char ->
+        when {
+            escaped -> escaped = false
+            inString && char == '\\' -> escaped = true
+            char == '"' -> inString = !inString
+            !inString && char == '\u00A0' -> chars[index] = ' '
+        }
+    }
+    return chars.concatToString()
+}

@@ -21,11 +21,18 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "ImportViewModel"
 
+/** The same confirmed outcome drives the completion page and the one-off message. */
+data class ImportSummary(
+    val templatesImported: Int,
+    val techProfileImported: Boolean,
+    val newlySelectedTemplate: String? = null,
+)
+
 sealed class ImportStep {
     object Idle : ImportStep()
 
     data class Validated(
-        val validationResult: ImportValidationResult,
+        val validationResult: ImportValidationResult.ValidFullBackup,
     ) : ImportStep()
 
     /** Templates without a backup around them. */
@@ -34,7 +41,7 @@ sealed class ImportStep {
     ) : ImportStep()
 
     data class Complete(
-        val profileImported: Boolean,
+        val summary: ImportSummary,
     ) : ImportStep()
 }
 
@@ -46,8 +53,7 @@ data class ImportUiState(
 
 sealed class ImportEvent {
     data class ImportSuccess(
-        val templatesImported: Int,
-        val techProfileImported: Boolean,
+        val summary: ImportSummary,
     ) : ImportEvent()
 
     data class ImportFailed(
@@ -137,41 +143,28 @@ class ImportViewModel(
         importJob =
             viewModelScope.launch {
                 try {
-                    // Apply the import based on the validation result type
+                    val validated = currentStep.validationResult
+                    val review = validated.review
                     val applyResult =
-                        when (val validationResult = currentStep.validationResult) {
-                            is ImportValidationResult.ValidFullBackup -> {
-                                repository.applyFullBackup(
-                                    backup = validationResult.backup,
-                                    importTechProfile = true,
-                                    importDefaultTemplate = true,
-                                    review = validationResult.review,
-                                )
-                            }
-                            is ImportValidationResult.SharedTemplates,
-                            is ImportValidationResult.Invalid,
-                            -> {
-                                // This shouldn't happen as we check before calling this function
-                                _uiState.update { it.copy(isImporting = false) }
-                                return@launch
-                            }
-                        }
+                        repository.applyFullBackup(
+                            backup = validated.backup,
+                            importTechProfile = true,
+                            importDefaultTemplate = true,
+                            review = review,
+                        )
 
                     when (applyResult) {
-                        ImportApplyResult.ChangedMeanwhile -> showChangedReview(currentStep.validationResult)
+                        ImportApplyResult.ChangedMeanwhile -> showChangedReview(validated)
                         is ImportApplyResult.Success -> {
-                            _uiState.update {
-                                it.copy(
-                                    isImporting = false,
-                                    step = ImportStep.Complete(profileImported = applyResult.techProfileImported),
-                                )
-                            }
-                            _events.emit(
-                                ImportEvent.ImportSuccess(
+                            val selected = review.nameInUseAfterwards.takeIf { review.selectionChanged }
+                            val summary =
+                                ImportSummary(
                                     templatesImported = applyResult.templatesImported,
                                     techProfileImported = applyResult.techProfileImported,
-                                ),
-                            )
+                                    newlySelectedTemplate = selected,
+                                )
+                            _uiState.update { it.copy(isImporting = false, step = ImportStep.Complete(summary)) }
+                            _events.emit(ImportEvent.ImportSuccess(summary))
                         }
                         is ImportApplyResult.Error -> {
                             _uiState.update {
@@ -202,8 +195,7 @@ class ImportViewModel(
     }
 
     /** A template was changed in another window meanwhile, so what was confirmed is not what would happen. */
-    private suspend fun showChangedReview(shown: ImportValidationResult) {
-        if (shown !is ImportValidationResult.ValidFullBackup) return
+    private suspend fun showChangedReview(shown: ImportValidationResult.ValidFullBackup) {
         val result = shown.copy(review = repository.reviewBackup(shown.backup))
         _uiState.update { it.copy(isImporting = false, step = ImportStep.Validated(result)) }
         _events.emit(ImportEvent.ImportFailed(resourceProvider.getString(R.string.import_changed_meanwhile)))

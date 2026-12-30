@@ -1,6 +1,6 @@
 package com.kingpaging.qwelcome.ui.export
 
-import android.widget.Toast
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
@@ -9,44 +9,39 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.di.LocalNavigator
-import com.kingpaging.qwelcome.ui.EventEmission
 import com.kingpaging.qwelcome.ui.components.IconMessage
 import com.kingpaging.qwelcome.ui.components.LineIcon
 import com.kingpaging.qwelcome.ui.components.failed
 import com.kingpaging.qwelcome.ui.components.worked
 import com.kingpaging.qwelcome.viewmodel.export.ExportEvent
-import com.kingpaging.qwelcome.viewmodel.export.ExportType
 import com.kingpaging.qwelcome.viewmodel.export.ExportViewModel
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-@Suppress("CyclomaticComplexMethod", "FunctionNaming", "LongMethod")
+private const val BACKUP_MIME_TYPE = "application/json"
+
+@Suppress("FunctionNaming", "LongMethod")
 @Composable
 fun ExportRoute(
     viewModel: ExportViewModel,
     onBack: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    val context = LocalContext.current
     val resources = LocalResources.current
     val navigator = LocalNavigator.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val eventEmission by remember(viewModel) {
-        viewModel.events.map(::EventEmission)
-    }.collectAsStateWithLifecycle(initialValue = null)
-
     val saveFileLauncher =
-        rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.CreateDocument("application/json"),
-        ) { uri ->
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_MIME_TYPE)) { uri ->
             if (uri == null) {
                 viewModel.onFileSaveCancelled()
             } else {
@@ -54,43 +49,47 @@ fun ExportRoute(
             }
         }
 
-    LaunchedEffect(eventEmission) {
-        val event = eventEmission?.event ?: return@LaunchedEffect
-        try {
-            when (event) {
-                is ExportEvent.ExportSuccess -> Unit
-                is ExportEvent.ExportError -> {
-                    haptic.failed()
-                    val message = event.message ?: resources.getString(R.string.error_export_failed)
-                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                }
-                is ExportEvent.ShareReady -> {
-                    val typeName = resources.getString(event.type.labelRes())
-                    navigator.shareFile(
-                        uri = event.uri,
-                        mimeType = "application/json",
-                        fileName = event.fileName,
-                        subject = resources.getString(R.string.subject_qwelcome_export, typeName),
-                    )
-                }
-                is ExportEvent.RequestFileSave -> saveFileLauncher.launch(event.suggestedName)
-                is ExportEvent.FileSaved -> {
-                    haptic.worked()
-                    val typeName = resources.getString(event.type.labelRes())
-                    val message = resources.getString(R.string.toast_type_saved, typeName)
-                    // On its own, so that the next event does not wait until the message has gone.
-                    scope.launch {
-                        snackbarHostState.currentSnackbarData?.dismiss()
-                        snackbarHostState.showSnackbar(IconMessage(message, LineIcon.CHECK))
+    fun report(
+        message: String,
+        saved: Boolean = false,
+    ) {
+        if (saved) haptic.worked() else haptic.failed()
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            if (saved) {
+                snackbarHostState.showSnackbar(IconMessage(message, LineIcon.CHECK))
+            } else {
+                snackbarHostState.showSnackbar(message)
+            }
+        }
+    }
+
+    LaunchedEffect(viewModel, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.events.collect { event ->
+                try {
+                    when (event) {
+                        is ExportEvent.RequestFileSave ->
+                            if (!openPicker { saveFileLauncher.launch(event.suggestedName) }) {
+                                viewModel.onFileSaveCancelled()
+                                report(resources.getString(R.string.error_backup_picker))
+                            }
+                        is ExportEvent.ShareReady ->
+                            navigator.shareFile(
+                                uri = event.uri,
+                                mimeType = BACKUP_MIME_TYPE,
+                                fileName = event.fileName,
+                                subject = resources.getString(R.string.subject_qwelcome_export),
+                            )
+                        is ExportEvent.ExportError ->
+                            report(event.message ?: resources.getString(R.string.error_export_failed))
+                        ExportEvent.FileSaveFailed -> report(resources.getString(R.string.toast_failed_save_file))
+                        ExportEvent.FileSaved -> report(resources.getString(R.string.backup_saved), saved = true)
                     }
-                }
-                is ExportEvent.FileSaveFailed -> {
-                    haptic.failed()
-                    Toast.makeText(context, R.string.toast_failed_save_file, Toast.LENGTH_LONG).show()
+                } finally {
+                    viewModel.onEventHandled(event)
                 }
             }
-        } finally {
-            viewModel.clearReplayedEvent()
         }
     }
 
@@ -100,14 +99,24 @@ fun ExportRoute(
         actions =
             ExportActions(
                 onBack = onBack,
-                onFullBackupRequested = viewModel::exportFullBackup,
-                onShareRequested = viewModel::onShareRequested,
-                onSaveToFileRequested = viewModel::onSaveToFileRequested,
+                onShareRequested = {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    viewModel.onShareRequested()
+                },
+                onSaveToFileRequested = {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    viewModel.onSaveToFileRequested()
+                },
             ),
     )
 }
 
-private fun ExportType.labelRes(): Int =
-    when (this) {
-        ExportType.FULL_BACKUP -> R.string.export_type_full_backup
+private fun openPicker(launch: () -> Unit): Boolean =
+    try {
+        launch()
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
     }

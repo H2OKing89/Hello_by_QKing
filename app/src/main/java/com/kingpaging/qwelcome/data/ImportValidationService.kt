@@ -37,8 +37,7 @@ internal class ImportValidationService(
             )
         }
 
-        // Words around the text, such as a sender's name, do no harm.
-        val backupJson = trimmedJson.fromFirstToLastBrace()
+        val backupJson = trimmedJson.extractExportJson()
         val metadata =
             try {
                 json.decodeFromString<ExportMetadata>(backupJson)
@@ -64,6 +63,8 @@ internal class ImportValidationService(
                     if (!read.fromFullBackup) return ImportValidationResult.SharedTemplates(read)
                     R.string.error_import_damaged
                 }
+                // A full backup must pass through the separate backup parser and review above.
+                SharedRead.BackupWithoutTemplates -> R.string.error_import_damaged
                 SharedRead.Unusable.NOT_FOUND -> R.string.error_import_nothing_found
                 SharedRead.Unusable.DAMAGED -> R.string.error_import_damaged
                 SharedRead.Unusable.NEWER -> R.string.error_import_newer

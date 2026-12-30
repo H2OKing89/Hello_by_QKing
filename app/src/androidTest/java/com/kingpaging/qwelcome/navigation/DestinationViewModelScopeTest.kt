@@ -529,7 +529,7 @@ private const val SETTINGS_BUTTON = "Settings"
 /** Without AddTemplates, which opens the file picker of the phone at once. */
 private val SWIPED_SCREENS =
     mapOf(
-        Routes.Export to "Export",
+        Routes.Export to "Export backup",
         Routes.Import to "Import",
         Routes.TemplateList to "Templates",
         Routes.TemplateEditor(NEW_TEMPLATE_ID) to "Create template",

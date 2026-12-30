@@ -106,8 +106,12 @@ class BackupFilesTest {
                 "nothing" to ("  " to resources.getString(R.string.error_import_empty_input)),
             ).forEach { (kind, file) ->
                 val (text, message) = file
-                assertEquals(kind, ImportValidationResult.Invalid(message), repository().validateImport(text))
+                val expected = ImportValidationResult.Invalid(message)
+                assertEquals(kind, expected, repository().validateImport(text))
+                val paste = text.replace("\n ", "\n\u00A0")
+                assertEquals("$kind after pasting", expected, repository().validateImport(paste))
             }
+            coVerify(exactly = 0) { store.restoreFullBackup(any(), any(), any(), any()) }
         }
 
     @Test

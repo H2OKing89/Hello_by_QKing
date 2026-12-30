@@ -7,7 +7,7 @@
     <string name="settings_status_loading">Loading settings…</string>
     <string name="settings_backup_intro">Android may not bring your templates and profile to a new phone. Save a backup before you change or reset this one.</string>
     <string name="settings_backup_export_title">Export backup</string>
-    <string name="settings_backup_export_summary">Save or share all your templates and your profile.</string>
+    <string name="settings_backup_export_summary">Save or share your custom templates and profile.</string>
     <string name="settings_backup_import_title">Import a file</string>
     <string name="settings_backup_import_summary">Open a backup or template file. You see what changes before you confirm.</string>
 </resources>

@@ -73,6 +73,8 @@
     <!-- When nothing can be added -->
     <string name="add_not_found_text">No template found in what you copied</string>
     <string name="add_not_found_text_help">Hold the message in the chat, tap Copy, and come back. The whole message is needed, from “Hello by QKing template” to “End of template”.</string>
+    <string name="add_backup_no_templates">This backup has no custom templates</string>
+    <string name="add_backup_help">To review the backup and restore any saved profile, open Settings in Hello. Tap Backup &amp; restore, then Import a file. Choose the file or paste the backup there.</string>
     <string name="add_not_found_file">No template found in this file</string>
     <string name="add_damaged_text">This text is damaged or incomplete</string>
     <string name="add_damaged_file">This file is damaged or incomplete</string>

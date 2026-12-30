@@ -42,14 +42,14 @@
 
     <!-- Export screen -->
     <string name="toast_failed_save_file">The file was not saved. Try again or choose another place.</string>
-    <string name="toast_type_saved">%1$s saved to file</string>
+    <string name="backup_saved">Backup saved to file</string>
+    <string name="error_backup_picker">Couldn’t open the file picker. Try again or share the backup.</string>
     <string name="error_import_nothing_found">No backup and no template found. Nothing was changed.</string>
-    <string name="error_import_damaged">This backup is damaged or incomplete. Nothing was changed.</string>
+    <string name="error_import_damaged">This backup is damaged or incomplete. Nothing was changed. Try the original file or another backup.</string>
     <string name="error_import_newer">This needs a newer Hello. Update the app first. Nothing was changed.</string>
     <string name="error_import_too_big">This is too big for shared templates. Nothing was changed.</string>
-    <string name="export_type_full_backup">Full backup</string>
     <string name="error_export_too_large">The backup is too large (at most %1$s)</string>
-    <string name="error_export_failed">The export did not work. Please try again.</string>
+    <string name="error_export_failed">Couldn’t prepare your backup. Try again.</string>
 
     <!-- QR code bottom sheet -->
     <string name="toast_qr_saved">QR code saved to “Pictures/Hello by QKing”</string>
@@ -124,6 +124,7 @@
     <string name="content_desc_error">Error</string>
     <string name="title_ready_to_import">Ready to import</string>
     <string name="text_import_review_full_backup">Look through the list before you confirm. A template that says “Replaces yours” overwrites your version. Nothing else is deleted.</string>
+    <string name="text_import_review_no_templates">This backup has no custom templates. Check your profile and which message will be in use before you confirm.</string>
 
     <string name="label_tech_profile">Your profile</string>
     <string name="error_invalid_import_data">This backup can\'t be read. Nothing was changed.</string>
@@ -131,18 +132,21 @@
     <string name="status_importing">Importing&#8230;</string>
     <string name="content_desc_confirm_import">Confirm import</string>
     <string name="content_desc_success">Success</string>
+    <string name="import_profile_restored">Your profile was restored</string>
+    <string name="import_nothing_changed">Nothing changed.</string>
     <string name="title_import_complete">Import complete</string>
     <string name="text_import_complete_template_pack">Your templates are ready to use.</string>
     <string name="text_import_complete_full_backup">Your backup has been restored.</string>
 
     <!-- Export screen -->
-    <string name="title_export">Export</string>
-    <string name="text_export_description">A backup holds all your templates and your profile. To share single templates, open Templates, tap the three dots, then Share.</string>
-    <string name="text_export_full_backup_description">Your templates, your profile and the message in use. Privacy settings stay on each phone.</string>
-    <string name="status_export_ready">%1$s ready (%2$s)</string>
-    <string name="content_desc_save_to_file">Save to file</string>
-    <string name="action_save_to_file">Save to file</string>
-    <string name="subject_qwelcome_export">%1$s from Hello by QKing</string>
+    <string name="export_included">In this backup</string>
+    <string name="export_contents">Your custom templates, your saved profile and which template is in use.</string>
+    <string name="export_local">Stays on this phone</string>
+    <string name="export_local_settings">Your privacy and appearance settings.</string>
+    <string name="export_template_hint">To share templates without your profile, open Message templates and choose Share from a template’s menu.</string>
+    <string name="action_save_backup">Save backup to file</string>
+    <string name="action_share_backup">Share backup</string>
+    <string name="subject_qwelcome_export">Full backup from Hello by QKing</string>
 
     <!-- QR code bottom sheet -->
     <string name="title_wifi_qr_code">Wi-Fi QR code</string>
@@ -233,10 +237,6 @@
     <string name="content_desc_search_templates">Search templates</string>
 
     <!-- Plurals -->
-    <plurals name="template_count">
-        <item quantity="one">%1$d template</item>
-        <item quantity="other">%1$d templates</item>
-    </plurals>
     <plurals name="import_success">
         <item quantity="one">%1$d template imported</item>
         <item quantity="other">%1$d templates imported</item>

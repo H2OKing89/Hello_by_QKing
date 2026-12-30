@@ -53,6 +53,28 @@ class SettingsStoreSelectionTest {
         }
 
     @Test
+    fun confirmingAnEmptyBackupRechecksTheSelectionEvenWhenBothNamesAreTheSame() =
+        runBlocking {
+            val repository = ImportExportRepository(store, FakeResourceProvider())
+            val backup = FullBackup.create(TechProfile(), emptyList())
+            val builtIn = store.getActiveTemplate()
+            store.saveTemplate(firstTemplate.copy(name = builtIn.name))
+            store.setActiveTemplate(firstTemplate.id)
+            val review = repository.reviewBackup(backup)
+            assertEquals(builtIn.name, review.nameInUseAfterwards)
+            assertTrue(review.selectionChanged)
+
+            // The other window already switched back. The old review would report a change we didn't make.
+            store.setActiveTemplate(DEFAULT_TEMPLATE_ID)
+            val before = store.getRestorableSettings()
+            val result = repository.applyFullBackup(backup, importTechProfile = true, review = review)
+
+            assertEquals(ImportApplyResult.ChangedMeanwhile, result)
+            assertEquals(before, store.getRestorableSettings())
+            assertFalse(repository.reviewBackup(backup).selectionChanged)
+        }
+
+    @Test
     fun aRestoreWritesNothing_whenAnythingOnTheReviewPageHasChanged() =
         runBlocking {
             val repository = ImportExportRepository(store, FakeResourceProvider())

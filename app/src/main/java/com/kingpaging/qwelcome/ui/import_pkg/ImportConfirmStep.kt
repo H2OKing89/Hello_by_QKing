@@ -85,7 +85,13 @@ private fun ImportReviewText(
 
 @Composable
 private fun ImportFullBackupDetails(result: ImportValidationResult.ValidFullBackup) {
-    ImportReviewText(R.string.text_import_review_full_backup)
+    ImportReviewText(
+        if (result.review.templates.isEmpty()) {
+            R.string.text_import_review_no_templates
+        } else {
+            R.string.text_import_review_full_backup
+        },
+    )
     InfoRow(
         stringResource(R.string.label_tech_profile),
         when (result.review.profile) {

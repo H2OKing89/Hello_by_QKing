@@ -11,6 +11,7 @@ import com.kingpaging.qwelcome.data.TemplateText
 import com.kingpaging.qwelcome.data.planSharedTemplates
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import com.kingpaging.qwelcome.testutil.MainDispatcherRule
+import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -169,6 +170,26 @@ class AddTemplatesViewModelTest {
                 vm.confirm()
                 assertTrue(awaitItem())
             }
+        }
+
+    @Test
+    fun `profile backup offers guidance without touching settings or reporting a failed read`() =
+        runTest {
+            val text =
+                """{"schemaVersion":1,"kind":"full-backup","techProfile":{"name":"Jordan Example"},"templates":[]}"""
+            vm.results.test {
+                vm.load { text }
+                advanceUntilIdle()
+                assertEquals(AddTemplatesUiState.BackupWithoutTemplates, vm.uiState.value)
+                vm.confirm()
+                advanceUntilIdle()
+                expectNoEvents()
+            }
+            coVerify { store wasNot Called }
+
+            vm.load { TemplateText.write(newer) }
+            advanceUntilIdle()
+            assertTrue(changed().canReplace)
         }
 
     @Test

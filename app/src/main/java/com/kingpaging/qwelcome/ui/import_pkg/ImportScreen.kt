@@ -81,7 +81,7 @@ fun ImportScreen(
                         }
                         is ImportStep.Shared -> Unit // The route shows the page for shared templates.
                         is ImportStep.Complete -> {
-                            ImportCompleteStep(profileImported = step.profileImported, onDone = onImportComplete)
+                            ImportCompleteStep(summary = step.summary, onDone = onImportComplete)
                         }
                     }
                 }

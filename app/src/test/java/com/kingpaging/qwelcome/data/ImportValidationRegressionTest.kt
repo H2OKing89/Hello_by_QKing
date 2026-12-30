@@ -21,7 +21,11 @@ class ImportValidationRegressionTest {
             coEvery { getRestorableSettings() } returns
                 RestorableSettings(emptyList(), DEFAULT_TEMPLATE_ID, TechProfile())
         }
-    private val json = Json { encodeDefaults = true }
+    private val json =
+        Json {
+            encodeDefaults = true
+            prettyPrint = true
+        }
 
     private fun template(id: String = "template-1"): Template =
         Template(
@@ -53,6 +57,28 @@ class ImportValidationRegressionTest {
                     isAsReviewed = any(),
                 )
             }
+        }
+
+    @Test
+    fun `pasted backup preserves quoted values and warnings when indentation changes`() =
+        runTest {
+            val repository =
+                ImportExportRepository(store, FakeResourceProvider(), StandardTestDispatcher(testScheduler))
+            val message =
+                template().copy(
+                    name = "Guest\u00A0network",
+                    content = "Hello {{ customer_name }}, \"Guest\u00A0network\" {{ ssid }}\u00A0\\",
+                )
+            val profile = TechProfile(name = "Jordan\u00A0Example", title = "Field \"Tech\"\u00A0\\")
+            val backup = FullBackup.create(profile, listOf(message)).copy(schemaVersion = EXPORT_SCHEMA_VERSION + 1)
+            val original = json.encodeToString(backup)
+            val paste = original.replace("\n ", "\n\u00A0")
+            val result = repository.validateImport("Sent to you\n$paste\nEnd") as ImportValidationResult.ValidFullBackup
+
+            assertEquals(backup, result.backup)
+            assertEquals(listOf(ImportWarning.NewerVersion), result.warnings)
+            assertEquals(listOf(message), result.review.templates.map { it.template })
+            coVerify(exactly = 0) { store.restoreFullBackup(any(), any(), any(), any()) }
         }
 
     @Test

@@ -1,7 +1,9 @@
 package com.kingpaging.qwelcome.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BackupReviewTest {
@@ -55,6 +57,17 @@ class BackupReviewTest {
         assertEquals("Default", review(listOf(install), wanted = null, inUseId = install.id).nameInUseAfterwards)
         // The backup names one that is nowhere: what is in use stays.
         assertEquals("Repair", review(listOf(install), wanted = "gone", inUseId = repair.id).nameInUseAfterwards)
+    }
+
+    @Test
+    fun `only switching to a different available template counts as a selection change`() {
+        val switch = review(emptyList(), wanted = repair.id, inUseId = install.id)
+        assertTrue(switch.selectionChanged)
+        assertEquals(repair.name, switch.nameInUseAfterwards)
+        assertFalse(review(emptyList(), wanted = "gone", inUseId = repair.id).selectionChanged)
+        assertFalse(review(emptyList(), wanted = repair.id, inUseId = repair.id).selectionChanged)
+        val renamed = install.copy(name = "Installation")
+        assertFalse(review(listOf(renamed), wanted = install.id, inUseId = install.id).selectionChanged)
     }
 
     @Test

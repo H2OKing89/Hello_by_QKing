@@ -124,12 +124,9 @@ class ImportViewModelTest {
                 vm.onImportConfirmed()
                 advanceUntilIdle()
 
-                assertEquals(ImportStep.Complete(profileImported = false), vm.uiState.value.step)
-
-                val event = awaitItem()
-                assertTrue(event is ImportEvent.ImportSuccess)
-                assertEquals(1, (event as ImportEvent.ImportSuccess).templatesImported)
-                assertEquals(false, event.techProfileImported)
+                val summary = ImportSummary(templatesImported = 1, techProfileImported = false)
+                assertEquals(ImportStep.Complete(summary), vm.uiState.value.step)
+                assertEquals(ImportEvent.ImportSuccess(summary), awaitItem())
             }
         }
 
@@ -158,7 +155,9 @@ class ImportViewModelTest {
                     review = any(),
                 )
             }
-            assertEquals(ImportStep.Complete(profileImported = true), vm.uiState.value.step)
+            val summary = ImportSummary(templatesImported = 0, techProfileImported = true)
+            assertEquals(ImportStep.Complete(summary), vm.uiState.value.step)
+            assertEquals(ImportEvent.ImportSuccess(summary), vm.events.first())
         }
 
     @Test

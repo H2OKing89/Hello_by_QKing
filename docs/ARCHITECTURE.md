@@ -50,7 +50,7 @@ flowchart TD
 - Templates may carry tags from older versions. No screen shows them. Saving a template and a full backup keep them; sharing leaves them out.
 - `TemplateListViewModel` keeps library state while the editor is above its back-stack entry. After the library is popped or the process is recreated, persisted templates reload from `SettingsStore` while transient search and tag filters start fresh.
 - `AddTemplatesViewModel` has no `SavedStateHandle`, because AndroidX would fill it from the request of another app. After process loss its page closes instead of reading the clipboard again.
-- `ImportViewModel` and `ExportViewModel` intentionally start fresh when their routes are reopened or recreated after process loss, so staged import data, export results, selections, and pending file actions do not outlive their destination.
+- `ImportViewModel` and `ExportViewModel` start fresh when their routes reopen or the process is recreated. Pending files and import choices belong to their destination.
 - The navigation handles Back itself and shows the screen below while the finger swipes. Add a `BackHandler` only for something Back must do instead, such as asking about unsaved changes, and keep it disabled the rest of the time: an enabled one hides the screen below.
 - Every screen gives `CyberpunkBackdrop` its `screenTitle`, which TalkBack reads when the screen opens.
 - Import and Export picker effects replay only until their route handles them. The route clears each replayed effect in `finally`, preventing lifecycle STOP/START transitions from launching the same external picker twice.
@@ -106,6 +106,12 @@ Template rules are enforced at the data boundary:
 
 `ImportExportRepository` coordinates JSON export, validation, conflict resolution, and persistence through focused services on an injectable computation dispatcher. Full backups may contain zero custom templates, and import confirmation displays compatibility and content warnings. Full-backup imports call `SettingsStore.restoreFullBackup()`, which writes templates, technician profile, and active-template selection in one `DataStore.updateData` transaction.
 
+Settings and `SharedTemplateReader` use `extractExportJson()` after their input size checks. It treats nonbreaking spaces outside quoted strings as JSON whitespace and leaves quoted text intact. A plain chat message still goes through `TemplateText` with its original spacing.
+
+`BackupReview` compares template IDs to detect a change in the message in use. The transaction checks that review again before writing. The completion page and toast share one `ImportSummary` from the confirmed review and the write result. With no custom templates and a blank profile, they name the new selection or say that nothing changed. No second settings read is needed.
+
+Save and Share each request a fresh backup. `ExportViewModel` accepts one action at a time. Save keeps the snapshot in memory while Android chooses the destination, including through rotation. Cancellation discards it. A file result after process loss cannot write a replacement snapshot. The output stream truncates the previous file and must close successfully before the app confirms the save. Share prepares a separate file and hands it to the chooser once. Privacy and appearance settings stay on the phone.
+
 ### Shared templates
 
 A template leaves as text (`TemplateText`) or as a template pack file. **The text format is a promise:** such messages stay in chats for years, so never change its first or last line, and keep an entry "Paste a template" in something called "Template" on the form.
@@ -113,6 +119,8 @@ A template leaves as text (`TemplateText`) or as a template pack file. **The tex
 Everything that comes in goes through `SharedTemplateReader` (cleans the text, makes new IDs for foreign ones, refuses more than 1 MB, 200 templates or 10,000 characters in one) and `planSharedTemplates` (new, changed or already there). The review page and `SettingsStore.addSharedTemplates()` use the same plan, so the page shows what is written. Nothing is replaced unless it was chosen, and only templates come in: never a profile or the message in use.
 
 There are four ways in, all with `AddTemplatesScreen`: Paste a template and Open a template file (`AddTemplatesRoute`), Import in Settings, and a tap on a `.json` file in another app (`OpenTemplateFileActivity`). That activity is exported, so it uses nothing of the request but a `content:` address and has its own task, which keeps the form untouched. The clipboard is read once, after a tap. Shared files lie in `cache/shared_files`; those older than 24 hours go at the next start or share.
+
+When a decoded backup has no custom templates, `SharedTemplateReader` returns `BackupWithoutTemplates` without retaining any profile fields. The template screen explains how to use Settings → Backup & restore → Import a file. Only that import flow reviews the profile and message selection and asks for confirmation before restoring them.
 
 `CustomerMessageValidator` separates message-required fields from live WiFi credential errors. Each message action captures one form snapshot for validation, generation, and the SMS recipient. Later edits leave that snapshot intact. New customer and the privacy timeout cancel all pending Text and Share actions. Undo restores only the form. Only a successful launch suppresses a repeat tap. QR eligibility always evaluates the shared WiFi validators.
 
