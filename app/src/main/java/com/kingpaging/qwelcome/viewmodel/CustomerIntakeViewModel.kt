@@ -1,11 +1,8 @@
 package com.kingpaging.qwelcome.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.data.MessageTemplate
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
@@ -17,26 +14,14 @@ import com.kingpaging.qwelcome.util.ResourceProvider
 import com.kingpaging.qwelcome.util.SystemTimeProvider
 import com.kingpaging.qwelcome.util.TimeProvider
 import com.kingpaging.qwelcome.util.WifiQrGenerator
-import com.kingpaging.qwelcome.util.WifiValidationRules
-import com.kingpaging.qwelcome.util.hasLineBreak
 import com.kingpaging.qwelcome.util.onOneLine
 import com.kingpaging.qwelcome.util.withoutOuterLineBreaks
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelChildren
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 /** One-shot UI events emitted by the ViewModel */
 sealed class UiEvent {
@@ -62,260 +47,118 @@ sealed class UiEvent {
     data object ActionFailed : UiEvent()
 }
 
-/** Actions that open another app, where a double tap would open it twice. */
-private enum class Handoff { SMS, SHARE }
-
-/** When a handoff last happened and what it was made from. Holds no customer details. */
-private data class HandoffStamp(
-    val atMillis: Long,
-    val formRevision: Int,
-    val templateContent: String,
-)
-
 class CustomerIntakeViewModel(
     savedStateHandle: SavedStateHandle,
-    private val settingsStore: SettingsStore,
-    private val resourceProvider: ResourceProvider,
-    private val timeProvider: TimeProvider = SystemTimeProvider(),
-    private val enableForegroundInactivityTimer: Boolean = true,
+    settingsStore: SettingsStore,
+    resourceProvider: ResourceProvider,
+    timeProvider: TimeProvider = SystemTimeProvider(),
+    enableForegroundInactivityTimer: Boolean = true,
 ) : ViewModel() {
     companion object {
-        private const val AUTO_CLEAR_TIMEOUT_MINUTES = 10
-        private const val AUTO_CLEAR_TIMEOUT_MS = AUTO_CLEAR_TIMEOUT_MINUTES * 60 * 1000L
-
-        // A customer may take a while to scan the code, and nobody types meanwhile.
-        private const val OPEN_QR_TIMEOUT_MS = 30 * 60 * 1000L
-        private const val REPEAT_TAP_WINDOW_MS = 2000L
-
         // Longer than any valid phone number, network name or password, so their messages about length
         // still appear. A name or account number is just cut. Android gets the saved form in one
         // message, and an endless paste would close the app.
         private const val MAX_FIELD_LENGTH = 256
 
-        /**
-         * What is wrong with a phone number, or null if nothing is. [PhoneUtils] alone decides that, so the
-         * form never accepts a number that SMS then refuses.
-         * @param progressiveMode true while typing, for the exact reason; false for a short one on submit.
-         */
         fun validatePhoneNumber(
             phone: String,
             progressiveMode: Boolean,
             resourceProvider: ResourceProvider,
-        ): String? =
-            when {
-                phone.isEmpty() || PhoneUtils.isValid(phone) -> null // Empty is handled at submit
-                PhoneUtils.isForeign(phone) -> resourceProvider.getString(R.string.error_phone_foreign)
-                progressiveMode -> phoneHint(PhoneUtils.nationalDigits(phone), resourceProvider)
-                else -> resourceProvider.getString(R.string.error_phone_invalid)
-            }
-
-        /** Why these digits, counted without the country code 1, are no US number. */
-        private fun phoneHint(
-            digits: String,
-            resourceProvider: ResourceProvider,
-        ): String =
-            when {
-                digits.length < PhoneUtils.NATIONAL_DIGITS ->
-                    resourceProvider.getString(R.string.error_phone_partial, digits.length)
-                digits.length > PhoneUtils.NATIONAL_DIGITS ->
-                    resourceProvider.getString(R.string.error_phone_too_many_digits, digits.length)
-                digits[0] !in '2'..'9' ->
-                    resourceProvider.getString(R.string.error_phone_area_code, digits[0])
-                else ->
-                    resourceProvider.getString(R.string.error_phone_exchange, digits[PhoneUtils.AREA_CODE_DIGITS])
-            }
+        ): String? = IntakeFieldValidator(resourceProvider).phoneError(phone, progressiveMode)
     }
 
-    private val savedForm = SavedIntakeForm(savedStateHandle)
-
-    private val _uiState = MutableStateFlow(CustomerIntakeUiState())
-    val uiState: StateFlow<CustomerIntakeUiState> = _uiState.asStateFlow()
-
-    /** Goes up each time the form is emptied. A text field remembers what was typed, so each form needs new ones. */
-    private val _formNumber = MutableStateFlow(0)
-    val formNumber: StateFlow<Int> = _formNumber.asStateFlow()
-
-    // One-shot UI events (Toasts, navigation, etc.)
+    private val fields = IntakeFieldValidator(resourceProvider)
     private val _uiEvent = MutableSharedFlow<UiEvent>()
     val uiEvent: SharedFlow<UiEvent> = _uiEvent.asSharedFlow()
 
-    private val lastHandoffs = mutableMapOf<Handoff, HandoffStamp>()
-
-    // Each pending Text or Share holds the tapped form. Cancel all of them together on reset,
-    // without cancelling the privacy timer or other work in the ViewModel.
-    private val messageScope by lazy {
-        val parent = viewModelScope.coroutineContext
-        CoroutineScope(parent + SupervisorJob(parent.job))
+    private val messages by lazy {
+        IntakeMessageActions(viewModelScope, settingsStore, resourceProvider, timeProvider, _uiEvent::emit)
     }
 
-    /** Goes up with every change to the form, so a tap can tell whether it repeats the one before. */
-    private var formRevision = 0
-    private var inactivityJob: Job? = null
-    private var clearedFormState: CustomerIntakeUiState? = null
-    private var clearedFormToken: Long? = null
-    private var nextClearedFormToken = 0L
-
-    init {
-        // Android may have closed the app in the background. Reading the form back is not activity, so
-        // the 10 minutes keep running, and details past them are gone before anything is drawn.
-        val form = savedForm.read()
-        _uiState.value =
-            form.copy(
-                customerPhoneError = finishedPhoneError(form.customerPhone),
-                ssidError = liveSsidError(form.ssid),
-                passwordError = if (form.isOpenNetwork) null else finishedPasswordError(form.password),
-            )
-        checkInactivityTimeout()
-    }
-
-    /**
-     * Wraps [MutableStateFlow.update] with an automatic guard:
-     * if the resulting state has [CustomerIntakeUiState.showQrSheet] true
-     * but [CustomerIntakeUiState.qrEnabled] false, the sheet flag is cleared.
-     */
-    private inline fun updateState(transform: (CustomerIntakeUiState) -> CustomerIntakeUiState) {
-        _uiState.update { current ->
-            val next = transform(current)
-            if (next.showQrSheet && !next.qrEnabled) next.copy(showQrSheet = false) else next
-        }
-    }
+    private val session =
+        IntakeFormSession(
+            saved = SavedIntakeForm(savedStateHandle),
+            clock = timeProvider,
+            timerScope = if (enableForegroundInactivityTimer) viewModelScope else null,
+            restore = fields::restored,
+            onReset = {
+                cancelPendingMessageActions()
+                messages.forgetHandoffs()
+            },
+        )
+    val uiState: StateFlow<CustomerIntakeUiState> = session.state
+    val formNumber: StateFlow<Int> = session.formNumber
 
     /** Opens the QR code, or marks what it still needs. A half-typed phone number does not hold it up. */
     fun onShowQrClicked() {
-        if (_uiState.value.qrEnabled) {
+        if (uiState.value.qrEnabled) {
             setShowQrSheet(true)
             return
         }
         // A message that is still being prepared must not replace these errors with its own.
-        formRevision++
-        updateState {
-            it.copy(
-                ssidError = getWifiErrorMessage(WifiQrGenerator.validateSsid(it.ssid)),
-                passwordError =
-                    if (it.isOpenNetwork) {
-                        null
-                    } else {
-                        finishedPasswordError(it.password)
-                            ?: getWifiErrorMessage(WifiQrGenerator.validatePassword(it.password))
-                    },
-                passwordNeededForQr = true,
-            )
-        }
-        recordUserActivity()
+        session.edit(fields::forQr)
         viewModelScope.launch { _uiEvent.emit(UiEvent.WifiDetailsInvalid) }
     }
 
     /** Closing the QR code is activity too, so the form then stays for the normal 10 minutes. */
     fun setShowQrSheet(show: Boolean) {
-        updateState { it.copy(showQrSheet = show) }
-        recordUserActivity()
+        session.recordActivity { it.copy(showQrSheet = show) }
     }
 
     /** The timer keeps running: a paused app can still be in view, for example in split screen. */
     fun onPause() {
         cancelPendingMessageActions()
-        dropClearedForm()
+        session.discardUndo()
     }
 
-    internal fun cancelPendingMessageActions() {
-        messageScope.coroutineContext.cancelChildren()
-    }
+    internal fun cancelPendingMessageActions() = messages.cancelPending()
 
     fun onResume() {
         // Back from the other app, so the next tap is a new request and not a double tap.
-        lastHandoffs.clear()
+        messages.forgetHandoffs()
         checkInactivityTimeout()
     }
 
-    /**
-     * Clears the form and keeps one copy for [undoClearForm].
-     *
-     * Returns null when there was nothing to clear. An earlier copy then stays available, so a
-     * second tap on New customer cannot throw away the details the first tap cleared.
-     */
-    fun clearFormWithUndo(): Long? {
-        val clearedForm = _uiState.value.takeIf { it.hasCustomerData }
-        startEmptyForm(clearedForPrivacy = false)
-        if (clearedForm == null) return null
-        val token = ++nextClearedFormToken
-        clearedFormState = clearedForm
-        clearedFormToken = token
-        return token
-    }
+    fun clearFormWithUndo(): Long? = session.clearWithUndo()
 
-    fun discardClearFormUndo(token: Long) {
-        if (clearedFormToken == token) dropClearedForm()
-    }
+    fun discardClearFormUndo(token: Long) = session.discardUndo(token)
 
-    private fun dropClearedForm() {
-        clearedFormState = null
-        clearedFormToken = null
-    }
-
-    fun undoClearForm(token: Long): Boolean {
-        val state = clearedFormState
-        if (clearedFormToken != token || state == null) return false
-        dropClearedForm()
-        formRevision++
-        // A password hidden since then stays hidden.
-        val isPasswordVisible = state.isPasswordVisible && _uiState.value.isPasswordVisible
-        _uiState.value = state.copy(showQrSheet = false, isPasswordVisible = isPasswordVisible)
-        recordUserActivity()
-        return true
-    }
-
-    private fun startEmptyForm(clearedForPrivacy: Boolean) {
-        cancelPendingMessageActions()
-        lastHandoffs.clear()
-        inactivityJob?.cancel()
-        inactivityJob = null
-        formRevision++
-        val emptyForm = CustomerIntakeUiState(clearedForPrivacy = clearedForPrivacy)
-        _uiState.value = emptyForm
-        _formNumber.update { it + 1 }
-        savedForm.write(emptyForm, lastActivityAt = null)
-    }
+    fun undoClearForm(token: Long): Boolean = session.undo(token)
 
     fun onCustomerNameChanged(name: String) {
         val value = name.onOneLine().take(MAX_FIELD_LENGTH)
-        _uiState.update { it.copy(customerName = value, customerNameError = null) }
-        onFormEdited()
+        session.edit { it.copy(customerName = value, customerNameError = null) }
     }
 
     fun onCustomerPhoneChanged(phone: String) {
         val value = phone.onOneLine().take(MAX_FIELD_LENGTH)
-        _uiState.update { it.copy(customerPhone = value, customerPhoneError = livePhoneError(value)) }
-        onFormEdited()
+        session.edit { it.copy(customerPhone = value, customerPhoneError = fields.livePhoneError(value)) }
     }
 
     fun onSsidChanged(ssid: String) {
         val value = ssid.withoutOuterLineBreaks().take(MAX_FIELD_LENGTH)
-        updateState {
+        session.edit {
             // A password set aside for an open network belongs to the old name, never to another network.
             val password = if (it.isOpenNetwork && value != it.ssid) "" else it.password
-            it.copy(ssid = value, ssidError = liveSsidError(value), password = password)
+            it.copy(ssid = value, ssidError = fields.liveSsidError(value), password = password)
         }
-        onFormEdited()
     }
 
     fun onPasswordChanged(password: String) {
         val value = password.withoutOuterLineBreaks().take(MAX_FIELD_LENGTH)
-        updateState {
-            it.copy(password = value, passwordError = livePasswordError(value), passwordNeededForQr = false)
+        session.edit {
+            it.copy(password = value, passwordError = fields.livePasswordError(value), passwordNeededForQr = false)
         }
-        onFormEdited()
     }
 
     /** The eye button is not an edit, but the choice to hide the password has to be saved as well. */
     fun onPasswordVisibilityToggled() {
-        _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
-        recordUserActivity()
+        session.recordActivity { it.copy(isPasswordVisible = !it.isPasswordVisible) }
     }
 
     fun onAccountNumberChanged(accountNumber: String) {
         val value = accountNumber.onOneLine().take(MAX_FIELD_LENGTH)
-        _uiState.update { it.copy(accountNumber = value, accountNumberError = null) }
-        onFormEdited()
+        session.edit { it.copy(accountNumber = value, accountNumberError = null) }
     }
 
     /**
@@ -325,243 +168,54 @@ class CustomerIntakeViewModel(
     fun onFieldLeft(field: IntakeField) {
         when (field) {
             IntakeField.CUSTOMER_PHONE ->
-                _uiState.update {
+                session.saveWithoutActivity {
                     it.copy(
                         customerPhone = PhoneUtils.format(it.customerPhone),
-                        customerPhoneError = it.customerPhoneError ?: finishedPhoneError(it.customerPhone),
+                        customerPhoneError = it.customerPhoneError ?: fields.phoneError(it.customerPhone),
                     )
                 }
             // Choosing an open network takes the cursor out of the password, which then does not matter.
             IntakeField.PASSWORD ->
-                updateState {
+                session.saveWithoutActivity {
                     if (it.isOpenNetwork) {
                         it
                     } else {
-                        it.copy(
-                            passwordError =
-                                it.passwordError ?: finishedPasswordError(it.password),
-                        )
+                        it.copy(passwordError = it.passwordError ?: fields.finishedPasswordError(it.password))
                     }
                 }
             else -> return
         }
-        savedForm.write(_uiState.value, savedForm.lastActivityAt)
     }
-
-    // "Live" errors appear while typing, so they name only what more typing cannot cure. "Finished" ones
-    // name what is missing as well. An empty field is only pointed out when the message is sent.
-
-    private fun livePhoneError(phone: String): String? =
-        finishedPhoneError(phone).takeIf {
-            PhoneUtils.isForeign(phone) || PhoneUtils.nationalDigits(phone).length >= PhoneUtils.NATIONAL_DIGITS
-        }
-
-    private fun finishedPhoneError(phone: String): String? =
-        validatePhoneNumber(phone, progressiveMode = true, resourceProvider)
-
-    /** WiFi spec: max 32 bytes UTF-8. */
-    private fun liveSsidError(ssid: String): String? =
-        if (ssid.isEmpty()) null else getWifiErrorMessage(WifiQrGenerator.validateSsid(ssid))
-
-    /** WPA/WPA2: 8-63 characters. */
-    private fun livePasswordError(password: String): String? =
-        if (isPasswordUnfinished(password)) null else finishedPasswordError(password)
-
-    private fun finishedPasswordError(password: String): String? =
-        when {
-            password.isEmpty() -> null
-            isPasswordUnfinished(password) ->
-                resourceProvider.getString(R.string.error_password_partial, password.length)
-            else -> getWifiErrorMessage(WifiQrGenerator.validatePassword(password))
-        }
-
-    private fun isPasswordUnfinished(password: String): Boolean =
-        WifiValidationRules.isPasswordTooShort(password) && !password.hasLineBreak()
 
     /** The typed password waits while the network is open, so a wrong tap in the menu does not cost it. */
     fun onSecurityTypeChanged(securityType: WifiQrGenerator.SecurityType) {
         val isOpen = securityType == WifiQrGenerator.SecurityType.OPEN
-        updateState { state ->
+        session.edit { state ->
             state.copy(
                 securityType = securityType,
-                passwordError = if (isOpen) null else finishedPasswordError(state.password),
+                passwordError = if (isOpen) null else fields.finishedPasswordError(state.password),
                 passwordNeededForQr = false,
             )
         }
-        onFormEdited()
     }
 
     fun onHiddenNetworkChanged(isHidden: Boolean) {
-        updateState { it.copy(isHiddenNetwork = isHidden) }
-        onFormEdited()
+        session.edit { it.copy(isHiddenNetwork = isHidden) }
     }
 
-    /** Also saved, so the message does not come back when Android closes the app. */
-    fun onPrivacyMessageShown() {
-        _uiState.update { it.copy(clearedForPrivacy = false) }
-        savedForm.write(_uiState.value, lastActivityAt = savedForm.lastActivityAt)
-    }
+    fun onPrivacyMessageShown() = session.saveWithoutActivity { it.copy(clearedForPrivacy = false) }
 
-    /** An edited form is a new message, so the next tap must act on it instead of counting as a repeat. */
-    private fun onFormEdited() {
-        formRevision++
-        recordUserActivity()
-    }
+    fun recordUserActivity() = session.recordActivity()
 
-    /** Saves the form as it is now, and starts the time limit again. */
-    fun recordUserActivity() {
-        val hasDetails = _uiState.value.hasCustomerData
-        if (hasDetails) {
-            // Once the next customer has details, Undo must never be able to replace them. An empty
-            // form keeps the copy, because it is also empty right after New customer.
-            dropClearedForm()
-            _uiState.update { it.copy(clearedForPrivacy = false) }
-        }
-        // An empty form gets the time too, or its Wi-Fi options would wait for the next customer.
-        savedForm.write(_uiState.value, lastActivityAt = timeProvider.elapsedRealtime())
-        if (hasDetails) scheduleInactivityClear(inactivityLimit()) else inactivityJob?.cancel()
-    }
+    internal fun checkInactivityTimeout() = session.checkInactivityTimeout()
 
-    private fun inactivityLimit(): Long = if (_uiState.value.showQrSheet) OPEN_QR_TIMEOUT_MS else AUTO_CLEAR_TIMEOUT_MS
-
-    private fun scheduleInactivityClear(delayMillis: Long) {
-        inactivityJob?.cancel()
-        if (!enableForegroundInactivityTimer) return
-        inactivityJob =
-            viewModelScope.launch {
-                delay(delayMillis)
-                checkInactivityTimeout()
-            }
-    }
-
-    /**
-     * Empties the form when the time limit is over, and otherwise waits for the rest of it. Without
-     * customer details nothing waits: options alone must not change back while someone looks at them.
-     */
-    internal fun checkInactivityTimeout() {
-        val lastActivityAt = savedForm.lastActivityAt ?: return
-        val form = _uiState.value
-        val limit = inactivityLimit()
-        val elapsed = timeProvider.elapsedRealtime() - lastActivityAt
-        if (elapsed < 0L || elapsed >= limit) {
-            dropClearedForm()
-            // The message is only for details that were taken away.
-            startEmptyForm(clearedForPrivacy = form.hasCustomerData || form.clearedForPrivacy)
-        } else if (form.hasCustomerData) {
-            scheduleInactivityClear(limit - elapsed)
-        }
-    }
-
-    /**
-     * True when this button already opened the other app moments ago. The first tap has worked, so a
-     * repeat is ignored without a message. Editing the form, switching template or coming back to
-     * the app starts afresh.
-     */
-    private fun isRepeatTap(
-        handoff: Handoff,
-        tappedRevision: Int,
-        template: Template,
-    ): Boolean {
-        val now = timeProvider.elapsedRealtime()
-        val last = lastHandoffs[handoff]
-        val isRepeat =
-            last != null &&
-                last.formRevision == tappedRevision &&
-                last.templateContent == template.content &&
-                now - last.atMillis < REPEAT_TAP_WINDOW_MS
-        if (!isRepeat) lastHandoffs[handoff] = HandoffStamp(now, tappedRevision, template.content)
-        return isRepeat
-    }
-
-    /** Uses one form snapshot for both the SMS recipient and message. */
     fun onSmsClicked(
         navigator: Navigator,
         confirmTemplate: (Template) -> Boolean = { true },
-    ) = launchMessageAction(Handoff.SMS, confirmTemplate) { form, message ->
-        PhoneUtils.normalize(form.customerPhone)?.let { navigator.openSms(it, message) } == true
-    }
+    ): Job = messages.start(MessageAction.SMS, session, navigator, confirmTemplate)
 
     fun onShareClicked(
         navigator: Navigator,
         confirmTemplate: (Template) -> Boolean = { true },
-    ) = launchMessageAction(Handoff.SHARE, confirmTemplate) { _, message -> navigator.shareText(message) }
-
-    private fun launchMessageAction(
-        handoff: Handoff,
-        confirmTemplate: (Template) -> Boolean,
-        open: (CustomerIntakeUiState, String) -> Boolean,
-    ): Job {
-        val form = _uiState.value
-        val tappedRevision = formRevision
-        recordUserActivity()
-        return messageScope.launch {
-            val settings =
-                try {
-                    settingsStore.getMessageSettings()
-                } catch (exception: IOException) {
-                    Log.e("CustomerIntakeViewModel", "Message settings unavailable: ${exception.javaClass.simpleName}")
-                    null
-                }
-            // A delayed read or failure may arrive before the foreground timer gets its turn.
-            ensureActive()
-            checkInactivityTimeout()
-            ensureActive()
-            if (settings == null) {
-                _uiEvent.emit(UiEvent.ActionFailed)
-                _uiEvent.emit(UiEvent.ShowToast(resourceProvider.getString(R.string.error_message_action_failed)))
-                return@launch
-            }
-            val template = settings.template
-            if (!confirmTemplate(template)) {
-                _uiEvent.emit(UiEvent.TemplateChanged)
-                return@launch
-            }
-            val problems = TemplateProblems.of(template.content)
-            if (!problems.isEmpty) {
-                _uiEvent.emit(UiEvent.TemplateBlocked(template, problems))
-                return@launch
-            }
-            if (!validateInputs(form, tappedRevision, handoff == Handoff.SMS, template)) {
-                _uiEvent.emit(UiEvent.ValidationFailed)
-                return@launch
-            }
-            if (isRepeatTap(handoff, tappedRevision, template)) return@launch
-            val message = MessageTemplate.generate(template.content, form.toCustomerData(), settings.profile)
-            if (!open(form, message)) {
-                // Nothing opened. A second tap must try again immediately.
-                lastHandoffs.remove(handoff)
-                _uiEvent.emit(UiEvent.ActionFailed)
-            }
-        }
-    }
-
-    /** Validates the captured form without replacing newer edits with stale errors. */
-    private fun validateInputs(
-        tappedForm: CustomerIntakeUiState,
-        tappedRevision: Int,
-        requirePhone: Boolean,
-        activeTemplate: Template,
-    ): Boolean {
-        val result = CustomerMessageValidator(resourceProvider).validate(tappedForm, requirePhone, activeTemplate)
-        // Not a comparison of the forms: leaving a field groups the phone number, and that is no edit.
-        if (formRevision == tappedRevision) {
-            updateState {
-                it.copy(
-                    customerNameError = result.form.customerNameError,
-                    customerPhoneError = result.form.customerPhoneError,
-                    accountNumberError = result.form.accountNumberError,
-                    ssidError = result.form.ssidError,
-                    passwordError = result.form.passwordError,
-                    passwordNeededForQr = false,
-                )
-            }
-        }
-        return result.canSubmit
-    }
-
-    private fun getWifiErrorMessage(result: WifiQrGenerator.ValidationResult): String? =
-        when (result) {
-            WifiQrGenerator.ValidationResult.Success -> null
-            is WifiQrGenerator.ValidationResult.Error -> resourceProvider.getString(result.messageResId)
-        }
+    ): Job = messages.start(MessageAction.SHARE, session, navigator, confirmTemplate)
 }

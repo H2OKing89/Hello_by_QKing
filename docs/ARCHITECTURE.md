@@ -33,7 +33,13 @@ flowchart TD
 - `SettingsViewModel`
 - `TemplateSelectionViewModel`
 
-`CustomerIntakeViewModel` keeps the form in its `SavedStateHandle` through `SavedIntakeForm`, so it comes back when Android closed the app in the background. Android holds that copy in its own memory; nothing is written to the app's files. These rules protect the customer:
+`CustomerIntakeViewModel` connects the form fields, lifecycle callbacks and one-shot UI events. Its helpers belong to that one ViewModel and have no application-wide state.
+
+- [IntakeFormSession](../app/src/main/java/com/kingpaging/qwelcome/viewmodel/IntakeFormSession.kt) owns the form, its privacy timer and a single temporary Undo. Edits advance the revision that protects the current fields from delayed validation. Taps such as showing the password renew the deadline without changing that revision. Formatting the phone or acknowledging a privacy notice preserves the deadline.
+- [IntakeFieldValidator](../app/src/main/java/com/kingpaging/qwelcome/viewmodel/IntakeFieldValidator.kt) supplies field errors while typing, after leaving a field, after restoration and when requesting a QR code. `CustomerMessageValidator` uses the same phone and Wi-Fi rules for the fields a message requires. It returns only errors and whether sending is allowed.
+- [IntakeMessageActions](../app/src/main/java/com/kingpaging/qwelcome/viewmodel/IntakeMessageActions.kt) prepares Text and Share in a child scope of the ViewModel. Cancelling drafts leaves the privacy timer running. After a settings read succeeds or fails, the job checks cancellation, checks the deadline, then checks cancellation again because expiry cancels the job itself.
+
+The session saves the form in the ViewModel's `SavedStateHandle` through `SavedIntakeForm` so it can come back after Android closes the app in the background. Android holds that copy in memory. Drafts, repeat-tap history and Undo stay out of saved state. These rules protect the customer:
 
 - The form is always saved together with the time of the last activity (`recordUserActivity`). The 10-minute limit is checked when the ViewModel or the screen is created, at every start and resume, and by a timer while the app is in view, also beside another app in split screen. While the QR code is open the limit is 30 minutes, because a customer may still be scanning; closing it starts the normal 10 minutes. The timer only runs for customer details; Wi-Fi options left on an empty form are reset when the app is opened again after the limit.
 - Android can stop the timer in the background, and no timer runs while the app is closed. Details past the limit are then removed when the app is opened again, before the form is drawn.
@@ -134,7 +140,7 @@ There are four ways in, all with `AddTemplatesScreen`: Paste a template and Open
 
 When a decoded backup has no custom templates, `SharedTemplateReader` returns `BackupWithoutTemplates` without retaining any profile fields. The template screen explains how to use Settings → Backup & restore → Import a file. Only that import flow reviews the profile and message selection and asks for confirmation before restoring them.
 
-`CustomerMessageValidator` separates message-required fields from live WiFi credential errors. Each message action captures one form snapshot for validation, generation, and the SMS recipient. Later edits leave that snapshot intact. New customer and the privacy timeout cancel all pending Text and Share actions. Undo restores only the form. Only a successful launch suppresses a repeat tap. QR eligibility always evaluates the shared WiFi validators.
+Each message action captures one form snapshot for validation, generation, and the SMS recipient before the coroutine starts. Later edits leave that snapshot intact. New customer and the privacy timeout cancel all pending Text and Share actions. Undo restores only the form. A successful launch suppresses repeats of that action for two seconds using the form revision and template text. QR eligibility always evaluates the shared Wi-Fi validators, even for a template that omits the password.
 
 Leaving the intake destination, pausing the activity, or switching focus to another split-screen pane cancels any Text or Share action still being prepared. In-app navigation cancels at the destination change so a draft cannot open while the intake screen is fading out. A rotation also cancels the pending action as Android pauses the old activity. The form stays available within its existing privacy limit, and a fresh tap starts a new draft.
 
