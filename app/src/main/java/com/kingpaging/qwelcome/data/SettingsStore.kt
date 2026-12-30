@@ -2,6 +2,7 @@ package com.kingpaging.qwelcome.data
 
 import android.content.Context
 import android.util.Log
+import androidx.datastore.core.DataStore
 import com.kingpaging.qwelcome.R
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -15,6 +16,17 @@ private const val TAG = "SettingsStore"
  * ID for the built-in default template.
  */
 const val DEFAULT_TEMPLATE_ID = "default"
+
+/** Both parts of a customer message, read from the same version of the settings. */
+internal class MessageSettings(
+    val template: Template,
+    val profile: TechProfile,
+)
+
+internal data class TemplatePickerSettings(
+    val templates: List<Template>,
+    val activeTemplateId: String,
+)
 
 data class TemplateSelectionChange(
     val selectedTemplateId: String,
@@ -50,7 +62,7 @@ sealed interface TemplateSelectionResult {
 private fun Flow<UserPreferences>.catchIoException(errorMessage: String): Flow<UserPreferences> =
     catch { exception ->
         if (exception is IOException) {
-            Log.e(TAG, errorMessage, exception)
+            Log.e(TAG, "$errorMessage ${exception.javaClass.simpleName}")
             emit(UserPreferences.getDefaultInstance())
         } else {
             throw exception
@@ -78,7 +90,7 @@ internal fun Flow<UserPreferences>.readPrivacySettings(): Flow<PrivacySettings> 
         PrivacySettings.fromProto(preferences.privacySettings)
     }.catch { exception ->
         if (exception is IOException) {
-            Log.e(TAG, "Error reading privacy settings.", exception)
+            Log.e(TAG, "Error reading privacy settings: ${exception.javaClass.simpleName}")
             emit(
                 PrivacySettings(
                     screenCaptureProtectionEnabled = true,
@@ -94,6 +106,7 @@ internal fun Flow<UserPreferences>.readPrivacySettings(): Flow<PrivacySettings> 
  */
 class SettingsStore(
     private val context: Context,
+    private val dataStore: DataStore<UserPreferences> = context.protoDataStore,
     private val currentTimeMillis: () -> Long = System::currentTimeMillis,
 ) {
     /** The default template that ships with the app */
@@ -109,8 +122,6 @@ class SettingsStore(
     /** Public accessor for the default template content */
     val defaultTemplateContent: String
         get() = builtInDefaultTemplate.content
-
-    private val dataStore = context.protoDataStore
 
     // ========== Privacy Settings ==========
 
@@ -159,13 +170,23 @@ class SettingsStore(
 
     suspend fun getTechProfile(): TechProfile = techProfileFlow.first()
 
-    suspend fun getRestorableSettings(): RestorableSettings =
-        dataStore.data
-            .catchIoException("Error reading what a backup would change.")
-            .first()
-            .toRestorableSettings()
+    // A failed read must stop export and restore review. An empty profile or library is a valid backup.
+    suspend fun getRestorableSettings(): RestorableSettings = dataStore.data.first().toRestorableSettings()
+
+    /** Never substitute the built-in message for a failed read. Only resolve the template we need. */
+    internal suspend fun getMessageSettings(): MessageSettings {
+        val prefs = dataStore.data.first()
+        val id = prefs.activeTemplateId.ifEmpty { DEFAULT_TEMPLATE_ID }
+        val template = prefs.findTemplate(id) ?: throw IOException("The selected template is missing.")
+        return MessageSettings(template, TechProfile.fromProto(prefs.techProfile))
+    }
 
     // ========== Templates ==========
+
+    internal val templatePickerFlow: Flow<TemplatePickerSettings> =
+        dataStore.data.map { prefs ->
+            TemplatePickerSettings(prefs.allTemplates(), prefs.activeTemplateId.ifEmpty { DEFAULT_TEMPLATE_ID })
+        }
 
     val userTemplatesFlow: Flow<List<Template>> =
         dataStore.data
@@ -407,10 +428,13 @@ class SettingsStore(
 
     private fun UserPreferences.toRestorableSettings() =
         RestorableSettings(
-            templates = listOf(builtInDefaultTemplate) + templatesList.map { Template.fromProto(it) },
+            templates = allTemplates(),
             inUseId = activeTemplateId.ifEmpty { DEFAULT_TEMPLATE_ID },
             profile = TechProfile.fromProto(techProfile),
         )
+
+    private fun UserPreferences.allTemplates(): List<Template> =
+        listOf(builtInDefaultTemplate) + templatesList.map { Template.fromProto(it) }
 
     private fun UserPreferences.findTemplate(templateId: String): Template? =
         when (templateId) {

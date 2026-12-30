@@ -59,11 +59,19 @@ class AndroidNavigatorHandoffTest {
 
     @Test
     fun share_carriesTheWholeText() {
-        composeRule.runOnUiThread { navigator.shareText(MESSAGE) }
+        assertTrue(composeRule.runOnUiThread { navigator.shareText(MESSAGE) })
 
         val chooser = opened.single()
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
         val inside = IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java)
         assertEquals(MESSAGE, inside?.getStringExtra(Intent.EXTRA_TEXT))
+    }
+
+    @Test
+    fun share_reportsWhenAndroidCannotOpenTheChooser() {
+        hasApp = false
+
+        assertFalse(composeRule.runOnUiThread { navigator.shareText(MESSAGE) })
+        assertEquals(Intent.ACTION_CHOOSER, opened.single().action)
     }
 }

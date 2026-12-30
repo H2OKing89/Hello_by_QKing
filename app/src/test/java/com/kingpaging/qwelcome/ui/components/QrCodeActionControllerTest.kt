@@ -2,6 +2,7 @@ package com.kingpaging.qwelcome.ui.components
 
 import android.content.Context
 import android.database.sqlite.SQLiteFullException
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.kingpaging.qwelcome.R
@@ -171,6 +172,34 @@ class QrCodeActionControllerTest {
             advanceUntilIdle()
 
             assertEquals(emptyList<Int>(), messages)
+        }
+
+    @Test
+    fun `the QR sheet omits credentials from diagnostics`() {
+        val network =
+            QrCodeNetworkDetails(request.ssid, request.isOpen, request.effectiveSecurityType, request.password)
+
+        assertEquals("QrCodeNetworkDetails(<redacted>)", network.toString())
+    }
+
+    @Test
+    fun `a sharing failure logs only the kind of error even when it quotes the sign`() =
+        runTest {
+            mockkStatic(Log::class)
+            try {
+                every { Log.e(any(), any()) } returns 0
+                every { Log.e(any(), any(), any()) } returns 0
+                coEvery { imageService.prepareShare(request) } throws IOException(request.payload())
+
+                controller(openSheet()).share(request)
+                advanceUntilIdle()
+
+                assertShown(R.string.toast_qr_share_failed)
+                verify(exactly = 1) { Log.e("QrCodeBottomSheet", "QR image action failed: IOException") }
+                verify(exactly = 0) { Log.e(any(), any(), any()) }
+            } finally {
+                unmockkStatic(Log::class)
+            }
         }
 
     @Test

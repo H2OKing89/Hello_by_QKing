@@ -7,7 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No unreleased changes.
+### Changed
+
+- **Find Templates Faster** - Search the library by the detail names shown on the cards, such as Network name, or by their placeholder codes. The Template menu puts Paste a template and Manage templates at the top, followed by the active template.
+
+### Fixed
+
+- **Your Chosen Message** - If Hello cannot read your settings, it keeps the form and asks you to try again. It also stops a backup if it cannot read what to save.
+- **New Customer** - Clearing the form or reaching the privacy time limit cancels any Text or Share request still being prepared. Undo brings back the form without opening a draft.
+- **Try Share Again** - If Android cannot open the share sheet, you can tap Share again right away.
+- **Reload Templates** - If Hello cannot read the template list, you can reload it from the form. If the saved template differs from the one shown when you tapped Text or Share, Hello asks you to check the selection and tap again.
+- **Leave the Form While Preparing a Message** - If you open another screen, switch apps, or rotate the phone while Hello is preparing a draft, the draft stops and your form stays available within its privacy time limit.
 
 ## [2.15.0] - 2026-12-27
 

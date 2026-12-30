@@ -2,6 +2,7 @@ package com.kingpaging.qwelcome.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import com.kingpaging.qwelcome.data.MessageSettings
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
@@ -10,12 +11,10 @@ import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import com.kingpaging.qwelcome.testutil.FakeTimeProvider
 import com.kingpaging.qwelcome.testutil.MainDispatcherRule
 import com.kingpaging.qwelcome.util.WifiQrGenerator
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -50,8 +49,7 @@ class CustomerIntakeTapSafetyTest {
 
     @Before
     fun setup() {
-        every { mockStore.techProfileFlow } returns flowOf(TechProfile("Tech", "Sr Tech", "IT"))
-        every { mockStore.activeTemplateFlow } returns flowOf(testTemplate)
+        coEvery { mockStore.getMessageSettings() } returns MessageSettings(testTemplate, TechProfile())
         vm =
             CustomerIntakeViewModel(
                 savedStateHandle = SavedStateHandle(),
@@ -98,6 +96,107 @@ class CustomerIntakeTapSafetyTest {
             }
 
             assertEquals(2, navigator.smsCalls.size)
+        }
+
+    @Test
+    fun `a failed Share can be retried immediately and a successful retry suppresses repeats`() =
+        runTest {
+            val navigator = FakeNavigator().apply { canOpenShareSheet = false }
+            fillValidFields()
+
+            vm.uiEvent.test {
+                vm.onShareClicked(navigator).join()
+                assertEquals(UiEvent.ActionFailed, awaitItem())
+                navigator.canOpenShareSheet = true
+                vm.onShareClicked(navigator).join()
+                vm.onShareClicked(navigator).join()
+
+                assertEquals(2, navigator.shareCalls.size)
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `New customer cancels pending Text and Share even if the cleared form is restored`() =
+        runTest {
+            val navigator = FakeNavigator()
+            val pending = CompletableDeferred<MessageSettings>()
+            coEvery { mockStore.getMessageSettings() } coAnswers { pending.await() }
+            fillValidFields()
+
+            val text = vm.onSmsClicked(navigator)
+            val share = vm.onShareClicked(navigator)
+            runCurrent()
+            val token = checkNotNull(vm.clearFormWithUndo())
+            assertTrue(vm.undoClearForm(token))
+            pending.complete(MessageSettings(testTemplate, TechProfile()))
+            advanceUntilIdle()
+
+            assertTrue(text.isCancelled && share.isCancelled)
+            assertTrue(navigator.smsCalls.isEmpty() && navigator.shareCalls.isEmpty())
+            vm.onSmsClicked(navigator).join()
+            vm.onShareClicked(navigator).join()
+            assertEquals(1, navigator.smsCalls.size)
+            assertEquals(1, navigator.shareCalls.size)
+        }
+
+    @Test
+    fun `expired Text and Share do not open even when storage finishes before the timer runs`() =
+        finishAfterExpiry { it.complete(MessageSettings(testTemplate, TechProfile())) }
+
+    @Test
+    fun `a late storage error clears the expired form without asking to retry`() =
+        finishAfterExpiry { it.completeExceptionally(IOException("unavailable")) }
+
+    private fun finishAfterExpiry(finish: (CompletableDeferred<MessageSettings>) -> Unit) =
+        runTest {
+            val navigator = FakeNavigator()
+            val pending = CompletableDeferred<MessageSettings>()
+            coEvery { mockStore.getMessageSettings() } coAnswers { pending.await() }
+            fillValidFields()
+
+            vm.uiEvent.test {
+                val text = vm.onSmsClicked(navigator)
+                val share = vm.onShareClicked(navigator)
+                runCurrent()
+                fakeTimeProvider.advanceBy(10 * 60_000L)
+                finish(pending)
+                advanceUntilIdle()
+
+                assertTrue(text.isCancelled && share.isCancelled)
+                assertTrue(vm.uiState.value.clearedForPrivacy)
+                assertFalse(vm.uiState.value.hasCustomerData)
+                assertTrue(navigator.smsCalls.isEmpty() && navigator.shareCalls.isEmpty())
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `pausing cancels both pending actions without extending the privacy time limit`() =
+        runTest {
+            val navigator = FakeNavigator()
+            val pending = CompletableDeferred<MessageSettings>()
+            coEvery { mockStore.getMessageSettings() } coAnswers { pending.await() }
+            fillValidFields()
+            val form = vm.uiState.value
+
+            vm.uiEvent.test {
+                val text = vm.onSmsClicked(navigator)
+                val share = vm.onShareClicked(navigator)
+                runCurrent()
+                fakeTimeProvider.advanceBy(9 * 60_000L)
+                vm.onPause()
+                pending.complete(MessageSettings(testTemplate, TechProfile()))
+                advanceUntilIdle()
+
+                assertTrue(text.isCancelled && share.isCancelled)
+                assertTrue(navigator.smsCalls.isEmpty() && navigator.shareCalls.isEmpty())
+                assertEquals(form, vm.uiState.value)
+                fakeTimeProvider.advanceBy(60_000L)
+                vm.onResume()
+                assertTrue(vm.uiState.value.clearedForPrivacy)
+                expectNoEvents()
+            }
         }
 
     @Test
@@ -153,7 +252,9 @@ class CustomerIntakeTapSafetyTest {
         runTest {
             val navigator = FakeNavigator()
             val storedTemplate = CompletableDeferred<Template>()
-            every { mockStore.activeTemplateFlow } returns flow { emit(storedTemplate.await()) }
+            coEvery { mockStore.getMessageSettings() } coAnswers {
+                MessageSettings(storedTemplate.await(), TechProfile())
+            }
             fillValidFields()
 
             vm.onSmsClicked(navigator)
@@ -175,8 +276,8 @@ class CustomerIntakeTapSafetyTest {
 
             vm.onSmsClicked(navigator)
             advanceUntilIdle()
-            every { mockStore.activeTemplateFlow } returns
-                flowOf(testTemplate.copy(content = "Repair done, {{ customer_name }} {{ ssid }}"))
+            val repair = testTemplate.copy(content = "Repair done, {{ customer_name }} {{ ssid }}")
+            coEvery { mockStore.getMessageSettings() } returns MessageSettings(repair, TechProfile())
             vm.onSmsClicked(navigator)
             advanceUntilIdle()
 
@@ -189,10 +290,9 @@ class CustomerIntakeTapSafetyTest {
         runTest {
             val navigator = FakeNavigator()
             fillValidFields()
-            every { mockStore.activeTemplateFlow } returns
-                flowOf(testTemplate.copy(content = testTemplate.content + " {{ tech_signature }}"))
-            every { mockStore.techProfileFlow } returnsMany
-                listOf(flow { throw IOException("unavailable") }, flowOf(TechProfile("Tech")))
+            val template = testTemplate.copy(content = testTemplate.content + " {{ tech_signature }}")
+            coEvery { mockStore.getMessageSettings() } throws IOException("unavailable") andThen
+                MessageSettings(template, TechProfile("Tech"))
 
             vm.onSmsClicked(navigator)
             advanceUntilIdle()

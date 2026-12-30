@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -71,6 +72,16 @@ fun AppNavGraph(
     navController: NavHostController,
     appContainer: AppContainer,
 ) {
+    val intakeViewModel = LocalCustomerIntakeViewModel.current
+    DisposableEffect(navController, intakeViewModel) {
+        // Cancel at the destination change, while the outgoing intake screen may still be animating.
+        val listener =
+            NavController.OnDestinationChangedListener { _, destination, _ ->
+                if (!destination.hasRoute<Routes.Main>()) intakeViewModel.cancelPendingMessageActions()
+            }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
     val slide = with(LocalDensity.current) { 24.dp.roundToPx() }
     NavHost(
         navController = navController,

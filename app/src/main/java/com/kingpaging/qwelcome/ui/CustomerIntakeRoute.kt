@@ -1,6 +1,7 @@
 package com.kingpaging.qwelcome.ui
 
 import android.content.Context
+import android.content.res.Resources
 import android.os.Build
 import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
@@ -26,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
@@ -56,6 +58,7 @@ fun CustomerIntakeRoute(
     val uiState by customerIntakeViewModel.uiState.collectAsStateWithLifecycle()
     val formNumber by customerIntakeViewModel.formNumber.collectAsStateWithLifecycle()
     val templateUiState by templateSelectionViewModel.uiState.collectAsStateWithLifecycle()
+    val shownTemplate = templateUiState.activeTemplate
     val formFocusTargets = remember { CustomerFormFocusTargets() }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -100,7 +103,7 @@ fun CustomerIntakeRoute(
         activity?.moveTaskToBack(true)
     }
 
-    LaunchedEffect(customerIntakeViewModel, lifecycleOwner) {
+    LaunchedEffect(customerIntakeViewModel, lifecycleOwner, resources) {
         customerIntakeViewModel.uiEvent
             .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
             .collect { event ->
@@ -109,6 +112,10 @@ fun CustomerIntakeRoute(
                         Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                     }
                     is UiEvent.TemplateBlocked -> launch { showTemplateMessage(event.toMessage(context)) }
+                    UiEvent.TemplateChanged -> {
+                        templateSelectionViewModel.retryLoadingTemplates()
+                        launch { showTemplateMessage(resources.getString(R.string.error_intake_template_changed)) }
+                    }
                     is UiEvent.ValidationFailed -> {
                         haptic.failed()
                         formFocusTargets.firstInvalid(customerIntakeViewModel.uiState.value)?.show()
@@ -148,13 +155,7 @@ fun CustomerIntakeRoute(
                         undoJob =
                             scope.launch {
                                 try {
-                                    val result =
-                                        snackbarHostState.showSnackbar(
-                                            message = resources.getString(R.string.toast_form_cleared),
-                                            actionLabel = resources.getString(R.string.action_undo),
-                                            duration = SnackbarDuration.Long,
-                                        )
-                                    if (result == SnackbarResult.ActionPerformed) {
+                                    snackbarHostState.offerClearUndo(resources) {
                                         customerIntakeViewModel.undoClearForm(undoToken)
                                     }
                                 } finally {
@@ -179,14 +180,31 @@ fun CustomerIntakeRoute(
                 // Not the uiState of this screen: that one is still from before the paste.
                 onPasted = { formFocusTargets.moveOn(customerIntakeViewModel.uiState.value, pasted = it, context) },
                 onFieldLeft = customerIntakeViewModel::onFieldLeft,
-                onSmsClick = { customerIntakeViewModel.onSmsClicked(navigator) },
-                onShareClick = { customerIntakeViewModel.onShareClicked(navigator) },
+                onSmsClick = { customerIntakeViewModel.onSmsClicked(navigator) { shownTemplate.matches(it) } },
+                onShareClick = { customerIntakeViewModel.onShareClicked(navigator) { shownTemplate.matches(it) } },
                 onShowQr = customerIntakeViewModel::onShowQrClicked,
             ),
         onOpenSettings = onOpenSettings,
         onOpenTemplates = onOpenTemplates,
         onPasteTemplate = onPasteTemplate,
+        onReloadTemplates = templateSelectionViewModel::retryLoadingTemplates,
     )
+}
+
+private fun Template?.matches(actual: Template): Boolean =
+    this?.id == actual.id && name == actual.name && content == actual.content
+
+private suspend fun SnackbarHostState.offerClearUndo(
+    resources: Resources,
+    onUndo: () -> Unit,
+) {
+    val result =
+        showSnackbar(
+            message = resources.getString(R.string.toast_form_cleared),
+            actionLabel = resources.getString(R.string.action_undo),
+            duration = SnackbarDuration.Long,
+        )
+    if (result == SnackbarResult.ActionPerformed) onUndo()
 }
 
 private suspend fun FormFieldFocusTarget.show() {

@@ -17,8 +17,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -28,7 +27,11 @@ data class TemplateSelectionUiState(
     val templates: List<Template> = emptyList(),
     val activeTemplateId: String = DEFAULT_TEMPLATE_ID,
     val isLoading: Boolean = true,
-)
+    val hasLoadError: Boolean = false,
+) {
+    val activeTemplate: Template?
+        get() = templates.find { it.id == activeTemplateId }
+}
 
 sealed interface TemplateSelectionEvent {
     data class Error(
@@ -52,19 +55,30 @@ class TemplateSelectionViewModel(
     val events: SharedFlow<TemplateSelectionEvent> = _events.asSharedFlow()
 
     init {
+        observeTemplates()
+    }
+
+    fun retryLoadingTemplates() {
+        if (!_uiState.value.hasLoadError) return
+        _uiState.value = TemplateSelectionUiState()
+        observeTemplates()
+    }
+
+    private fun observeTemplates() {
         viewModelScope.launch {
-            combine(
-                settingsStore.allTemplatesFlow,
-                settingsStore.activeTemplateIdFlow,
-            ) { templates, activeTemplateId ->
-                TemplateSelectionUiState(
-                    templates = templates,
-                    activeTemplateId = activeTemplateId,
-                    isLoading = false,
-                )
-            }.collect { state ->
-                _uiState.update { state }
-            }
+            settingsStore.templatePickerFlow
+                .catch { exception ->
+                    if (exception !is IOException) throw exception
+                    Log.e(TAG, "Could not load templates: ${exception.javaClass.simpleName}")
+                    _uiState.value = TemplateSelectionUiState(isLoading = false, hasLoadError = true)
+                }.collect { settings ->
+                    _uiState.value =
+                        TemplateSelectionUiState(
+                            templates = settings.templates,
+                            activeTemplateId = settings.activeTemplateId,
+                            isLoading = false,
+                        )
+                }
         }
     }
 
@@ -94,7 +108,7 @@ class TemplateSelectionViewModel(
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: IOException) {
-                Log.e(TAG, "Failed to select template", exception)
+                Log.e(TAG, "Failed to select template: ${exception.javaClass.simpleName}")
                 _events.emit(
                     TemplateSelectionEvent.Error(
                         resourceProvider.getString(R.string.error_template_select_failed),

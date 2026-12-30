@@ -57,6 +57,8 @@ internal data class QrCodeNetworkDetails(
     val securityType: WifiQrGenerator.SecurityType,
     val password: String = "",
 ) {
+    override fun toString(): String = "QrCodeNetworkDetails(<redacted>)"
+
     val effectiveSecurityType: WifiQrGenerator.SecurityType
         get() = if (isOpenNetwork) WifiQrGenerator.SecurityType.OPEN else securityType
 }

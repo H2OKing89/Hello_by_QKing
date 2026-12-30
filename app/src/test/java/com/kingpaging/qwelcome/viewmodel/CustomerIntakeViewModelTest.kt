@@ -2,6 +2,7 @@ package com.kingpaging.qwelcome.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import com.kingpaging.qwelcome.data.MessageSettings
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
@@ -13,12 +14,10 @@ import com.kingpaging.qwelcome.testutil.MainDispatcherRule
 import com.kingpaging.qwelcome.ui.CustomerIntakeUiState
 import com.kingpaging.qwelcome.ui.IntakeField
 import com.kingpaging.qwelcome.util.WifiQrGenerator
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -51,10 +50,14 @@ class CustomerIntakeViewModelTest {
             content = "Hello {{ customer_name }}, SSID: {{ ssid }}, PW: {{ password }}, Acct: {{ account_number }}",
         )
 
+    private fun useTemplate(template: Template) {
+        coEvery { mockStore.getMessageSettings() } returns
+            MessageSettings(template, TechProfile("Tech", "Sr Tech", "IT"))
+    }
+
     @Before
     fun setup() {
-        every { mockStore.techProfileFlow } returns flowOf(TechProfile("Tech", "Sr Tech", "IT"))
-        every { mockStore.activeTemplateFlow } returns flowOf(testTemplate)
+        useTemplate(testTemplate)
         vm =
             CustomerIntakeViewModel(
                 savedStateHandle = savedStateHandle,
@@ -398,7 +401,7 @@ class CustomerIntakeViewModelTest {
             val broken = testTemplate.copy(content = "Hello {{ customer_name }}, {{ ssid }}, {{ pasword }}")
             val incomplete = testTemplate.copy(content = "Hello {{ customer_name }}")
             for (template in listOf(broken, incomplete)) {
-                every { mockStore.activeTemplateFlow } returns flowOf(template)
+                useTemplate(template)
                 val navigator = FakeNavigator()
                 fillValidFields()
                 val blocked = UiEvent.TemplateBlocked(template, TemplateProblems.of(template.content))
@@ -450,10 +453,7 @@ class CustomerIntakeViewModelTest {
     @Test
     fun `onShareClicked only requires optional fields used by active template`() =
         runTest {
-            every { mockStore.activeTemplateFlow } returns
-                flowOf(
-                    testTemplate.copy(content = "Hello {{ customer_name }}, {{ ssid }}"),
-                )
+            useTemplate(testTemplate.copy(content = "Hello {{ customer_name }}, {{ ssid }}"))
             val navigator = FakeNavigator()
             vm.onCustomerNameChanged("Alice")
             vm.onSsidChanged("TestWiFi")
@@ -578,8 +578,7 @@ class CustomerIntakeViewModelTest {
     @Test
     fun `passwordless template actions preserve invalid credentials and keep QR disabled`() =
         runTest {
-            every { mockStore.activeTemplateFlow } returns
-                flowOf(testTemplate.copy(content = "Hello {{customer_name}}, {{ssid}}"))
+            useTemplate(testTemplate.copy(content = "Hello {{customer_name}}, {{ssid}}"))
             fillValidFields()
             vm.onPasswordChanged("a".repeat(64))
             val navigator = FakeNavigator()
@@ -600,8 +599,7 @@ class CustomerIntakeViewModelTest {
             val navigator = FakeNavigator()
             fillValidFields()
             listOf("{{tech_signature}}", "{{ tech_signature }}", "{{  tech_signature  }}").forEach { signature ->
-                every { mockStore.activeTemplateFlow } returns
-                    flowOf(testTemplate.copy(content = "Hello {{customer_name}}, {{ssid}} $signature"))
+                useTemplate(testTemplate.copy(content = "Hello {{customer_name}}, {{ssid}} $signature"))
                 vm.onShareClicked(navigator)
                 advanceUntilIdle()
                 val message = navigator.shareCalls.last().message
@@ -611,12 +609,11 @@ class CustomerIntakeViewModelTest {
         }
 
     @Test
-    fun `SMS recipient and message use the clicked form while profile loading suspends`() =
+    fun `SMS recipient and message use the clicked form while settings loading suspends`() =
         runTest {
             val profileReady = CompletableDeferred<TechProfile>()
-            every { mockStore.activeTemplateFlow } returns
-                flowOf(testTemplate.copy(content = testTemplate.content + " {{tech_signature}}"))
-            every { mockStore.techProfileFlow } returns flow { emit(profileReady.await()) }
+            val template = testTemplate.copy(content = testTemplate.content + " {{tech_signature}}")
+            coEvery { mockStore.getMessageSettings() } coAnswers { MessageSettings(template, profileReady.await()) }
             fillValidFields()
             val navigator = FakeNavigator()
 
@@ -652,7 +649,7 @@ class CustomerIntakeViewModelTest {
     @Test
     fun `storage failures produce feedback instead of escaping the action coroutine`() =
         runTest {
-            every { mockStore.activeTemplateFlow } returns flow { throw IOException("unavailable") }
+            coEvery { mockStore.getMessageSettings() } throws IOException("unavailable")
             fillValidFields()
             vm.uiEvent.test {
                 vm.onShareClicked(FakeNavigator())

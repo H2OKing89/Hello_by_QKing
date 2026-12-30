@@ -37,6 +37,7 @@ import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
 
 class MainActivity : ComponentActivity() {
     private lateinit var navigator: Navigator
+    private var intakeViewModel: CustomerIntakeViewModel? = null
     private val appContainer: AppContainer
         get() = (application as QWelcomeApplication).appContainer
 
@@ -68,6 +69,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        // Both panes can stay resumed in split screen when the technician switches to the other one.
+        if (!isTopResumedActivity) intakeViewModel?.cancelPendingMessageActions()
+    }
+
     @Suppress("LongMethod")
     @Composable
     private fun App() {
@@ -97,7 +104,8 @@ class MainActivity : ComponentActivity() {
         ) {
             // Connect ViewModel lifecycle methods for auto-clear security feature
             val lifecycleOwner = LocalLifecycleOwner.current
-            DisposableEffect(lifecycleOwner) {
+            DisposableEffect(lifecycleOwner, customerIntakeViewModel) {
+                intakeViewModel = customerIntakeViewModel
                 val observer =
                     LifecycleEventObserver { _, event ->
                         when (event) {
@@ -110,7 +118,10 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 lifecycleOwner.lifecycle.addObserver(observer)
-                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                onDispose {
+                    lifecycleOwner.lifecycle.removeObserver(observer)
+                    intakeViewModel = null
+                }
             }
 
             // Use Jetpack Navigation Compose for screen management

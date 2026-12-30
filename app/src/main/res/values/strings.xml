@@ -154,7 +154,6 @@
 
     <!-- Customer Intake Screen -->
     <string name="label_template">Template</string>
-    <string name="label_active">In use</string>
     <string name="action_manage_templates">Manage templates…</string>
     <string name="label_customer_name">Name</string>
     <string name="label_customer_phone">Phone number</string>

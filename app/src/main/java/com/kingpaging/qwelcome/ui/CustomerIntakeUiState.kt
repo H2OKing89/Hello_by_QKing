@@ -40,6 +40,8 @@ data class CustomerIntakeUiState(
     /** True after the privacy limit emptied the form, until that was read or the next detail is typed. */
     val clearedForPrivacy: Boolean = false,
 ) {
+    override fun toString(): String = "CustomerIntakeUiState(<redacted>)"
+
     /** Security selection is the single source of truth for password requirements. */
     val isOpenNetwork: Boolean
         get() = securityType == WifiQrGenerator.SecurityType.OPEN

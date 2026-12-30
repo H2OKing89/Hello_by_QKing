@@ -11,4 +11,7 @@
     <string name="startup_confirm_continue">Continue</string>
     <string name="startup_cancel">Cancel</string>
     <string name="error_message_action_failed">Couldn\'t prepare the message. Try again.</string>
+    <string name="error_intake_templates_unavailable">Couldn’t load your templates.</string>
+    <string name="action_reload_templates">Reload templates</string>
+    <string name="error_intake_template_changed">Check the template shown, then tap Text or Share again.</string>
 </resources>

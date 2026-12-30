@@ -13,12 +13,20 @@ import com.kingpaging.qwelcome.data.PLACEHOLDER_LABELS
 
 private val KnownDetails = PLACEHOLDER_LABELS.keys.joinToString("|", transform = Regex::escape).toRegex()
 
+@Composable
+internal fun templateDetailNames(): Map<String, String> = PLACEHOLDER_LABELS.mapValues { stringResource(it.value) }
+
 /** [content] for reading only: each detail stands there with the name of its button, in colour. */
 @Composable
-internal fun readableTemplate(content: String): AnnotatedString {
-    val names = PLACEHOLDER_LABELS.mapValues { stringResource(it.value) }
-    return namedDetails(content, names, MaterialTheme.colorScheme.primary)
-}
+internal fun readableTemplate(content: String): AnnotatedString =
+    namedDetails(content, templateDetailNames(), MaterialTheme.colorScheme.primary)
+
+/** The compact card text without color spans, including any unknown details the card still shows. */
+internal fun readableTemplatePreviewText(
+    content: String,
+    names: Map<String, String>,
+): String =
+    KnownDetails.replace(MessageTemplate.normalize(compactTemplatePreview(content))) { names.getValue(it.value) }
 
 /** Unknown details stay as they are, because the error text names them the same way. */
 internal fun namedDetails(

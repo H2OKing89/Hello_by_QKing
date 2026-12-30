@@ -124,9 +124,9 @@ internal fun CustomerIntakeScreen(
     onOpenSettings: () -> Unit,
     onOpenTemplates: () -> Unit = {},
     onPasteTemplate: () -> Unit = {},
+    onReloadTemplates: () -> Unit = {},
 ) {
-    val activeTemplate = templateUiState.templates.find { it.id == templateUiState.activeTemplateId }
-    val templateContent = activeTemplate?.content.orEmpty()
+    val templateContent = templateUiState.activeTemplate?.content.orEmpty()
     val compactHeader = LocalDensity.current.fontScale >= COMPACT_HEADER_FONT_SCALE
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
@@ -239,6 +239,10 @@ internal fun CustomerIntakeScreen(
             ) {
                 Column {
                     CustomerIntakeTemplateSelector(
+                        onReloadTemplates = {
+                            templateDropdownExpanded = false
+                            onReloadTemplates()
+                        },
                         templateUiState = templateUiState,
                         expanded = templateDropdownExpanded,
                         onExpandedChange = { templateDropdownExpanded = it },

@@ -64,7 +64,6 @@ import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
 import com.kingpaging.qwelcome.ui.components.topBarButtonColors
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListUiState
-import com.kingpaging.qwelcome.viewmodel.templates.filterAndOrderTemplates
 
 internal const val TEMPLATE_LIST_TEST_TAG = "template_list"
 
@@ -203,17 +202,20 @@ fun TemplateListScreen(
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             } else {
+                val detailNames = templateDetailNames()
                 val filteredTemplates =
                     remember(
                         uiState.templates,
                         uiState.activeTemplateId,
                         uiState.searchQuery,
                         uiState.templateLastUsedAt,
+                        detailNames,
                     ) {
                         filterAndOrderTemplates(
                             templates = uiState.templates,
                             activeTemplateId = uiState.activeTemplateId,
                             searchQuery = uiState.searchQuery,
+                            detailNames = detailNames,
                             templateLastUsedAt = uiState.templateLastUsedAt,
                         )
                     }

@@ -33,28 +33,6 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "TemplateListViewModel"
 
-internal fun filterAndOrderTemplates(
-    templates: List<Template>,
-    activeTemplateId: String,
-    searchQuery: String,
-    templateLastUsedAt: Map<String, Long> = emptyMap(),
-): List<Template> {
-    val query = searchQuery.trim()
-    val matchingTemplates =
-        templates.filter { template ->
-            query.isEmpty() ||
-                template.name.contains(query, ignoreCase = true) ||
-                template.content.contains(query, ignoreCase = true)
-        }
-    return matchingTemplates
-        .withIndex()
-        .sortedWith(
-            compareByDescending<IndexedValue<Template>> { it.value.id == activeTemplateId }
-                .thenByDescending { templateLastUsedAt[it.value.id] ?: Long.MIN_VALUE }
-                .thenBy { it.index },
-        ).map { it.value }
-}
-
 /**
  * UI state for the template list screen.
  */

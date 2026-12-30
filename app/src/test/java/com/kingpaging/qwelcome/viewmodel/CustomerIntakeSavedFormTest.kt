@@ -1,7 +1,9 @@
 package com.kingpaging.qwelcome.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
+import com.kingpaging.qwelcome.data.MessageSettings
 import com.kingpaging.qwelcome.data.SettingsStore
+import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.testutil.FakeNavigator
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
@@ -11,10 +13,9 @@ import com.kingpaging.qwelcome.ui.CustomerIntakeUiState
 import com.kingpaging.qwelcome.ui.IntakeField
 import com.kingpaging.qwelcome.util.TimeProvider
 import com.kingpaging.qwelcome.util.WifiQrGenerator
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -40,7 +41,10 @@ class CustomerIntakeSavedFormTest {
 
     private val template =
         Template(id = "welcome", name = "Welcome", content = "Hello {{ customer_name }}, {{ ssid }}")
-    private val store = mockk<SettingsStore> { every { activeTemplateFlow } returns flowOf(template) }
+    private val store =
+        mockk<SettingsStore> {
+            coEvery { getMessageSettings() } returns MessageSettings(template, TechProfile())
+        }
     private val clock = FakeTimeProvider(2 * PRIVACY_LIMIT_MILLIS)
     private var savedState = SavedStateHandle()
     private var vm = startApp()

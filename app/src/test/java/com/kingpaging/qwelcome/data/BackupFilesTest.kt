@@ -72,10 +72,8 @@ class BackupFilesTest {
     @Test
     fun `a new backup has the format of the stored file`() =
         runTest {
-            coEvery { store.getTechProfile() } returns profile
-            coEvery { store.getAllTemplates() } returns
-                listOf(install.copy(modifiedAt = "2026-12-20T10:00:00Z"), repair)
-            coEvery { store.getActiveTemplateId() } returns repair.id
+            val templates = listOf(install.copy(modifiedAt = "2026-12-20T10:00:00Z"), repair)
+            coEvery { store.getRestorableSettings() } returns RestorableSettings(templates, repair.id, profile)
 
             val exported = (repository().exportFullBackup() as ExportResult.Success).json
 

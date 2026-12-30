@@ -12,7 +12,7 @@ data class WifiQrImageRequest(
     val isHiddenNetwork: Boolean = false,
 ) {
     override fun toString(): String =
-        "WifiQrImageRequest(ssid=$ssid, password=<redacted>, " +
+        "WifiQrImageRequest(ssid=<redacted>, password=<redacted>, " +
             "isOpenNetwork=$isOpenNetwork, securityType=$securityType, isHiddenNetwork=$isHiddenNetwork)"
 
     // Normalize the legacy open flag so encoding, artwork and accessibility always agree.

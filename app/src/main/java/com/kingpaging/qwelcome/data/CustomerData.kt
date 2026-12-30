@@ -7,4 +7,6 @@ data class CustomerData(
     val password: String,
     val accountNumber: String,
     val isOpenNetwork: Boolean = false,
-)
+) {
+    override fun toString(): String = "CustomerData(<redacted>)"
+}

@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import android.widget.Toast
+import androidx.annotation.StringRes
 import com.kingpaging.qwelcome.R
 
 /**
@@ -34,11 +35,12 @@ interface Navigator {
      * Opens the system share sheet with the given text content.
      * @param message The text content to share
      * @param chooserTitle The title shown on the share chooser dialog
+     * @return true if Android opened the chooser. If not, the technician has already been told.
      */
     fun shareText(
         message: String,
         chooserTitle: String = "Share via...",
-    )
+    ): Boolean
 
     /** Opens the system share sheet for a file. Only the chosen app may read it. */
     fun shareFile(
@@ -72,25 +74,13 @@ class AndroidNavigator(
             }
 
         // Started without a chooser: Android opens a chooser even if there is no app to choose from.
-        val problem =
-            try {
-                context.startActivity(intent)
-                return true
-            } catch (e: ActivityNotFoundException) {
-                Log.e(TAG, "No SMS app available", e)
-                R.string.toast_no_messaging_app
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to open SMS app: ${e::class.java.simpleName}", e)
-                R.string.toast_unable_open_messaging
-            }
-        Toast.makeText(context, problem, Toast.LENGTH_SHORT).show()
-        return false
+        return launch(intent, R.string.toast_no_messaging_app, R.string.toast_unable_open_messaging)
     }
 
     override fun shareText(
         message: String,
         chooserTitle: String,
-    ) {
+    ): Boolean {
         val intent =
             Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
@@ -98,26 +88,7 @@ class AndroidNavigator(
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
 
-        val chooserIntent =
-            Intent.createChooser(intent, chooserTitle).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-
-        try {
-            context.startActivity(chooserIntent)
-        } catch (e: ActivityNotFoundException) {
-            Log.e(TAG, "No share target available", e)
-            Toast.makeText(context, R.string.toast_no_share_app, Toast.LENGTH_SHORT).show()
-        } catch (e: SecurityException) {
-            Log.e(TAG, "SecurityException opening share sheet", e)
-            Toast.makeText(context, R.string.toast_unable_share, Toast.LENGTH_SHORT).show()
-        } catch (e: IllegalArgumentException) {
-            Log.e(TAG, "IllegalArgumentException opening share sheet", e)
-            Toast.makeText(context, R.string.toast_unable_share, Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to open share sheet: ${e::class.java.simpleName}", e)
-            Toast.makeText(context, R.string.toast_unable_share, Toast.LENGTH_SHORT).show()
-        }
+        return openShareSheet(intent, chooserTitle)
     }
 
     override fun shareFile(
@@ -135,11 +106,30 @@ class AndroidNavigator(
                 clipData = ClipData.newRawUri(fileName, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-        try {
-            context.startActivity(Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (e: ActivityNotFoundException) {
-            Log.e(TAG, "No share target available for a file", e)
-            Toast.makeText(context, R.string.toast_no_share_app, Toast.LENGTH_SHORT).show()
-        }
+        openShareSheet(intent, null)
     }
+
+    private fun openShareSheet(
+        intent: Intent,
+        title: String?,
+    ): Boolean {
+        val chooser = Intent.createChooser(intent, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return launch(chooser, R.string.toast_no_share_app, R.string.toast_unable_share)
+    }
+
+    private fun launch(
+        intent: Intent,
+        @StringRes noApp: Int,
+        @StringRes failed: Int,
+    ): Boolean =
+        try {
+            context.startActivity(intent)
+            true
+        } catch (e: Exception) {
+            // The exception can contain the intent, including the customer's phone number.
+            Log.e(TAG, "Failed to open ${intent.action}: ${e.javaClass.simpleName}")
+            val problem = if (e is ActivityNotFoundException) noApp else failed
+            Toast.makeText(context, problem, Toast.LENGTH_SHORT).show()
+            false
+        }
 }

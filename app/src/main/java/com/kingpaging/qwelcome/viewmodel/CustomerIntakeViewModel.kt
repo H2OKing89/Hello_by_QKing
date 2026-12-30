@@ -21,17 +21,20 @@ import com.kingpaging.qwelcome.util.WifiValidationRules
 import com.kingpaging.qwelcome.util.hasLineBreak
 import com.kingpaging.qwelcome.util.onOneLine
 import com.kingpaging.qwelcome.util.withoutOuterLineBreaks
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -46,6 +49,8 @@ sealed class UiEvent {
         val template: Template,
         val problems: TemplateProblems,
     ) : UiEvent()
+
+    data object TemplateChanged : UiEvent()
 
     /** Emitted when user action is blocked by validation or other issue */
     data object ValidationFailed : UiEvent()
@@ -136,6 +141,13 @@ class CustomerIntakeViewModel(
 
     private val lastHandoffs = mutableMapOf<Handoff, HandoffStamp>()
 
+    // Each pending Text or Share holds the tapped form. Cancel all of them together on reset,
+    // without cancelling the privacy timer or other work in the ViewModel.
+    private val messageScope by lazy {
+        val parent = viewModelScope.coroutineContext
+        CoroutineScope(parent + SupervisorJob(parent.job))
+    }
+
     /** Goes up with every change to the form, so a tap can tell whether it repeats the one before. */
     private var formRevision = 0
     private var inactivityJob: Job? = null
@@ -200,7 +212,14 @@ class CustomerIntakeViewModel(
     }
 
     /** The timer keeps running: a paused app can still be in view, for example in split screen. */
-    fun onPause() = dropClearedForm()
+    fun onPause() {
+        cancelPendingMessageActions()
+        dropClearedForm()
+    }
+
+    internal fun cancelPendingMessageActions() {
+        messageScope.coroutineContext.cancelChildren()
+    }
 
     fun onResume() {
         // Back from the other app, so the next tap is a new request and not a double tap.
@@ -246,6 +265,8 @@ class CustomerIntakeViewModel(
     }
 
     private fun startEmptyForm(clearedForPrivacy: Boolean) {
+        cancelPendingMessageActions()
+        lastHandoffs.clear()
         inactivityJob?.cancel()
         inactivityJob = null
         formRevision++
@@ -453,51 +474,63 @@ class CustomerIntakeViewModel(
     }
 
     /** Uses one form snapshot for both the SMS recipient and message. */
-    fun onSmsClicked(navigator: Navigator) =
-        launchMessageAction(Handoff.SMS, requirePhone = true) { form, message ->
-            PhoneUtils.normalize(form.customerPhone)?.let { phone ->
-                if (!navigator.openSms(phone, message)) {
-                    // Nothing was opened, so the next tap is a new try and not a double tap.
-                    lastHandoffs.remove(Handoff.SMS)
-                    _uiEvent.emit(UiEvent.ActionFailed)
-                }
-            }
-        }
+    fun onSmsClicked(
+        navigator: Navigator,
+        confirmTemplate: (Template) -> Boolean = { true },
+    ) = launchMessageAction(Handoff.SMS, confirmTemplate) { form, message ->
+        PhoneUtils.normalize(form.customerPhone)?.let { navigator.openSms(it, message) } == true
+    }
 
-    fun onShareClicked(navigator: Navigator) =
-        launchMessageAction(Handoff.SHARE, requirePhone = false) { _, message ->
-            navigator.shareText(message)
-        }
+    fun onShareClicked(
+        navigator: Navigator,
+        confirmTemplate: (Template) -> Boolean = { true },
+    ) = launchMessageAction(Handoff.SHARE, confirmTemplate) { _, message -> navigator.shareText(message) }
 
     private fun launchMessageAction(
         handoff: Handoff,
-        requirePhone: Boolean,
-        perform: suspend (CustomerIntakeUiState, String) -> Unit,
+        confirmTemplate: (Template) -> Boolean,
+        open: (CustomerIntakeUiState, String) -> Boolean,
     ): Job {
         val form = _uiState.value
         val tappedRevision = formRevision
         recordUserActivity()
-        return viewModelScope.launch {
-            try {
-                val template = settingsStore.activeTemplateFlow.first()
-                val problems = TemplateProblems.of(template.content)
-                if (!problems.isEmpty) {
-                    _uiEvent.emit(UiEvent.TemplateBlocked(template, problems))
-                    return@launch
+        return messageScope.launch {
+            val settings =
+                try {
+                    settingsStore.getMessageSettings()
+                } catch (exception: IOException) {
+                    Log.e("CustomerIntakeViewModel", "Message settings unavailable: ${exception.javaClass.simpleName}")
+                    null
                 }
-                if (!validateInputs(form, tappedRevision, requirePhone, template)) {
-                    _uiEvent.emit(UiEvent.ValidationFailed)
-                    return@launch
-                }
-                if (isRepeatTap(handoff, tappedRevision, template)) return@launch
-                perform(form, generateMessage(template, form))
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: IOException) {
-                lastHandoffs.remove(handoff)
-                Log.e("CustomerIntakeViewModel", "Failed to prepare customer message", exception)
+            // A delayed read or failure may arrive before the foreground timer gets its turn.
+            ensureActive()
+            checkInactivityTimeout()
+            ensureActive()
+            if (settings == null) {
                 _uiEvent.emit(UiEvent.ActionFailed)
                 _uiEvent.emit(UiEvent.ShowToast(resourceProvider.getString(R.string.error_message_action_failed)))
+                return@launch
+            }
+            val template = settings.template
+            if (!confirmTemplate(template)) {
+                _uiEvent.emit(UiEvent.TemplateChanged)
+                return@launch
+            }
+            val problems = TemplateProblems.of(template.content)
+            if (!problems.isEmpty) {
+                _uiEvent.emit(UiEvent.TemplateBlocked(template, problems))
+                return@launch
+            }
+            if (!validateInputs(form, tappedRevision, handoff == Handoff.SMS, template)) {
+                _uiEvent.emit(UiEvent.ValidationFailed)
+                return@launch
+            }
+            if (isRepeatTap(handoff, tappedRevision, template)) return@launch
+            val message = MessageTemplate.generate(template.content, form.toCustomerData(), settings.profile)
+            if (!open(form, message)) {
+                // Nothing opened. A second tap must try again immediately.
+                lastHandoffs.remove(handoff)
+                _uiEvent.emit(UiEvent.ActionFailed)
             }
         }
     }
@@ -524,25 +557,6 @@ class CustomerIntakeViewModel(
             }
         }
         return result.canSubmit
-    }
-
-    /**
-     * Generates the welcome message from template and current UI state.
-     * Uses the {{ tech_signature }} placeholder if present in template.
-     * If placeholder is absent, signature is NOT added (user controls placement).
-     * @param template The template snapshot resolved by the caller, kept consistent with [validateInputs].
-     */
-    private suspend fun generateMessage(
-        template: Template,
-        form: CustomerIntakeUiState,
-    ): String {
-        val techProfile =
-            if (MessageTemplate.usesPlaceholder(template.content, MessageTemplate.KEY_TECH_SIGNATURE)) {
-                settingsStore.techProfileFlow.first()
-            } else {
-                null
-            }
-        return MessageTemplate.generate(template.content, form.toCustomerData(), techProfile)
     }
 
     private fun getWifiErrorMessage(result: WifiQrGenerator.ValidationResult): String? =

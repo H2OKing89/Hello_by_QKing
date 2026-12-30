@@ -221,7 +221,7 @@ internal class WifiQrPrintDocumentAdapter(
         callback: WriteResultCallback,
         exception: Exception,
     ) {
-        Log.e("WifiQrPrint", "Could not write Wi-Fi sign PDF", exception)
+        Log.e("WifiQrPrint", "Could not write Wi-Fi sign PDF: ${exception.javaClass.simpleName}")
         callback.onWriteFailed(errorMessage)
     }
 }

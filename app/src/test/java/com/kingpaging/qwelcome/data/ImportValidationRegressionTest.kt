@@ -36,9 +36,8 @@ class ImportValidationRegressionTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             val repository = ImportExportRepository(store, FakeResourceProvider(), dispatcher)
             val profile = TechProfile(name = "Technician", title = "Field Tech", dept = "Install")
-            coEvery { store.getTechProfile() } returns profile
-            coEvery { store.getAllTemplates() } returns listOf(template(DEFAULT_TEMPLATE_ID))
-            coEvery { store.getActiveTemplateId() } returns DEFAULT_TEMPLATE_ID
+            coEvery { store.getRestorableSettings() } returns
+                RestorableSettings(listOf(template(DEFAULT_TEMPLATE_ID)), DEFAULT_TEMPLATE_ID, profile)
 
             val exported = repository.exportFullBackup() as ExportResult.Success
             assertEquals(0, exported.templateCount)
@@ -123,13 +122,9 @@ class ImportValidationRegressionTest {
         runTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             val repository = ImportExportRepository(store, FakeResourceProvider(), dispatcher)
-            coEvery { store.getUserTemplates() } coAnswers {
+            coEvery { store.getRestorableSettings() } coAnswers {
                 assertEquals(dispatcher, currentCoroutineContext()[ContinuationInterceptor])
-                emptyList()
-            }
-            coEvery { store.getAllTemplates() } coAnswers {
-                assertEquals(dispatcher, currentCoroutineContext()[ContinuationInterceptor])
-                listOf(template())
+                RestorableSettings(listOf(template()), DEFAULT_TEMPLATE_ID, TechProfile())
             }
 
             val pack = TemplatePack(templates = listOf(template()))

@@ -241,6 +241,11 @@ private data class QrArtworkPreview(
     val failed: Boolean = false,
 )
 
+private fun failedPreview(exception: Exception): QrArtworkPreview {
+    Log.e("QrCodeBottomSheet", "QR artwork preview failed: ${exception.javaClass.simpleName}")
+    return QrArtworkPreview(failed = true)
+}
+
 @Composable
 private fun rememberQrArtworkPreview(request: WifiQrImageRequest): QrArtworkPreview {
     val labels = wifiQrArtworkLabels(androidx.compose.ui.platform.LocalResources.current)
@@ -258,14 +263,11 @@ private fun rememberQrArtworkPreview(request: WifiQrImageRequest): QrArtworkPrev
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: java.io.IOException) {
-            Log.e("QrCodeBottomSheet", "QR artwork preview failed", exception)
-            value = QrArtworkPreview(failed = true)
+            value = failedPreview(exception)
         } catch (exception: IllegalArgumentException) {
-            Log.e("QrCodeBottomSheet", "QR artwork preview failed", exception)
-            value = QrArtworkPreview(failed = true)
+            value = failedPreview(exception)
         } catch (exception: IllegalStateException) {
-            Log.e("QrCodeBottomSheet", "QR artwork preview failed", exception)
-            value = QrArtworkPreview(failed = true)
+            value = failedPreview(exception)
         } finally {
             // Also covers cancellation while the result is dispatched back to Main.
             pendingBitmap?.recycle()
@@ -287,7 +289,8 @@ private suspend fun runQrAction(
     } catch (exception: CancellationException) {
         throw exception
     } catch (exception: Exception) {
-        Log.e("QrCodeBottomSheet", "QR image action failed", exception)
+        // An external app's error may quote the credentials in the sign.
+        Log.e("QrCodeBottomSheet", "QR image action failed: ${exception.javaClass.simpleName}")
         haptic.failed()
         showMessage(context, if (exception is SecurityException) R.string.toast_permission_denied else messageRes)
     }

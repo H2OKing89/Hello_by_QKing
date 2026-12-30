@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
@@ -96,6 +97,21 @@ class CustomerIntakeHapticsTest {
         composeRule.waitUntil(TIMEOUT) { haptic.buzzes.isNotEmpty() }
         composeRule.waitForIdle()
         assertEquals(1, navigator.smsCalls.size)
+        assertEquals(listOf(HapticFeedbackType.Reject), haptic.buzzes)
+    }
+
+    @Test
+    fun shareThatFailsThenOpens_buzzesOnlyOnFailure() {
+        navigator.canOpenShareSheet = false
+        fillForm()
+        val share = composeRule.onNodeWithContentDescription(appContext.getString(R.string.action_share))
+
+        share.performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitUntil(TIMEOUT) { haptic.buzzes.isNotEmpty() }
+        navigator.canOpenShareSheet = true
+        share.performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitUntil(TIMEOUT) { navigator.shareCalls.size == 2 }
+        composeRule.waitForIdle()
         assertEquals(listOf(HapticFeedbackType.Reject), haptic.buzzes)
     }
 
