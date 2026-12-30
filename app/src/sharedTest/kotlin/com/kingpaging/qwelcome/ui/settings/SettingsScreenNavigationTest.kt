@@ -40,6 +40,7 @@ import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.testutil.onlyOnAPhone
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.viewmodel.settings.ProfileReadState
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -92,7 +93,7 @@ class SettingsScreenNavigationTest {
         composeRule.onAllNodes(hasSetTextAction()).assertCountEquals(0)
         openProfile()
 
-        nameField().assertTextContains("Avery")
+        nameField().assertTextContains("Jordan Example")
         assertEquals(0, externalBacks.get())
         composeRule.runOnIdle { assertEquals(emptyList<TechProfile>(), savedProfiles) }
     }
@@ -111,8 +112,8 @@ class SettingsScreenNavigationTest {
         nameField().assertTextContains("Jordan")
         composeRule.onAllNodesWithText(appContext.getString(R.string.action_save_profile)).assertCountEquals(0)
         composeRule.runOnIdle {
-            assertEquals(listOf(TechProfile("Jordan", "Fiber Technician", "Field Operations")), savedProfiles)
-            assertEquals("Jordan", suppliedState.value.profile.name)
+            assertEquals(listOf(TechProfile("Jordan", "Technician", "Example Fiber")), savedProfiles)
+            assertEquals(ProfileReadState.Ready(savedProfiles.single()), suppliedState.value.profile)
         }
         assertEquals(0, externalBacks.get())
     }
@@ -180,7 +181,7 @@ class SettingsScreenNavigationTest {
         suppliedState =
             mutableStateOf(
                 SettingsUiState(
-                    profile = TechProfile("Avery", "Fiber Technician", "Field Operations"),
+                    profile = ProfileReadState.Ready(TechProfile("Jordan Example", "Technician", "Example Fiber")),
                     privacySettings = PrivacySettings(),
                     appearance = Appearance(),
                     activeTemplate = Template(name = "Welcome", content = "Hello {{ customer_name }}, {{ ssid }}"),
@@ -201,9 +202,12 @@ class SettingsScreenNavigationTest {
                             onOpenExport = {},
                             onOpenImport = {},
                             onOpenTemplates = { templatesOpened.incrementAndGet() },
-                            onSaveProfile = {
-                                savedProfiles += it
-                                suppliedState.value = suppliedState.value.copy(profile = it)
+                            onReloadProfile = {},
+                            onSaveProfile = { edits ->
+                                val current = suppliedState.value.profile as ProfileReadState.Ready
+                                val saved = edits.applyTo(current.profile)
+                                savedProfiles += saved
+                                suppliedState.value = suppliedState.value.copy(profile = ProfileReadState.Ready(saved))
                             },
                             onSetScreenCaptureProtectionEnabled = {},
                             onSetMode = {},

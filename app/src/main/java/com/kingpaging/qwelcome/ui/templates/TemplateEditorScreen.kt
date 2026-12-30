@@ -2,6 +2,7 @@ package com.kingpaging.qwelcome.ui.templates
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.ui.window.Dialog
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorUiState
 
 @Suppress("FunctionNaming", "LongParameterList")
@@ -15,12 +16,14 @@ fun TemplateEditorScreen(
     onContentChange: (String) -> Unit,
     onNameErrorChange: (Int?) -> Unit,
     onToggleDiscardDialog: (Boolean) -> Unit,
+    onSaveCopy: () -> Unit,
+    onReload: () -> Unit,
+    onKeepEditing: () -> Unit,
 ) {
     val template = editorUiState.template ?: return
-    key(template.id) {
+    key(template.id, editorUiState.revision) {
         TemplateEditorContent(
             template = template,
-            defaultContent = template.content,
             editorUiState = editorUiState,
             onCreate = onCreate,
             onUpdate = onUpdate,
@@ -30,5 +33,11 @@ fun TemplateEditorScreen(
             onNameErrorChange = onNameErrorChange,
             onToggleDiscardDialog = onToggleDiscardDialog,
         )
+    }
+    editorUiState.conflict?.let { conflict ->
+        val busy = editorUiState.isSaving
+        Dialog(onDismissRequest = { if (!busy) onKeepEditing() }) {
+            TemplateConflictContent(conflict, busy, onSaveCopy, onReload, onKeepEditing)
+        }
     }
 }

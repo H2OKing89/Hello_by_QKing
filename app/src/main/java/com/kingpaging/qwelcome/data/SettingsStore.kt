@@ -2,12 +2,14 @@ package com.kingpaging.qwelcome.data
 
 import android.content.Context
 import android.util.Log
+import androidx.datastore.core.DataStore
 import com.kingpaging.qwelcome.R
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
+import java.time.Instant
 
 private const val TAG = "SettingsStore"
 
@@ -16,12 +18,33 @@ private const val TAG = "SettingsStore"
  */
 const val DEFAULT_TEMPLATE_ID = "default"
 
+/** Both parts of a customer message, read from the same version of the settings. */
+internal class MessageSettings(
+    val template: Template,
+    val profile: TechProfile,
+)
+
+internal data class TemplatePickerSettings(
+    val templates: List<Template>,
+    val activeTemplateId: String,
+)
+
 data class TemplateSelectionChange(
     val selectedTemplateId: String,
     val selectedLastUsedAt: Long,
     val previousActiveTemplateId: String,
     val previousSelectedLastUsedAt: Long?,
 )
+
+enum class TemplateEditConflict { CHANGED, DELETED, UNVERIFIED }
+
+internal fun Template?.editConflict(originalVersion: String?): TemplateEditConflict? =
+    when {
+        this == null -> TemplateEditConflict.DELETED
+        originalVersion == null -> TemplateEditConflict.UNVERIFIED
+        editVersion() != originalVersion -> TemplateEditConflict.CHANGED
+        else -> null
+    }
 
 sealed interface TemplateSelectionResult {
     data class Selected(
@@ -50,7 +73,7 @@ sealed interface TemplateSelectionResult {
 private fun Flow<UserPreferences>.catchIoException(errorMessage: String): Flow<UserPreferences> =
     catch { exception ->
         if (exception is IOException) {
-            Log.e(TAG, errorMessage, exception)
+            Log.e(TAG, "$errorMessage ${exception.javaClass.simpleName}")
             emit(UserPreferences.getDefaultInstance())
         } else {
             throw exception
@@ -78,7 +101,7 @@ internal fun Flow<UserPreferences>.readPrivacySettings(): Flow<PrivacySettings> 
         PrivacySettings.fromProto(preferences.privacySettings)
     }.catch { exception ->
         if (exception is IOException) {
-            Log.e(TAG, "Error reading privacy settings.", exception)
+            Log.e(TAG, "Error reading privacy settings: ${exception.javaClass.simpleName}")
             emit(
                 PrivacySettings(
                     screenCaptureProtectionEnabled = true,
@@ -94,6 +117,7 @@ internal fun Flow<UserPreferences>.readPrivacySettings(): Flow<PrivacySettings> 
  */
 class SettingsStore(
     private val context: Context,
+    private val dataStore: DataStore<UserPreferences> = context.protoDataStore,
     private val currentTimeMillis: () -> Long = System::currentTimeMillis,
 ) {
     /** The default template that ships with the app */
@@ -109,8 +133,6 @@ class SettingsStore(
     /** Public accessor for the default template content */
     val defaultTemplateContent: String
         get() = builtInDefaultTemplate.content
-
-    private val dataStore = context.protoDataStore
 
     // ========== Privacy Settings ==========
 
@@ -143,29 +165,42 @@ class SettingsStore(
 
     // ========== Tech Profile ==========
 
+    // An empty profile is a valid edit. A failed read must never become a draft that can be saved.
     val techProfileFlow: Flow<TechProfile> =
-        dataStore.data
-            .catchIoException("Error reading tech profile.")
-            .map { preferences -> TechProfile.fromProto(preferences.techProfile) }
+        dataStore.data.map { preferences -> TechProfile.fromProto(preferences.techProfile) }
 
-    suspend fun saveTechProfile(profile: TechProfile) {
+    suspend fun saveTechProfile(profile: TechProfile) =
+        updateTechProfile(ProfileEdits(profile.name, profile.title, profile.dept))
+
+    suspend fun updateTechProfile(edits: ProfileEdits) {
         dataStore.updateData { preferences ->
+            val updated = edits.applyTo(TechProfile.fromProto(preferences.techProfile))
             preferences
                 .toBuilder()
-                .setTechProfile(profile.toProto())
+                .setTechProfile(updated.toProto())
                 .build()
         }
     }
 
     suspend fun getTechProfile(): TechProfile = techProfileFlow.first()
 
-    suspend fun getRestorableSettings(): RestorableSettings =
-        dataStore.data
-            .catchIoException("Error reading what a backup would change.")
-            .first()
-            .toRestorableSettings()
+    // A failed read must stop export and restore review. An empty profile or library is a valid backup.
+    suspend fun getRestorableSettings(): RestorableSettings = dataStore.data.first().toRestorableSettings()
+
+    /** Never substitute the built-in message for a failed read. Only resolve the template we need. */
+    internal suspend fun getMessageSettings(): MessageSettings {
+        val prefs = dataStore.data.first()
+        val id = prefs.activeTemplateId.ifEmpty { DEFAULT_TEMPLATE_ID }
+        val template = prefs.findTemplate(id) ?: throw IOException("The selected template is missing.")
+        return MessageSettings(template, TechProfile.fromProto(prefs.techProfile))
+    }
 
     // ========== Templates ==========
+
+    internal val templatePickerFlow: Flow<TemplatePickerSettings> =
+        dataStore.data.map { prefs ->
+            TemplatePickerSettings(prefs.allTemplates(), prefs.activeTemplateId.ifEmpty { DEFAULT_TEMPLATE_ID })
+        }
 
     val userTemplatesFlow: Flow<List<Template>> =
         dataStore.data
@@ -208,7 +243,8 @@ class SettingsStore(
 
     suspend fun getTemplate(id: String): Template? {
         if (id == DEFAULT_TEMPLATE_ID) return builtInDefaultTemplate
-        return getUserTemplates().find { it.id == id }
+        // A failed reload must not look like a deletion to the editor.
+        return dataStore.data.first().findTemplate(id)
     }
 
     suspend fun getActiveTemplateId(): String = activeTemplateIdFlow.first()
@@ -298,6 +334,50 @@ class SettingsStore(
                     .also { restoredPreferences = it }
             }
         return updatedPreferences == restoredPreferences
+    }
+
+    /** Returns a conflict without writing, or null after committing the edit in its original position. */
+    internal suspend fun saveTemplateEdit(
+        id: String,
+        originalVersion: String?,
+        name: String,
+        content: String,
+    ): TemplateEditConflict? {
+        var conflict: TemplateEditConflict? = null
+        dataStore.updateData { preferences ->
+            val index = preferences.templatesList.indexOfFirst { it.id == id }
+            val current = preferences.templatesList.getOrNull(index)?.let { Template.fromProto(it) }
+            conflict = current.editConflict(originalVersion)
+            if (conflict != null || current == null) return@updateData preferences
+
+            val edited =
+                current.copy(
+                    name = name.trimTemplateName(),
+                    content = MessageTemplate.normalize(content),
+                    modifiedAt = Instant.now().toString(),
+                )
+            TemplateStructureValidation.requireValidUserTemplates(listOf(edited))
+            preferences.toBuilder().setTemplates(index, edited.toProto()).build()
+        }
+        return conflict
+    }
+
+    /** Save only the draft fields under a fresh ID. Choose a free name from the same library we append to. */
+    internal suspend fun saveTemplateCopy(
+        name: String,
+        content: String,
+    ): String {
+        var savedId: String? = null
+        dataStore.updateData { preferences ->
+            val taken = preferences.templatesList.mapTo(mutableSetOf()) { TemplateText.nameKey(it.name) }
+            taken += TemplateText.nameKey(builtInDefaultTemplate.name)
+            val free = freeTemplateName(name, taken) { " ($it)" }
+            val copy = Template.create(free, content)
+            TemplateStructureValidation.requireValidUserTemplates(listOf(copy))
+            savedId = copy.id
+            preferences.toBuilder().addTemplates(copy.toProto()).build()
+        }
+        return checkNotNull(savedId)
     }
 
     /** An edited template keeps its place in the menu, a new one goes to the end. */
@@ -407,10 +487,13 @@ class SettingsStore(
 
     private fun UserPreferences.toRestorableSettings() =
         RestorableSettings(
-            templates = listOf(builtInDefaultTemplate) + templatesList.map { Template.fromProto(it) },
+            templates = allTemplates(),
             inUseId = activeTemplateId.ifEmpty { DEFAULT_TEMPLATE_ID },
             profile = TechProfile.fromProto(techProfile),
         )
+
+    private fun UserPreferences.allTemplates(): List<Template> =
+        listOf(builtInDefaultTemplate) + templatesList.map { Template.fromProto(it) }
 
     private fun UserPreferences.findTemplate(templateId: String): Template? =
         when (templateId) {

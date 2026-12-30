@@ -3,10 +3,12 @@ package com.kingpaging.qwelcome
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -65,6 +67,28 @@ class OpenTemplateFileActivityTest {
             composeRule.onNodeWithText("Done").performClick()
             composeRule.waitUntil(5_000) { scenario.state == Lifecycle.State.DESTROYED }
         }
+    }
+
+    @Test
+    fun aProfileOnlyBackupGivesDirectionsAndNeverAppliesOrShowsTheProfile() {
+        val before = runBlocking { store.getRestorableSettings() }
+        open(ImportFixtureProvider.profileBackupUri(testContext)).use { scenario ->
+            waitFor("This backup has no custom templates")
+            composeRule.onNodeWithText("Backup & restore").assertIsDisplayed()
+            composeRule.onNodeWithText("open Settings in Hello", substring = true).assertIsDisplayed()
+            composeRule.onNodeWithText("Backup & restore, then Import a file", substring = true).assertIsDisplayed()
+            composeRule.onNodeWithText("Nothing was changed.").assertExists()
+            composeRule.onNodeWithText("No template found in this file").assertDoesNotExist()
+            composeRule.onNodeWithText("Jordan Example", substring = true).assertDoesNotExist()
+            composeRule.onNodeWithText("Add template").assertDoesNotExist()
+            composeRule.onNodeWithText("Confirm").assertDoesNotExist()
+
+            scenario.recreate()
+            waitFor("This backup has no custom templates")
+            composeRule.onNodeWithText("Close").performScrollTo().performClick()
+            composeRule.waitUntil(5_000) { scenario.state == Lifecycle.State.DESTROYED }
+        }
+        assertEquals(before, runBlocking { store.getRestorableSettings() })
     }
 
     @Test

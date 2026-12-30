@@ -85,7 +85,7 @@ internal object TemplateText {
             .replace(VARIABLE) { match -> "{{ ${match.groupValues[1].trim { it in SPACES || it == '\n' }} }}" }
 
     /** A name on one line, as it is stored and shown. */
-    fun cleanName(name: String): String = clean(name).replace(ANY_SPACE, " ").trim().takeCodePoints()
+    fun cleanName(name: String): String = clean(name).replace(ANY_SPACE, " ").trimTemplateName()
 
     /** The same for two names that look the same in a list; empty when nothing of the name can be seen. */
     fun nameKey(name: String): String =

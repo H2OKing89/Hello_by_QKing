@@ -5,7 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -74,6 +74,30 @@ class ImportConfirmStepTest {
         composeRule.onNodeWithText(unchanged.content.asShown()).assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.add_show_text)).performScrollTo().performClick()
         composeRule.onNodeWithText(unchanged.content.asShown()).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun profileOnlyReviewExplainsTheProfileAndSelectionWithoutReferringToAMissingList() {
+        setReview(
+            ImportValidationResult.ValidFullBackup(
+                backup =
+                    FullBackup(
+                        techProfile = ExportedTechProfile(name = "Jordan Example"),
+                        templates = emptyList(),
+                    ),
+                review = BackupReview(profile = BackupChange.REPLACES, nameInUseAfterwards = "Default"),
+                warnings = emptyList(),
+            ),
+        )
+
+        composeRule.onNodeWithText("Look through the list", substring = true).assertDoesNotExist()
+        listOf(
+            "This backup has no custom templates.",
+            "Your profile becomes: Jordan Example",
+            "Message in use afterwards",
+            "Default",
+            "Confirm",
+        ).forEach { composeRule.onNodeWithText(it, substring = true).performScrollTo().assertIsDisplayed() }
     }
 
     @Test

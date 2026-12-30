@@ -8,6 +8,21 @@ import org.junit.Test
 
 class CustomerIntakeUiStateTest {
     @Test
+    fun `diagnostics omit every form field and any details quoted in errors`() {
+        val form =
+            CustomerIntakeUiState(
+                customerName = "Jordan Example",
+                customerPhone = "(502) 555-0123",
+                accountNumber = "000111",
+                ssid = "Example-Home-5G",
+                password = "fiber-demo-2026",
+            )
+
+        assertEquals("CustomerIntakeUiState(<redacted>)", form.copy(ssidError = form.ssid).toString())
+        assertEquals("CustomerData(<redacted>)", form.toCustomerData().toString())
+    }
+
+    @Test
     fun `all caps customer names are formatted for messages`() {
         val names =
             mapOf(

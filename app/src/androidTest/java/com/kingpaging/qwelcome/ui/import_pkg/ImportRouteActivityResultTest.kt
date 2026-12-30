@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.intent.Intents.init
@@ -23,11 +24,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kingpaging.qwelcome.QWelcomeApplication
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.testutil.ImportFixtureProvider
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesViewModel
+import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
@@ -78,6 +82,38 @@ class ImportRouteActivityResultTest {
 
         composeRule.onNodeWithText("Fixture Template").assertIsDisplayed()
         intended(hasAction(Intent.ACTION_OPEN_DOCUMENT), times(1))
+    }
+
+    @Test
+    fun profileOnlyBackupIsReviewedInSettingsAndRestoredOnlyAfterConfirm() {
+        val application = ApplicationProvider.getApplicationContext<QWelcomeApplication>()
+        val store = application.appContainer.settingsStore
+        val before = runBlocking { store.getRestorableSettings() }
+        val uri = ImportFixtureProvider.profileBackupUri(InstrumentationRegistry.getInstrumentation().context)
+        intending(hasAction(Intent.ACTION_OPEN_DOCUMENT))
+            .respondWith(ActivityResult(Activity.RESULT_OK, Intent().setData(uri)))
+        try {
+            runBlocking { store.saveTechProfile(TechProfile()) }
+            composeRule.onNodeWithText("Select file").performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText("Ready to import").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Jordan Example", substring = true).performScrollTo().assertIsDisplayed()
+            assertEquals(TechProfile(), runBlocking { store.getTechProfile() })
+
+            composeRule.onNodeWithText("Confirm").performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText("Your backup has been restored.").fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals(TechProfile(name = "Jordan Example"), runBlocking { store.getTechProfile() })
+            assertEquals(before.templates, runBlocking { store.getRestorableSettings() }.templates)
+            intended(hasAction(Intent.ACTION_OPEN_DOCUMENT), times(1))
+        } finally {
+            runBlocking {
+                store.saveTechProfile(before.profile)
+                store.setActiveTemplate(before.inUseId)
+            }
+        }
     }
 
     @Test

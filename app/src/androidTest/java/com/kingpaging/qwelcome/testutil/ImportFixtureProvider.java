@@ -17,7 +17,15 @@ public final class ImportFixtureProvider extends ContentProvider {
         return Uri.parse("content://" + testContext.getPackageName() + ".importfixture/template-pack.json");
     }
 
-        private static final String TEMPLATE_PACK_JSON =
+    public static Uri profileBackupUri(Context testContext) {
+        return Uri.parse("content://" + testContext.getPackageName() + ".importfixture/profile-only.json");
+    }
+
+    private static final String PROFILE_ONLY_BACKUP =
+            "{\"schemaVersion\":1,\"kind\":\"full-backup\","
+                    + "\"techProfile\":{\"name\":\"Jordan Example\"},\"templates\":[]}";
+
+    private static final String TEMPLATE_PACK_JSON =
                 "{"
                         + "\"schemaVersion\":1,"
                         + "\"kind\":\"template-pack\","
@@ -46,7 +54,12 @@ public final class ImportFixtureProvider extends ContentProvider {
 
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) {
-        if (!contentUri(getContext()).equals(uri)) {
+        final String content;
+        if (contentUri(getContext()).equals(uri)) {
+            content = TEMPLATE_PACK_JSON;
+        } else if (profileBackupUri(getContext()).equals(uri)) {
+            content = PROFILE_ONLY_BACKUP;
+        } else {
             throw new IllegalArgumentException("Unexpected URI: " + uri);
         }
         if (!"r".equals(mode)) {
@@ -57,7 +70,7 @@ public final class ImportFixtureProvider extends ContentProvider {
         try {
             ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
             try (OutputStream outputStream = new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])) {
-                outputStream.write(TEMPLATE_PACK_JSON.getBytes(StandardCharsets.UTF_8));
+                outputStream.write(content.getBytes(StandardCharsets.UTF_8));
             }
             return pipe[0];
         } catch (IOException exception) {

@@ -7,7 +7,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.kingpaging.qwelcome.QWelcomeApplication
 import com.kingpaging.qwelcome.testutil.ImportFixtureProvider
 import com.kingpaging.qwelcome.viewmodel.export.ExportEvent
-import com.kingpaging.qwelcome.viewmodel.export.ExportType
 import com.kingpaging.qwelcome.viewmodel.export.ExportViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -50,17 +49,38 @@ class BackupFileTest {
     @Test
     fun shortBackupSavedOverALongerOne_canBeImported() =
         runBlocking {
-            assertEquals(ExportEvent.FileSaved(ExportType.FULL_BACKUP), saveFullBackup(Uri.fromFile(file)))
+            assertEquals(ExportEvent.FileSaved, saveFullBackup(Uri.fromFile(file)))
             val longerSize = file.length()
             templates.drop(1).forEach { settingsStore.deleteTemplate(it.id) }
 
-            assertEquals(ExportEvent.FileSaved(ExportType.FULL_BACKUP), saveFullBackup(Uri.fromFile(file)))
+            assertEquals(ExportEvent.FileSaved, saveFullBackup(Uri.fromFile(file)))
 
             val result = repository.validateImport(file.readText())
             assertTrue("$result", result is ImportValidationResult.ValidFullBackup)
             val ids = (result as ImportValidationResult.ValidFullBackup).backup.templates.map { it.id }
             assertEquals(listOf(templates.first().id), ids.filter { it.startsWith("backup-file-test") })
             assertTrue(file.length() < longerSize)
+        }
+
+    @Test
+    fun pickerKeepsTheOriginalSnapshotAndTheNextSaveReadsChanges() =
+        runBlocking {
+            val viewModel =
+                ExportViewModel(repository, application.appContainer.sharedFiles, application.contentResolver)
+            withTimeout(5_000) {
+                repeat(2) { attempt ->
+                    viewModel.onSaveToFileRequested()
+                    viewModel.onEventHandled(viewModel.events.first() as ExportEvent.RequestFileSave)
+                    if (attempt == 0) settingsStore.deleteTemplate(templates.last().id)
+                    viewModel.savePendingFileExport(Uri.fromFile(file))
+                    val result = viewModel.events.first()
+                    assertEquals(ExportEvent.FileSaved, result)
+                    viewModel.onEventHandled(result)
+
+                    val validated = repository.validateImport(file.readText()) as ImportValidationResult.ValidFullBackup
+                    assertEquals(attempt == 0, validated.backup.templates.any { it.id == templates.last().id })
+                }
+            }
         }
 
     @Test
@@ -76,13 +96,8 @@ class BackupFileTest {
         runBlocking {
             val viewModel =
                 ExportViewModel(repository, application.appContainer.sharedFiles, application.contentResolver)
-            viewModel.exportFullBackup()
-            withTimeout(5_000) {
-                viewModel.uiState.first { it.lastExportedJson != null }
-                viewModel.onShareRequested().join()
-            }
-
-            val shared = viewModel.events.first() as ExportEvent.ShareReady
+            viewModel.onShareRequested()
+            val shared = withTimeout(5_000) { viewModel.events.first() } as ExportEvent.ShareReady
             assertTrue(shared.fileName, shared.fileName.matches(Regex("Hello-by-QKing-backup_[0-9_-]+\\.json")))
             assertEquals(shared.fileName, shared.uri.lastPathSegment)
             val text =
@@ -100,12 +115,11 @@ class BackupFileTest {
 
     private suspend fun saveFullBackup(uri: Uri): ExportEvent {
         val viewModel = ExportViewModel(repository, application.appContainer.sharedFiles, application.contentResolver)
-        viewModel.exportFullBackup()
         return withTimeout(5_000) {
-            viewModel.uiState.first { it.lastExportedJson != null }
-            viewModel.onSaveToFileRequested().join()
+            viewModel.onSaveToFileRequested()
+            viewModel.onEventHandled(viewModel.events.first() as ExportEvent.RequestFileSave)
             viewModel.savePendingFileExport(uri)
-            viewModel.events.first { it is ExportEvent.FileSaved || it is ExportEvent.FileSaveFailed }
+            viewModel.events.first()
         }
     }
 }

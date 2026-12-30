@@ -564,6 +564,7 @@ class CustomerIntakeScreenTest {
     private fun noOpCustomerIntakeActions() =
         CustomerIntakeActions(
             onDismissQr = {},
+            isQrVisitActive = { true },
             onClearForm = {},
             onTemplateSelected = {},
             onCustomerNameChanged = {},

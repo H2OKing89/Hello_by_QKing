@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.di.LocalSettingsViewModel
+import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.ui.components.failed
 import com.kingpaging.qwelcome.ui.components.worked
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsEvent
@@ -35,10 +36,11 @@ fun SettingsRoute(
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val currentProfile by viewModel.techProfile.collectAsStateWithLifecycle()
+    val profileState by viewModel.profileState.collectAsStateWithLifecycle()
     val privacySettings by viewModel.privacySettings.collectAsStateWithLifecycle()
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
-    val activeTemplate by viewModel.activeTemplate.collectAsStateWithLifecycle()
+    val templates = LocalTemplateSelectionViewModel.current
+    val selection by templates.uiState.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val noBrowserMessage = stringResource(R.string.toast_no_browser)
 
@@ -83,10 +85,10 @@ fun SettingsRoute(
     SettingsScreen(
         uiState =
             SettingsUiState(
-                profile = currentProfile,
+                profile = profileState,
                 privacySettings = privacySettings,
                 appearance = appearance,
-                activeTemplate = activeTemplate,
+                activeTemplate = selection.activeTemplate,
                 updateState = updateState,
                 currentVersion = viewModel.currentVersion,
             ),
@@ -94,6 +96,10 @@ fun SettingsRoute(
         onOpenExport = onOpenExport,
         onOpenImport = onOpenImport,
         onOpenTemplates = onOpenTemplates,
+        onReloadProfile = {
+            viewModel.retryLoadingProfile()
+            templates.retryLoadingTemplates()
+        },
         onSaveProfile = viewModel::save,
         onSetScreenCaptureProtectionEnabled = viewModel::setScreenCaptureProtectionEnabled,
         onSetMode = viewModel::setMode,

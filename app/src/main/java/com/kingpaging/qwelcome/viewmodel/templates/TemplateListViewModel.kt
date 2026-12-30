@@ -33,28 +33,6 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "TemplateListViewModel"
 
-internal fun filterAndOrderTemplates(
-    templates: List<Template>,
-    activeTemplateId: String,
-    searchQuery: String,
-    templateLastUsedAt: Map<String, Long> = emptyMap(),
-): List<Template> {
-    val query = searchQuery.trim()
-    val matchingTemplates =
-        templates.filter { template ->
-            query.isEmpty() ||
-                template.name.contains(query, ignoreCase = true) ||
-                template.content.contains(query, ignoreCase = true)
-        }
-    return matchingTemplates
-        .withIndex()
-        .sortedWith(
-            compareByDescending<IndexedValue<Template>> { it.value.id == activeTemplateId }
-                .thenByDescending { templateLastUsedAt[it.value.id] ?: Long.MIN_VALUE }
-                .thenBy { it.index },
-        ).map { it.value }
-}
-
 /**
  * UI state for the template list screen.
  */
@@ -301,8 +279,12 @@ class TemplateListViewModel(
     ) {
         viewModelScope.launch {
             try {
-                val templates = settingsStore.getUserTemplates().filter { it.id in templateIds }
-                if (templates.isEmpty()) return@launch emitError(R.string.error_template_not_found)
+                val requested = templateIds.toSet()
+                val templates = settingsStore.getUserTemplates().filter { it.id in requested }
+                // A deletion in another window must not silently turn a selection into a smaller file.
+                if (templates.isEmpty() || templates.size != requested.size) {
+                    return@launch emitError(R.string.share_selection_changed)
+                }
                 // Hello on the other phone refuses more than this, so it must not leave.
                 val isTooBig =
                     templates.size > MAX_SHARED_TEMPLATES ||

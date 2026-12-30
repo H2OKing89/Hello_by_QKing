@@ -64,6 +64,40 @@ class SharedTemplateReaderTest {
     }
 
     @Test
+    fun pasted_indentation_never_changes_spaces_inside_the_message() {
+        val content = "Hello {{ customer_name }}, \"Guest\u00A0network\" {{ ssid }}\u00A0\\"
+        val message = mine.copy(content = content)
+        val exports =
+            listOf(
+                json.encodeToString(TemplatePack.create(listOf(message))),
+                json.encodeToString(FullBackup.create(TechProfile(), listOf(message))),
+            )
+        exports.forEach { export ->
+            val paste = export.replace("\n ", "\n\u00A0")
+            assertEquals(content, templates(paste).templates.single().content)
+        }
+    }
+
+    @Test
+    fun profile_only_backup_is_distinct_from_an_empty_template_pack() {
+        val profileOnly = FullBackup.create(TechProfile(name = "Jordan Example"), emptyList())
+        val emptyPack = json.encodeToString(TemplatePack.create(emptyList()))
+
+        assertEquals(SharedRead.Unusable.NOT_FOUND, reader.read(emptyPack))
+        assertEquals(SharedRead.BackupWithoutTemplates, reader.read(json.encodeToString(profileOnly)))
+        val blankProfile = FullBackup.create(TechProfile(), emptyList())
+        assertEquals(SharedRead.BackupWithoutTemplates, reader.read(json.encodeToString(blankProfile)))
+    }
+
+    @Test
+    fun an_incomplete_backup_cannot_offer_profile_recovery() {
+        val missingProfile = """{"schemaVersion":1,"kind":"full-backup","templates":[]}"""
+        assertEquals(SharedRead.Unusable.DAMAGED, reader.read(missingProfile))
+        val unknownFormat = missingProfile.replace("schemaVersion\":1", "schemaVersion\":9")
+        assertEquals(SharedRead.Unusable.NEWER, reader.read(unknownFormat))
+    }
+
+    @Test
     fun a_shared_file_can_be_read_by_2_8_0_and_tells_nothing_private() {
         val shared = json.encodeToString(TemplatePack.create(listOf(mine).map { it.forSharing() }))
         assertEquals(listOf(mine.name), json.decodeFromString<TemplatePack>(shared).templates.map { it.name })

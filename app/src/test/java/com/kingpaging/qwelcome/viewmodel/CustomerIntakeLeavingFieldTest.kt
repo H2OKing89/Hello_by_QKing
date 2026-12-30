@@ -2,7 +2,9 @@ package com.kingpaging.qwelcome.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.MessageSettings
 import com.kingpaging.qwelcome.data.SettingsStore
+import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.testutil.FakeNavigator
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
@@ -11,11 +13,10 @@ import com.kingpaging.qwelcome.testutil.MainDispatcherRule
 import com.kingpaging.qwelcome.ui.CustomerIntakeUiState
 import com.kingpaging.qwelcome.ui.IntakeField
 import com.kingpaging.qwelcome.util.PhoneUtils
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -167,7 +168,9 @@ class CustomerIntakeLeavingFieldTest {
         runTest {
             listOf(true, false).forEach { onlyLeft ->
                 val template = CompletableDeferred<Template>()
-                every { mockStore.activeTemplateFlow } returns flow { emit(template.await()) }
+                coEvery { mockStore.getMessageSettings() } coAnswers {
+                    MessageSettings(template.await(), TechProfile())
+                }
                 vm.onCustomerNameChanged("")
                 vm.onCustomerPhoneChanged("5025550123")
 
@@ -186,7 +189,9 @@ class CustomerIntakeLeavingFieldTest {
     fun `a message still being prepared does not take away what the QR code needs`() =
         runTest {
             val template = CompletableDeferred<Template>()
-            every { mockStore.activeTemplateFlow } returns flow { emit(template.await()) }
+            coEvery { mockStore.getMessageSettings() } coAnswers {
+                MessageSettings(template.await(), TechProfile())
+            }
             vm.onCustomerNameChanged("Jordan Example")
             vm.onSsidChanged("Example-Home-5G")
 
@@ -204,7 +209,9 @@ class CustomerIntakeLeavingFieldTest {
     fun `errors of the empty form do not reach the one that Undo brings back`() =
         runTest {
             val template = CompletableDeferred<Template>()
-            every { mockStore.activeTemplateFlow } returns flow { emit(template.await()) }
+            coEvery { mockStore.getMessageSettings() } coAnswers {
+                MessageSettings(template.await(), TechProfile())
+            }
             vm.onCustomerNameChanged("Jordan Example")
             val undo = checkNotNull(vm.clearFormWithUndo())
 

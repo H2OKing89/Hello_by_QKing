@@ -1,6 +1,7 @@
 package com.kingpaging.qwelcome.ui
 
 import android.content.Context
+import android.content.res.Resources
 import android.os.Build
 import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
@@ -15,10 +16,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -26,17 +29,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.ui.components.IconMessage
 import com.kingpaging.qwelcome.ui.components.LineIcon
 import com.kingpaging.qwelcome.ui.components.failed
-import com.kingpaging.qwelcome.util.AndroidResourceProvider
+import com.kingpaging.qwelcome.ui.templates.SavedTemplate
+import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.UiEvent
-import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionEvent
+import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @Suppress("FunctionNaming", "LongMethod")
@@ -45,6 +49,9 @@ fun CustomerIntakeRoute(
     onOpenSettings: () -> Unit,
     onOpenTemplates: () -> Unit = {},
     onPasteTemplate: () -> Unit = {},
+    onFixTemplate: (String) -> Unit = {},
+    repairedTemplate: SavedTemplate? = null,
+    onRepairShown: () -> Unit = {},
 ) {
     val customerIntakeViewModel = LocalCustomerIntakeViewModel.current
     val templateSelectionViewModel = LocalTemplateSelectionViewModel.current
@@ -54,23 +61,39 @@ fun CustomerIntakeRoute(
     val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by customerIntakeViewModel.uiState.collectAsStateWithLifecycle()
-    val formNumber by customerIntakeViewModel.formNumber.collectAsStateWithLifecycle()
+    // A delayed QR handoff must keep the number of the visit that opened it.
+    val formNumber = customerIntakeViewModel.formNumber.collectAsStateWithLifecycle().value
     val templateUiState by templateSelectionViewModel.uiState.collectAsStateWithLifecycle()
+    val shownTemplate = templateUiState.activeTemplate
     val formFocusTargets = remember { CustomerFormFocusTargets() }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val activity = LocalActivity.current
     var undoJob by remember { mutableStateOf<Job?>(null) }
+    val currentOnFixTemplate by rememberUpdatedState(onFixTemplate)
+    val templateMessages =
+        remember(context, haptic, customerIntakeViewModel) {
+            IntakeTemplateMessages(
+                context,
+                scope,
+                snackbarHostState,
+                haptic,
+                keepCurrentBar = {
+                    undoJob?.isActive == true || customerIntakeViewModel.uiState.value.clearedForPrivacy
+                },
+                onFix = { currentOnFixTemplate(it) },
+            )
+        }
 
-    suspend fun showTemplateMessage(message: String) {
-        haptic.failed()
-        if (undoJob?.isActive == true || uiState.clearedForPrivacy) {
-            // These two keep the bar. Closing it would drop the previous customer's details for good, or
-            // count as having read why the form is empty.
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-        } else {
-            snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Long)
+    fun selectTemplate(id: String) {
+        customerIntakeViewModel.recordUserActivity()
+        templateSelectionViewModel.selectTemplate(id)
+    }
+
+    LaunchedEffect(repairedTemplate, templateUiState.isLoading) {
+        if (repairedTemplate != null && !templateUiState.isLoading) {
+            templateMessages.repaired(repairedTemplate, templateSelectionViewModel.uiState, ::selectTemplate)
+            onRepairShown()
         }
     }
 
@@ -79,13 +102,18 @@ fun CustomerIntakeRoute(
     LaunchedEffect(uiState.hasCustomerData) {
         if (uiState.hasCustomerData) undoJob?.cancel()
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { undoJob?.cancel() }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        undoJob?.cancel()
+        templateMessages.dismiss()
+    }
 
     // Only in front of the technician, and only over once it had its time: a message sent while the app
     // is coming back is lost before anyone sees it. Typing the next detail takes it away at once.
-    LaunchedEffect(uiState.clearedForPrivacy, lifecycleOwner) {
-        if (uiState.clearedForPrivacy) {
+    val canShowPrivacyNotice = uiState.clearedForPrivacy && LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(canShowPrivacyNotice, lifecycleOwner) {
+        if (canShowPrivacyNotice) {
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                templateMessages.dismiss()
                 snackbarHostState.currentSnackbarData?.dismiss()
                 snackbarHostState.showSnackbar(
                     IconMessage(resources.getString(R.string.intake_cleared_for_privacy), LineIcon.SHIELD),
@@ -100,7 +128,74 @@ fun CustomerIntakeRoute(
         activity?.moveTaskToBack(true)
     }
 
-    LaunchedEffect(customerIntakeViewModel, lifecycleOwner) {
+    CollectIntakeEvents(customerIntakeViewModel, templateSelectionViewModel, templateMessages, formFocusTargets)
+
+    CustomerIntakeScreen(
+        uiState = uiState,
+        formNumber = formNumber,
+        templateUiState = templateUiState,
+        snackbarHostState = snackbarHostState,
+        formFocusTargets = formFocusTargets,
+        actions =
+            CustomerIntakeActions(
+                onDismissQr = { customerIntakeViewModel.setShowQrSheet(false) },
+                isQrVisitActive = { customerIntakeViewModel.isQrVisitActive(formNumber) },
+                onClearForm = {
+                    templateMessages.dismiss()
+                    customerIntakeViewModel.clearFormWithUndo()?.let { undoToken ->
+                        undoJob?.cancel()
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        undoJob =
+                            scope.launch {
+                                try {
+                                    snackbarHostState.offerClearUndo(resources) {
+                                        customerIntakeViewModel.undoClearForm(undoToken)
+                                    }
+                                } finally {
+                                    customerIntakeViewModel.discardClearFormUndo(undoToken)
+                                }
+                            }
+                    }
+                },
+                onTemplateSelected = {
+                    templateMessages.dismiss()
+                    selectTemplate(it)
+                },
+                onCustomerNameChanged = customerIntakeViewModel::onCustomerNameChanged,
+                onCustomerPhoneChanged = customerIntakeViewModel::onCustomerPhoneChanged,
+                onSsidChanged = customerIntakeViewModel::onSsidChanged,
+                onSecurityTypeChanged = customerIntakeViewModel::onSecurityTypeChanged,
+                onHiddenNetworkChanged = customerIntakeViewModel::onHiddenNetworkChanged,
+                onPasswordChanged = customerIntakeViewModel::onPasswordChanged,
+                onPasswordVisibilityToggle = customerIntakeViewModel::onPasswordVisibilityToggled,
+                onAccountNumberChanged = customerIntakeViewModel::onAccountNumberChanged,
+                // Not the uiState of this screen: that one is still from before the paste.
+                onPasted = { formFocusTargets.moveOn(customerIntakeViewModel.uiState.value, pasted = it, context) },
+                onFieldLeft = customerIntakeViewModel::onFieldLeft,
+                onSmsClick = { customerIntakeViewModel.onSmsClicked(navigator) { shownTemplate.matches(it) } },
+                onShareClick = { customerIntakeViewModel.onShareClicked(navigator) { shownTemplate.matches(it) } },
+                onShowQr = customerIntakeViewModel::onShowQrClicked,
+            ),
+        onOpenSettings = onOpenSettings,
+        onOpenTemplates = onOpenTemplates,
+        onPasteTemplate = onPasteTemplate,
+        onReloadTemplates = templateSelectionViewModel::retryLoadingTemplates,
+    )
+}
+
+@Composable
+private fun CollectIntakeEvents(
+    customerIntakeViewModel: CustomerIntakeViewModel,
+    templateSelectionViewModel: TemplateSelectionViewModel,
+    templateMessages: IntakeTemplateMessages,
+    formFocusTargets: CustomerFormFocusTargets,
+) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val haptic = LocalHapticFeedback.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(customerIntakeViewModel, lifecycleOwner, resources, templateMessages) {
         customerIntakeViewModel.uiEvent
             .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
             .collect { event ->
@@ -108,7 +203,12 @@ fun CustomerIntakeRoute(
                     is UiEvent.ShowToast -> {
                         Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                     }
-                    is UiEvent.TemplateBlocked -> launch { showTemplateMessage(event.toMessage(context)) }
+                    is UiEvent.TemplateBlocked ->
+                        templateMessages.blocked(R.string.error_template_cannot_send, event.template, event.problems)
+                    UiEvent.TemplateChanged -> {
+                        templateSelectionViewModel.retryLoadingTemplates()
+                        templateMessages.error(resources.getString(R.string.error_intake_template_changed))
+                    }
                     is UiEvent.ValidationFailed -> {
                         haptic.failed()
                         formFocusTargets.firstInvalid(customerIntakeViewModel.uiState.value)?.show()
@@ -122,71 +222,28 @@ fun CustomerIntakeRoute(
             }
     }
 
-    LaunchedEffect(templateSelectionViewModel, lifecycleOwner) {
+    LaunchedEffect(templateSelectionViewModel, lifecycleOwner, templateMessages) {
         templateSelectionViewModel
             .events
             .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
-            // A newer message replaces the one on screen instead of queueing behind it.
-            .collectLatest { event ->
-                showTemplateMessage(event.toMessage(context))
-            }
+            .collect(templateMessages::onSelectionEvent)
     }
+}
 
-    CustomerIntakeScreen(
-        uiState = uiState,
-        formNumber = formNumber,
-        templateUiState = templateUiState,
-        snackbarHostState = snackbarHostState,
-        formFocusTargets = formFocusTargets,
-        actions =
-            CustomerIntakeActions(
-                onDismissQr = { customerIntakeViewModel.setShowQrSheet(false) },
-                onClearForm = {
-                    customerIntakeViewModel.clearFormWithUndo()?.let { undoToken ->
-                        undoJob?.cancel()
-                        snackbarHostState.currentSnackbarData?.dismiss()
-                        undoJob =
-                            scope.launch {
-                                try {
-                                    val result =
-                                        snackbarHostState.showSnackbar(
-                                            message = resources.getString(R.string.toast_form_cleared),
-                                            actionLabel = resources.getString(R.string.action_undo),
-                                            duration = SnackbarDuration.Long,
-                                        )
-                                    if (result == SnackbarResult.ActionPerformed) {
-                                        customerIntakeViewModel.undoClearForm(undoToken)
-                                    }
-                                } finally {
-                                    customerIntakeViewModel.discardClearFormUndo(undoToken)
-                                }
-                            }
-                    }
-                },
-                onTemplateSelected = {
-                    // Choosing a template is part of filling in the form, here and in the library.
-                    customerIntakeViewModel.recordUserActivity()
-                    templateSelectionViewModel.selectTemplate(it)
-                },
-                onCustomerNameChanged = customerIntakeViewModel::onCustomerNameChanged,
-                onCustomerPhoneChanged = customerIntakeViewModel::onCustomerPhoneChanged,
-                onSsidChanged = customerIntakeViewModel::onSsidChanged,
-                onSecurityTypeChanged = customerIntakeViewModel::onSecurityTypeChanged,
-                onHiddenNetworkChanged = customerIntakeViewModel::onHiddenNetworkChanged,
-                onPasswordChanged = customerIntakeViewModel::onPasswordChanged,
-                onPasswordVisibilityToggle = customerIntakeViewModel::onPasswordVisibilityToggled,
-                onAccountNumberChanged = customerIntakeViewModel::onAccountNumberChanged,
-                // Not the uiState of this screen: that one is still from before the paste.
-                onPasted = { formFocusTargets.moveOn(customerIntakeViewModel.uiState.value, pasted = it, context) },
-                onFieldLeft = customerIntakeViewModel::onFieldLeft,
-                onSmsClick = { customerIntakeViewModel.onSmsClicked(navigator) },
-                onShareClick = { customerIntakeViewModel.onShareClicked(navigator) },
-                onShowQr = customerIntakeViewModel::onShowQrClicked,
-            ),
-        onOpenSettings = onOpenSettings,
-        onOpenTemplates = onOpenTemplates,
-        onPasteTemplate = onPasteTemplate,
-    )
+private fun Template?.matches(actual: Template): Boolean =
+    this?.id == actual.id && name == actual.name && content == actual.content
+
+private suspend fun SnackbarHostState.offerClearUndo(
+    resources: Resources,
+    onUndo: () -> Unit,
+) {
+    val result =
+        showSnackbar(
+            message = resources.getString(R.string.toast_form_cleared),
+            actionLabel = resources.getString(R.string.action_undo),
+            duration = SnackbarDuration.Long,
+        )
+    if (result == SnackbarResult.ActionPerformed) onUndo()
 }
 
 private suspend fun FormFieldFocusTarget.show() {
@@ -204,21 +261,3 @@ private fun CustomerFormFocusTargets.moveOn(
     if (accessibility?.isTouchExplorationEnabled == true) return
     form.fieldToFillAfter(pasted)?.let { of(it).focusRequester.requestFocus() }
 }
-
-private fun TemplateSelectionEvent.toMessage(context: Context): String =
-    when (this) {
-        is TemplateSelectionEvent.Error -> message
-        is TemplateSelectionEvent.SelectionBlocked ->
-            context.getString(
-                R.string.error_template_cannot_use,
-                template.name,
-                problems.describe(AndroidResourceProvider(context)),
-            )
-    }
-
-private fun UiEvent.TemplateBlocked.toMessage(context: Context): String =
-    context.getString(
-        R.string.error_template_cannot_send,
-        template.name,
-        problems.describe(AndroidResourceProvider(context)),
-    )

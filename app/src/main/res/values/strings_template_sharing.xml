@@ -73,6 +73,8 @@
     <!-- When nothing can be added -->
     <string name="add_not_found_text">No template found in what you copied</string>
     <string name="add_not_found_text_help">Hold the message in the chat, tap Copy, and come back. The whole message is needed, from “Hello by QKing template” to “End of template”.</string>
+    <string name="add_backup_no_templates">This backup has no custom templates</string>
+    <string name="add_backup_help">To review the backup and restore any saved profile, open Settings in Hello. Tap Backup &amp; restore, then Import a file. Choose the file or paste the backup there.</string>
     <string name="add_not_found_file">No template found in this file</string>
     <string name="add_damaged_text">This text is damaged or incomplete</string>
     <string name="add_damaged_file">This file is damaged or incomplete</string>
@@ -94,6 +96,18 @@
     <string name="action_share_more">Share…</string>
     <string name="share_templates_title">Share templates</string>
     <string name="share_templates_hint">Everything you typed into a template goes with it.</string>
+    <plurals name="share_selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="share_hidden_count">
+        <item quantity="one">%1$d hidden by search</item>
+        <item quantity="other">%1$d hidden by search</item>
+    </plurals>
+    <string name="share_search_short">Search</string>
+    <string name="share_no_matches">No matches. Clear search to see all templates.</string>
+    <string name="share_no_templates">There are no templates to share.</string>
+    <string name="share_selection_changed">A selected template is no longer available. Check your selection and try again.</string>
     <string name="share_needs_fixing">Needs fixing before you can share it</string>
     <string name="share_blocked">Fix “%1$s” before you share it. %2$s</string>
     <plurals name="share_as_file">
@@ -102,8 +116,8 @@
     </plurals>
     <string name="share_as_file_hint">For Quick Share, e-mail, Drive. Not for Messages.</string>
     <string name="share_as_text">Share as text</string>
-    <string name="share_as_text_hint">For any chat, one template at a time.</string>
-    <string name="share_as_text_one">Text takes one template. Untick the others.</string>
+    <string name="share_as_text_hint">For Messages and other chats.</string>
+    <string name="share_as_text_one">Select one template to share as text.</string>
     <string name="share_subject_one">Hello template: %1$s</string>
     <string name="share_subject_many">Hello templates (%1$d)</string>
     <string name="share_too_big">Too much to share. Choose fewer templates, or shorten the text to 10,000 characters.</string>

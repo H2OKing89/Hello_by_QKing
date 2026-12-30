@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="qr_print_action">Print / Save PDF</string>
+    <string name="qr_save_image">Save image</string>
+    <string name="qr_save_pdf">Save PDF</string>
+    <string name="qr_pdf_saved">Wi-Fi sign saved as PDF</string>
+    <string name="qr_pdf_failed">Could not save the Wi-Fi sign as a PDF.</string>
+    <string name="qr_print_action">Print</string>
     <string name="qr_print_document_title">Wi-Fi sign</string>
+    <string name="qr_print_preview_title">Details hidden in preview</string>
+    <string name="qr_print_preview_detail">The final sign includes the QR code and Wi-Fi details.\n\nIf printing stalls, go back and try again or use Save PDF in Hello.</string>
     <string name="qr_print_failed">Could not prepare the Wi-Fi sign for printing.</string>
 </resources>

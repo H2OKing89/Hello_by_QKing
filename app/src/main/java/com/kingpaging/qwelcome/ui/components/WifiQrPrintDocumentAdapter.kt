@@ -12,14 +12,13 @@ import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
-import android.print.pdf.PrintedPdfDocument
 import android.util.Log
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.WifiQrArtworkLabels
 import com.kingpaging.qwelcome.data.WifiQrImageRequest
-import com.kingpaging.qwelcome.data.drawWifiQrArtwork
 import com.kingpaging.qwelcome.data.wifiQrArtworkLabels
-import com.kingpaging.qwelcome.util.sanitizeFileName
+import com.kingpaging.qwelcome.data.wifiQrPrintAttributes
+import com.kingpaging.qwelcome.data.writeWifiQrPdf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,33 +32,17 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.OutputStream
 
-private const val PRINT_RESOLUTION_DPI = 300
 private const val FIRST_PAGE = 0
 private const val PAGE_COUNT = 1
 
-internal fun wifiQrPrintAttributes(context: Context): PrintAttributes =
-    PrintAttributes
-        .Builder()
-        .setMediaSize(PrintAttributes.MediaSize.NA_LETTER.asPortrait())
-        .setResolution(
-            PrintAttributes.Resolution(
-                "qwelcome_wifi",
-                context.getString(R.string.qr_print_document_title),
-                PRINT_RESOLUTION_DPI,
-                PRINT_RESOLUTION_DPI,
-            ),
-        ).setMinMargins(PrintAttributes.Margins.NO_MARGINS)
-        .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
-        .build()
-
 internal fun printWifiQrArtwork(
     context: Context,
-    request: WifiQrImageRequest,
+    currentSign: () -> WifiQrImageRequest?,
     onFinished: () -> Unit,
 ) {
     val activity = context.printActivity() ?: error("Printing requires an Activity")
     val manager = activity.getSystemService(PrintManager::class.java) ?: error("Printing is unavailable")
-    val adapter = WifiQrPrintDocumentAdapter(activity, request, onFinished = onFinished)
+    val adapter = WifiQrPrintDocumentAdapter(activity, currentSign, onFinished = onFinished)
     var submitted = false
     try {
         checkNotNull(
@@ -83,17 +66,23 @@ private tailrec fun Context.printActivity(): Activity? =
         else -> null
     }
 
-/** One immutable sign, relaid out at the paper size selected by Android's print UI. */
+internal data class WifiQrPrintLayout(
+    val attributes: PrintAttributes,
+    val preview: Boolean,
+)
+
+/** Android owns the preview window. Only an explicitly requested final document gets a real sign. */
 internal class WifiQrPrintDocumentAdapter(
     context: Context,
-    private val request: WifiQrImageRequest,
+    private val currentSign: () -> WifiQrImageRequest?,
     private val labels: WifiQrArtworkLabels = wifiQrArtworkLabels(context.resources),
     private val onFinished: () -> Unit = {},
 ) : PrintDocumentAdapter() {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val errorMessage = context.getString(R.string.qr_print_failed)
-    private var attributes: PrintAttributes? = null
+    private val documentName = context.getString(R.string.qr_print_document_title) + ".pdf"
+    private var layout: WifiQrPrintLayout? = null
     private var finished = false
 
     override fun onLayout(
@@ -103,19 +92,24 @@ internal class WifiQrPrintDocumentAdapter(
         callback: LayoutResultCallback,
         extras: Bundle?,
     ) {
+        val previous = layout
+        layout = null
         if (cancellationSignal.isCanceled) {
             callback.onLayoutCancelled()
-        } else if (newAttributes.mediaSize == null) {
+        } else if (newAttributes.mediaSize == null || extras?.containsKey(EXTRA_PRINT_PREVIEW) != true) {
+            // Without Android's preview flag we cannot safely choose what to write.
             callback.onLayoutFailed(errorMessage)
         } else {
-            attributes = newAttributes
+            val next = WifiQrPrintLayout(newAttributes, extras.getBoolean(EXTRA_PRINT_PREVIEW, true))
+            layout = next
             val info =
                 PrintDocumentInfo
-                    .Builder("Wi-Fi_${sanitizeFileName(request.ssid)}.pdf")
+                    .Builder(documentName)
                     .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
                     .setPageCount(PAGE_COUNT)
                     .build()
-            callback.onLayoutFinished(info, oldAttributes != newAttributes)
+            // Save as PDF can reuse the same paper. Never reuse a preview for print or vice versa.
+            callback.onLayoutFinished(info, previous != next || oldAttributes != newAttributes)
         }
     }
 
@@ -125,12 +119,12 @@ internal class WifiQrPrintDocumentAdapter(
         cancellationSignal: CancellationSignal,
         callback: WriteResultCallback,
     ) {
-        val selectedAttributes = attributes
+        val selectedLayout = layout
         val writeJob =
             scope.launch {
                 try {
                     val writtenPages =
-                        writeAndCloseDocument(selectedAttributes, pages, destination, cancellationSignal)
+                        writeAndCloseDocument(selectedLayout, pages, destination, cancellationSignal)
                     cancellationSignal.throwIfCanceled()
                     callback.onWriteFinished(writtenPages)
                 } catch (_: CancellationException) {
@@ -160,14 +154,14 @@ internal class WifiQrPrintDocumentAdapter(
     }
 
     internal suspend fun writeAndCloseDocument(
-        selectedAttributes: PrintAttributes?,
+        selectedLayout: WifiQrPrintLayout?,
         pages: Array<out PageRange>,
         destination: ParcelFileDescriptor,
         cancellationSignal: CancellationSignal,
     ): Array<PageRange> =
         try {
             withContext(Dispatchers.IO) {
-                writeDocument(selectedAttributes, pages, destination, cancellationSignal)
+                writeDocument(selectedLayout, pages, destination, cancellationSignal)
             }
         } finally {
             // Also close when cancellation prevents the IO block from starting.
@@ -175,7 +169,7 @@ internal class WifiQrPrintDocumentAdapter(
         }
 
     private suspend fun writeDocument(
-        selectedAttributes: PrintAttributes?,
+        selectedLayout: WifiQrPrintLayout?,
         pages: Array<out PageRange>,
         destination: ParcelFileDescriptor,
         cancellationSignal: CancellationSignal,
@@ -187,33 +181,24 @@ internal class WifiQrPrintDocumentAdapter(
         }
         return ParcelFileDescriptor.AutoCloseOutputStream(destination).use { output ->
             checkCancellation()
-            requireNotNull(selectedAttributes) { "Print layout is not ready" }
+            requireNotNull(selectedLayout) { "Print layout is not ready" }
             if (pages.none { FIRST_PAGE in it.start..it.end }) return@use emptyArray()
-            val document = PrintedPdfDocument(appContext, selectedAttributes)
-            try {
-                drawPage(document, checkCancellation)
-                document.writeTo(CancellationCheckingOutputStream(output, checkCancellation))
-                checkCancellation()
-                arrayOf(PageRange(FIRST_PAGE, FIRST_PAGE))
-            } finally {
-                document.close()
-            }
-        }
-    }
-
-    private fun drawPage(
-        document: PrintedPdfDocument,
-        checkCancellation: () -> Unit,
-    ) {
-        val page = document.startPage(FIRST_PAGE)
-        try {
-            checkCancellation()
-            val content = page.info.contentRect
-            // PrintedPdfDocument's canvas already starts at the content-area origin.
-            drawWifiQrArtwork(page.canvas, request, content.width(), content.height(), labels)
-            checkCancellation()
-        } finally {
-            document.finishPage(page)
+            val sign =
+                if (selectedLayout.preview) {
+                    null
+                } else {
+                    // A print window may outlive the visit. Check the form's deadline on the UI thread.
+                    withContext(Dispatchers.Main.immediate) { checkNotNull(currentSign()) }
+                }
+            writeWifiQrPdf(
+                appContext,
+                selectedLayout.attributes,
+                CancellationCheckingOutputStream(output, checkCancellation),
+                sign,
+                labels,
+                checkCancellation,
+            )
+            arrayOf(PageRange(FIRST_PAGE, FIRST_PAGE))
         }
     }
 
@@ -221,7 +206,7 @@ internal class WifiQrPrintDocumentAdapter(
         callback: WriteResultCallback,
         exception: Exception,
     ) {
-        Log.e("WifiQrPrint", "Could not write Wi-Fi sign PDF", exception)
+        Log.e("WifiQrPrint", "Could not write Wi-Fi sign PDF: ${exception.javaClass.simpleName}")
         callback.onWriteFailed(errorMessage)
     }
 }

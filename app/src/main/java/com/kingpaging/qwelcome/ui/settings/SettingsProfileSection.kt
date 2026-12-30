@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,33 +36,67 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
+import com.kingpaging.qwelcome.data.MessageTemplate
+import com.kingpaging.qwelcome.data.TechProfile
+import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.ui.components.DrawnIcon
 import com.kingpaging.qwelcome.ui.components.LineIcon
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonOutlinedField
+import com.kingpaging.qwelcome.viewmodel.settings.ProfileReadState
 
 @Composable
 internal fun SettingsProfileSection(
-    name: String,
-    title: String,
-    department: String,
+    draft: TechProfile,
+    activeTemplate: Template?,
     hasUnsavedChanges: Boolean,
     onNameChange: (String) -> Unit,
     onTitleChange: (String) -> Unit,
     onDepartmentChange: (String) -> Unit,
+    profileReady: Boolean = true,
 ) {
+    val signature = MessageTemplate.buildTechSignature(draft)
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        ProfileEditorIntro()
-        SettingsTechProfileFields(name, title, department, onNameChange, onTitleChange, onDepartmentChange)
-        ProfileSignatureExample(name, title, department, hasUnsavedChanges)
+        val template = activeTemplate.takeIf { profileReady }
+        ProfileEditorIntro(signatureDescription(template, signature.isNotEmpty(), hasUnsavedChanges))
+        SettingsTechProfileFields(draft, onNameChange, onTitleChange, onDepartmentChange)
+        ProfileSignatureExample(signature, hasUnsavedChanges, profileReady)
     }
 }
 
 @Composable
-private fun ProfileEditorIntro() {
+private fun signatureDescription(
+    template: Template?,
+    hasSignature: Boolean,
+    hasUnsavedChanges: Boolean,
+): String {
+    if (template == null) return stringResource(R.string.settings_profile_editor_description)
+    // Keep the template checks independent of typing in the profile.
+    val needsRepair = remember(template.content) { !TemplateProblems.of(template.content).isEmpty }
+    val usesSignature =
+        remember(template.content) {
+            MessageTemplate.usesPlaceholder(template.content, MessageTemplate.KEY_TECH_SIGNATURE)
+        }
+    val description =
+        when {
+            needsRepair -> R.string.settings_profile_signature_blocked
+            !usesSignature && template.id == DEFAULT_TEMPLATE_ID -> R.string.settings_profile_signature_builtin
+            !usesSignature -> R.string.settings_profile_signature_missing
+            !hasSignature && hasUnsavedChanges -> R.string.settings_profile_signature_clearing
+            !hasSignature -> R.string.settings_profile_signature_setup
+            hasUnsavedChanges -> R.string.settings_profile_signature_pending
+            else -> R.string.settings_profile_signature_included
+        }
+    return stringResource(description, template.name)
+}
+
+@Composable
+private fun ProfileEditorIntro(description: String) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.settings_profile_editor_heading),
@@ -69,7 +104,7 @@ private fun ProfileEditorIntro() {
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            stringResource(R.string.settings_profile_editor_description),
+            description,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -78,9 +113,7 @@ private fun ProfileEditorIntro() {
 
 @Composable
 private fun SettingsTechProfileFields(
-    name: String,
-    title: String,
-    department: String,
+    draft: TechProfile,
     onNameChange: (String) -> Unit,
     onTitleChange: (String) -> Unit,
     onDepartmentChange: (String) -> Unit,
@@ -90,21 +123,21 @@ private fun SettingsTechProfileFields(
     val nextOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         NeonOutlinedField(
-            value = name,
+            value = draft.name,
             onValueChange = onNameChange,
             label = { Text(stringResource(R.string.label_tech_name)) },
             keyboardOptions = nextOptions.copy(autoCorrectEnabled = false),
             keyboardActions = nextField,
         )
         NeonOutlinedField(
-            value = title,
+            value = draft.title,
             onValueChange = onTitleChange,
             label = { Text(stringResource(R.string.label_title)) },
             keyboardOptions = nextOptions,
             keyboardActions = nextField,
         )
         NeonOutlinedField(
-            value = department,
+            value = draft.dept,
             onValueChange = onDepartmentChange,
             label = { Text(stringResource(R.string.label_department_line)) },
             keyboardOptions =
@@ -119,16 +152,10 @@ private fun SettingsTechProfileFields(
 
 @Composable
 private fun ProfileSignatureExample(
-    name: String,
-    title: String,
-    department: String,
+    signature: String,
     hasUnsavedChanges: Boolean,
+    profileReady: Boolean,
 ) {
-    val signature =
-        listOf(name, title, department)
-            .map(String::trim)
-            .filter(String::isNotBlank)
-            .joinToString("\n")
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
@@ -154,7 +181,7 @@ private fun ProfileSignatureExample(
                         MaterialTheme.colorScheme.onSurface
                     },
             )
-            if (signature.isNotEmpty()) {
+            if (signature.isNotEmpty() && (hasUnsavedChanges || profileReady)) {
                 Text(
                     stringResource(
                         if (hasUnsavedChanges) {
@@ -166,6 +193,27 @@ private fun ProfileSignatureExample(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SettingsProfileReadStatus(
+    state: ProfileReadState,
+    onReload: () -> Unit,
+) {
+    val failed = state == ProfileReadState.Failed
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(if (failed) R.string.error_profile_read else R.string.settings_profile_loading),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (failed) {
+            NeonButton(onClick = onReload, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.action_reload_profile))
             }
         }
     }

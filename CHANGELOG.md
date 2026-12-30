@@ -7,7 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No unreleased changes.
+### Added
+
+- **Your Signature** - Your profile now tells you whether the template in use includes your signature and how to add it if it’s missing.
+- **Save a Wi-Fi Sign as a PDF** - Choose Save PDF on the QR screen to pick a file location directly. Save image still puts a picture in your gallery.
+
+### Changed
+
+- **Find Templates Faster** - Search the library by the detail names shown on the cards, such as Network name, or by their placeholder codes. The Template menu puts Paste a template and Manage templates at the top, followed by the active template.
+- **Fix a Template from the Form** - When a template blocks selection, Text or Share, tap Fix to edit it. Saving takes you back to the form. Tap Use now to switch templates, or tap Text or Share again when you're ready.
+- **Export Backup** - See what the backup includes and choose Save backup to file or Share backup right away. Each tap uses your latest saved settings.
+- **Share Templates** - Preview templates and check which ones will go in the file. With more than five custom templates, you can search without losing your checks. Hello shows how many selections the search hides. Share one template as text or several in a file.
+- **Connect to Wi-Fi** - The phone shows a larger QR code. The network name and password follow your phone’s text size. Saved, shared and printed signs keep their familiar layout.
+
+### Fixed
+
+- **Your Chosen Message** - If Hello cannot read your settings, it keeps the form and asks you to try again. It also stops a backup if it cannot read what to save.
+- **New Customer** - Clearing the form or reaching the privacy time limit cancels any Text or Share request still being prepared. Undo brings back the form without opening a draft.
+- **Try Share Again** - If Android cannot open the share sheet, you can tap Share again right away.
+- **Reload Templates** - If Hello cannot read the template list, you can reload it from the form. If the saved template differs from the one shown when you tapped Text or Share, Hello asks you to check the selection and tap again.
+- **Leave the Form While Preparing a Message** - If you open another screen, switch apps, or rotate the phone while Hello is preparing a draft, the draft stops and your form stays available within its privacy time limit.
+- **Template Names** - An emoji like 🎉 now counts as one character and stays intact at the end of a 50-character template name.
+- **Reload Your Profile** - If Hello can’t read your profile, it keeps your edits and lets you reload before saving. This protects the fields you haven’t changed.
+- **Hidden Wi-Fi Networks** - The Wi-Fi sign tells screen reader users when the network is hidden and they may need to enter its name manually.
+- **Restore Your Profile** - Open a backup with no custom templates in Files and Hello shows where to review and restore it in Settings.
+- **Restore an Empty Backup** - If a backup has no custom templates and a blank profile, Hello tells you which message came into use or that nothing changed. Your saved profile and templates stay in place.
+- **Paste a Backup** - Hello can read backups when a chat app changes the indentation. Spaces inside your saved text stay intact. If the backup is incomplete, Hello suggests trying the original file.
+- **Share the Whole Selection** - If a selected template disappears before Hello prepares your file, sharing stops so you can check your selection.
+- **Keep Your Template Draft** - If the saved template changes or is deleted while you edit, Hello keeps your draft. Save it as a copy or reload the latest version if it’s available. This also works when Android restores the editor.
+- **Switch Apps Privately** - Hello hides the form and QR code when you switch apps or use the other half of split screen. Return to see the same visit within its privacy limit. The Wi-Fi share preview opens separately from Hello’s card.
+- **Print a Wi-Fi Sign** - Android’s print preview hides the QR code and Wi-Fi details. The printed sign or saved PDF still includes them. The suggested filename is now Wi-Fi sign.pdf.
+- **Share After Searching** - Closing the keyboard keeps the selected templates and Share button in reach.
+- **Rename During a Repair** - After you fix and rename a template, the confirmation shows its new name.
 
 ## [2.15.0] - 2026-12-27
 

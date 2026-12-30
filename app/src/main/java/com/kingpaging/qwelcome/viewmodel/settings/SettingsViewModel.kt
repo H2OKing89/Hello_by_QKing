@@ -13,9 +13,9 @@ import com.kingpaging.qwelcome.data.DownloadEnqueueResult
 import com.kingpaging.qwelcome.data.DownloadStatus
 import com.kingpaging.qwelcome.data.PendingUpdateDownload
 import com.kingpaging.qwelcome.data.PrivacySettings
+import com.kingpaging.qwelcome.data.ProfileEdits
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.TechProfile
-import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.UpdateCheckResult
 import com.kingpaging.qwelcome.data.UpdateProblem
 import com.kingpaging.qwelcome.data.VerificationResult
@@ -29,22 +29,46 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 private const val TAG = "SettingsViewModel"
+
+sealed interface ProfileReadState {
+    data object Loading : ProfileReadState
+
+    data object Failed : ProfileReadState
+
+    data class Ready(
+        val profile: TechProfile,
+    ) : ProfileReadState
+}
 
 class SettingsViewModel(
     private val store: SettingsStore,
     private val resourceProvider: ResourceProvider,
     private val appUpdater: AppUpdater,
 ) : ViewModel() {
-    val techProfile: StateFlow<TechProfile> =
-        store.techProfileFlow.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = TechProfile(),
-        )
+    private val profileRetries = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val profileState: StateFlow<ProfileReadState> =
+        store.techProfileFlow
+            .map<TechProfile, ProfileReadState> { ProfileReadState.Ready(it) }
+            .retryWhen { error, _ ->
+                if (error !is IOException) throw error
+                Log.e(TAG, "Could not load profile: ${error.javaClass.simpleName}")
+                emit(ProfileReadState.Failed)
+                profileRetries.first()
+                emit(ProfileReadState.Loading)
+                true
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0),
+                initialValue = ProfileReadState.Loading,
+            )
 
     val privacySettings: StateFlow<PrivacySettings?> =
         store.privacySettingsFlow.stateIn(
@@ -61,26 +85,24 @@ class SettingsViewModel(
             initialValue = null,
         )
 
-    val activeTemplate: StateFlow<Template> =
-        store.activeTemplateFlow.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = Template(name = "Default", content = store.defaultTemplateContent),
-        )
-
     // One-shot settings events (toasts + intents)
     private val _settingsEvents = MutableSharedFlow<SettingsEvent>(replay = 0, extraBufferCapacity = 1)
     val settingsEvents: SharedFlow<SettingsEvent> = _settingsEvents.asSharedFlow()
 
-    fun save(profile: TechProfile) {
+    fun retryLoadingProfile() {
+        if (profileState.value == ProfileReadState.Failed) profileRetries.tryEmit(Unit)
+    }
+
+    fun save(edits: ProfileEdits) {
+        if (profileState.value !is ProfileReadState.Ready) return
         viewModelScope.launch {
             try {
-                store.saveTechProfile(profile)
+                store.updateTechProfile(edits)
                 _settingsEvents.emit(SettingsEvent.ProfileSaved)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to save tech profile", e)
+                Log.e(TAG, "Failed to save tech profile: ${e.javaClass.simpleName}")
                 _settingsEvents.emit(
                     SettingsEvent.ShowToastError(
                         resourceProvider.getString(R.string.toast_failed_save_profile),

@@ -6,12 +6,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -43,9 +45,8 @@ class SettingsProfileSectionTest {
 
                 CenteredFormColumn(padding = PaddingValues()) {
                     SettingsProfileSection(
-                        name = name,
-                        title = title,
-                        department = department,
+                        draft = TechProfile(name, title, department),
+                        activeTemplate = null,
                         hasUnsavedChanges = true,
                         onNameChange = { name = it },
                         onTitleChange = { title = it },
@@ -66,10 +67,7 @@ class SettingsProfileSectionTest {
         composeRule
             .onNode(hasText("Field Operations") and hasSetTextAction())
             .performTextReplacement("Network Services")
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.action_save_profile))
-            .performScrollTo()
-            .performClick()
+        saveProfile()
 
         composeRule.runOnIdle {
             assertEquals(
@@ -85,9 +83,8 @@ class SettingsProfileSectionTest {
             CyberpunkTheme {
                 CenteredFormColumn(padding = PaddingValues()) {
                     SettingsProfileSection(
-                        name = "",
-                        title = "",
-                        department = "",
+                        draft = TechProfile(),
+                        activeTemplate = null,
                         hasUnsavedChanges = false,
                         onNameChange = {},
                         onTitleChange = {},
@@ -112,9 +109,8 @@ class SettingsProfileSectionTest {
                 val edited = TechProfile(name, title, department)
                 CenteredFormColumn(padding = PaddingValues()) {
                     SettingsProfileSection(
-                        name = name,
-                        title = title,
-                        department = department,
+                        draft = edited,
+                        activeTemplate = null,
                         hasUnsavedChanges = edited != persisted,
                         onNameChange = { name = it },
                         onTitleChange = { title = it },
@@ -133,15 +129,22 @@ class SettingsProfileSectionTest {
         composeRule.onNodeWithText("Jordan\nField Operations").assertExists()
         composeRule.onNodeWithText(appContext.getString(R.string.settings_profile_signature_draft)).assertExists()
         composeRule.onNodeWithText(appContext.getString(R.string.settings_profile_unsaved_status)).assertExists()
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.action_save_profile))
-            .performScrollTo()
-            .performClick()
+        saveProfile()
 
         composeRule.onNodeWithText(appContext.getString(R.string.settings_profile_saved_status)).assertExists()
         composeRule.onNodeWithText(appContext.getString(R.string.settings_profile_signature_saved)).assertExists()
         composeRule.onNodeWithText(appContext.getString(R.string.settings_profile_unsaved_status)).assertDoesNotExist()
         composeRule.onNodeWithText(appContext.getString(R.string.action_save_profile)).assertDoesNotExist()
         composeRule.onNodeWithText("Jordan\nField Operations").assertExists()
+    }
+
+    private fun saveProfile() {
+        // Here Save scrolls with the fields as the keyboard moves. SettingsScreenNavigationTest
+        // checks a physical tap on the actual screen, where Save is pinned above the keyboard.
+        composeRule
+            .onNodeWithText(appContext.getString(R.string.action_save_profile))
+            .performScrollTo()
+            .assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
     }
 }

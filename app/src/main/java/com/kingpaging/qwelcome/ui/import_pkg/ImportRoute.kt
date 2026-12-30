@@ -28,6 +28,7 @@ import com.kingpaging.qwelcome.ui.templates.AddTemplatesScreen
 import com.kingpaging.qwelcome.ui.templates.TEMPLATE_FILE_TYPES
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportEvent
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportStep
+import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportSummary
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesUiState
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesViewModel
@@ -116,7 +117,7 @@ fun ImportRoute(
             when (event) {
                 is ImportEvent.ImportSuccess -> {
                     haptic.worked()
-                    showToast(context, importSuccessMessage(resources, event))
+                    showToast(context, importSuccessMessage(resources, event.summary))
                 }
                 is ImportEvent.ImportFailed -> {
                     haptic.failed()
@@ -197,13 +198,20 @@ fun ImportRoute(
 
 internal fun importSuccessMessage(
     resources: Resources,
-    event: ImportEvent.ImportSuccess,
+    summary: ImportSummary,
 ): String =
-    resources.getQuantityString(
-        if (event.techProfileImported) R.plurals.import_success_with_profile else R.plurals.import_success,
-        event.templatesImported,
-        event.templatesImported,
-    )
+    when {
+        summary.templatesImported > 0 ->
+            resources.getQuantityString(
+                if (summary.techProfileImported) R.plurals.import_success_with_profile else R.plurals.import_success,
+                summary.templatesImported,
+                summary.templatesImported,
+            )
+        summary.techProfileImported -> resources.getString(R.string.import_profile_restored)
+        summary.newlySelectedTemplate != null ->
+            resources.getString(R.string.toast_template_active, summary.newlySelectedTemplate)
+        else -> resources.getString(R.string.import_nothing_changed)
+    }
 
 private class InputTooLargeException(
     maxBytes: Int,

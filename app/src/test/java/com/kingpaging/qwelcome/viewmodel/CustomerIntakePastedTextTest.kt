@@ -2,7 +2,9 @@ package com.kingpaging.qwelcome.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.MessageSettings
 import com.kingpaging.qwelcome.data.SettingsStore
+import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.testutil.FakeNavigator
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
@@ -10,10 +12,9 @@ import com.kingpaging.qwelcome.testutil.FakeTimeProvider
 import com.kingpaging.qwelcome.testutil.MainDispatcherRule
 import com.kingpaging.qwelcome.ui.CustomerIntakeUiState
 import com.kingpaging.qwelcome.util.WifiQrGenerator
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -65,7 +66,10 @@ class CustomerIntakePastedTextTest {
             name = "Welcome",
             content = "{{ customer_name }}|{{ account_number }}|{{ ssid }}|{{ password }}",
         )
-    private val store = mockk<SettingsStore> { every { activeTemplateFlow } returns flowOf(template) }
+    private val store =
+        mockk<SettingsStore> {
+            coEvery { getMessageSettings() } returns MessageSettings(template, TechProfile())
+        }
     private val resources = FakeResourceProvider()
     private val vm =
         CustomerIntakeViewModel(

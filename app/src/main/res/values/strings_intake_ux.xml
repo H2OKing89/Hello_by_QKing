@@ -11,6 +11,7 @@
     <string name="intake_phone_for_sms">Used to text the customer</string>
     <string name="intake_phone_digits">%1$d of 10 digits</string>
     <string name="intake_cleared_for_privacy">Details cleared to protect privacy</string>
+    <string name="intake_details_hidden">Customer details hidden</string>
     <string name="intake_outer_space_hint">Starts or ends with a space. Check that it belongs there.</string>
     <string name="intake_hidden_character_hint">Contains a special space or a character you cannot see. If it does not belong there, clear the field and type it by hand.</string>
 </resources>

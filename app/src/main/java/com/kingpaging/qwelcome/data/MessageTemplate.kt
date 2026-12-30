@@ -104,9 +104,10 @@ object MessageTemplate {
      * Builds a formatted tech signature from profile info.
      * Format: "Name\nTitle\nDepartment" - each non-empty field on its own line.
      */
-    private fun buildTechSignature(profile: TechProfile): String =
+    internal fun buildTechSignature(profile: TechProfile): String = signatureLines(profile).joinToString("\n")
+
+    internal fun signatureLines(profile: TechProfile): List<String> =
         listOf(profile.name, profile.title, profile.dept)
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-            .joinToString("\n")
+            .map(String::trim)
+            .filter(String::isNotBlank)
 }

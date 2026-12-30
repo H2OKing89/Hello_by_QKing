@@ -43,6 +43,7 @@ internal fun TemplateSearchField(
     onQueryChange: (String) -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
+    placeholder: String = stringResource(R.string.label_search_templates),
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -92,7 +93,7 @@ internal fun TemplateSearchField(
                     Box(modifier = Modifier.weight(1f)) {
                         if (query.isEmpty()) {
                             Text(
-                                text = stringResource(R.string.label_search_templates),
+                                text = placeholder,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = colors.onSurfaceVariant,
                                 maxLines = 1,

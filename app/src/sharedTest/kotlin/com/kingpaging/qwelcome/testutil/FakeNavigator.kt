@@ -20,6 +20,8 @@ class FakeNavigator : Navigator {
     /** Set to false for a phone without a messaging app. */
     var hasMessagingApp: Boolean = true
 
+    var canOpenShareSheet: Boolean = true
+
     override fun openSms(
         phoneNumber: String,
         message: String,
@@ -31,8 +33,9 @@ class FakeNavigator : Navigator {
     override fun shareText(
         message: String,
         chooserTitle: String,
-    ) {
+    ): Boolean {
         shareCalls.add(ShareCall(message = message, chooserTitle = chooserTitle))
+        return canOpenShareSheet
     }
 
     data class FileCall(

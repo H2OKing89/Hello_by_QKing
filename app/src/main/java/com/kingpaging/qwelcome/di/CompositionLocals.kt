@@ -51,7 +51,7 @@ val LocalSettingsViewModel =
     }
 
 /**
- * Provides the focused template-selection state used by Customer Intake.
+ * Provides the template selection shared by the intake form and Settings.
  * Throws if accessed before being provided (fail-fast for configuration errors).
  */
 val LocalTemplateSelectionViewModel =

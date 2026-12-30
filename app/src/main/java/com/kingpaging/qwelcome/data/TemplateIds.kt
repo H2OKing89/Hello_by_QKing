@@ -6,5 +6,5 @@ package com.kingpaging.qwelcome.data
  */
 const val NEW_TEMPLATE_ID = "__new__"
 
-/** Counted in whole characters, so that an emoji is never cut in half. */
+/** Count Unicode code points so the name limit never splits a UTF-16 surrogate pair. */
 internal const val MAX_TEMPLATE_NAME_LENGTH = 50

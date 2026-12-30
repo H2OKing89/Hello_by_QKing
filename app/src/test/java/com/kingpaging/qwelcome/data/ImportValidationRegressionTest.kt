@@ -21,7 +21,11 @@ class ImportValidationRegressionTest {
             coEvery { getRestorableSettings() } returns
                 RestorableSettings(emptyList(), DEFAULT_TEMPLATE_ID, TechProfile())
         }
-    private val json = Json { encodeDefaults = true }
+    private val json =
+        Json {
+            encodeDefaults = true
+            prettyPrint = true
+        }
 
     private fun template(id: String = "template-1"): Template =
         Template(
@@ -36,9 +40,8 @@ class ImportValidationRegressionTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             val repository = ImportExportRepository(store, FakeResourceProvider(), dispatcher)
             val profile = TechProfile(name = "Technician", title = "Field Tech", dept = "Install")
-            coEvery { store.getTechProfile() } returns profile
-            coEvery { store.getAllTemplates() } returns listOf(template(DEFAULT_TEMPLATE_ID))
-            coEvery { store.getActiveTemplateId() } returns DEFAULT_TEMPLATE_ID
+            coEvery { store.getRestorableSettings() } returns
+                RestorableSettings(listOf(template(DEFAULT_TEMPLATE_ID)), DEFAULT_TEMPLATE_ID, profile)
 
             val exported = repository.exportFullBackup() as ExportResult.Success
             assertEquals(0, exported.templateCount)
@@ -54,6 +57,28 @@ class ImportValidationRegressionTest {
                     isAsReviewed = any(),
                 )
             }
+        }
+
+    @Test
+    fun `pasted backup preserves quoted values and warnings when indentation changes`() =
+        runTest {
+            val repository =
+                ImportExportRepository(store, FakeResourceProvider(), StandardTestDispatcher(testScheduler))
+            val message =
+                template().copy(
+                    name = "Guest\u00A0network",
+                    content = "Hello {{ customer_name }}, \"Guest\u00A0network\" {{ ssid }}\u00A0\\",
+                )
+            val profile = TechProfile(name = "Jordan\u00A0Example", title = "Field \"Tech\"\u00A0\\")
+            val backup = FullBackup.create(profile, listOf(message)).copy(schemaVersion = EXPORT_SCHEMA_VERSION + 1)
+            val original = json.encodeToString(backup)
+            val paste = original.replace("\n ", "\n\u00A0")
+            val result = repository.validateImport("Sent to you\n$paste\nEnd") as ImportValidationResult.ValidFullBackup
+
+            assertEquals(backup, result.backup)
+            assertEquals(listOf(ImportWarning.NewerVersion), result.warnings)
+            assertEquals(listOf(message), result.review.templates.map { it.template })
+            coVerify(exactly = 0) { store.restoreFullBackup(any(), any(), any(), any()) }
         }
 
     @Test
@@ -123,13 +148,9 @@ class ImportValidationRegressionTest {
         runTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             val repository = ImportExportRepository(store, FakeResourceProvider(), dispatcher)
-            coEvery { store.getUserTemplates() } coAnswers {
+            coEvery { store.getRestorableSettings() } coAnswers {
                 assertEquals(dispatcher, currentCoroutineContext()[ContinuationInterceptor])
-                emptyList()
-            }
-            coEvery { store.getAllTemplates() } coAnswers {
-                assertEquals(dispatcher, currentCoroutineContext()[ContinuationInterceptor])
-                listOf(template())
+                RestorableSettings(listOf(template()), DEFAULT_TEMPLATE_ID, TechProfile())
             }
 
             val pack = TemplatePack(templates = listOf(template()))

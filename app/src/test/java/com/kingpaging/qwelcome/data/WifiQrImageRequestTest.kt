@@ -30,21 +30,21 @@ class WifiQrImageRequestTest {
     }
 
     @Test
-    fun `toString redacts passwords and retains other request fields for every security mode`() {
-        val password = "private-passphrase-123"
+    fun `toString redacts both Wi-Fi credentials for every security mode`() {
         WifiQrGenerator.SecurityType.entries.forEach { securityType ->
             val request =
                 WifiQrImageRequest(
-                    ssid = "Office",
-                    password = password,
+                    ssid = "Example-Home-5G",
+                    password = "fiber-demo-2026",
                     isOpenNetwork = securityType == WifiQrGenerator.SecurityType.OPEN,
                     securityType = securityType,
                     isHiddenNetwork = true,
                 )
 
-            assertFalse(request.toString().contains(password))
+            assertFalse(request.toString().contains(request.ssid))
+            assertFalse(request.toString().contains(request.password))
             assertEquals(
-                "WifiQrImageRequest(ssid=Office, password=<redacted>, " +
+                "WifiQrImageRequest(ssid=<redacted>, password=<redacted>, " +
                     "isOpenNetwork=${request.isOpenNetwork}, securityType=$securityType, isHiddenNetwork=true)",
                 request.toString(),
             )

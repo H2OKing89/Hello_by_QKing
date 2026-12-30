@@ -2,7 +2,9 @@ package com.kingpaging.qwelcome.ui
 
 import android.content.Context
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -21,6 +23,7 @@ import com.kingpaging.qwelcome.ui.settings.SettingsUiState
 import com.kingpaging.qwelcome.ui.templates.TEMPLATE_LIST_TEST_TAG
 import com.kingpaging.qwelcome.ui.templates.TemplateListScreen
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.viewmodel.settings.ProfileReadState
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListUiState
 import org.junit.Rule
@@ -36,15 +39,17 @@ class UiDraftRestorationTest {
     fun profileDraftSurvivesSavedStateRestoration() {
         val restoration = StateRestorationTester(composeRule)
         val profile = TechProfile("Persisted technician", "Title", "Department")
+        val read = mutableStateOf<ProfileReadState>(ProfileReadState.Ready(profile))
         val template = Template(name = "Default", content = "{{ customer_name }} {{ ssid }}")
         restoration.setContent {
             CyberpunkTheme {
                 SettingsScreen(
-                    uiState = SettingsUiState(profile, null, null, template, UpdateState.Idle, "1.0"),
+                    uiState = SettingsUiState(read.value, null, null, template, UpdateState.Idle, "1.0"),
                     onBack = {},
                     onOpenExport = {},
                     onOpenImport = {},
                     onOpenTemplates = {},
+                    onReloadProfile = { read.value = ProfileReadState.Ready(profile) },
                     onSaveProfile = {},
                     onSetScreenCaptureProtectionEnabled = {},
                     onSetMode = {},
@@ -63,8 +68,16 @@ class UiDraftRestorationTest {
             .onNodeWithText(context.getString(R.string.settings_profile_edit))
             .performClick()
         composeRule.onNodeWithText(profile.name).performTextReplacement("Unsaved technician")
+        read.value = ProfileReadState.Loading
         restoration.emulateSavedInstanceStateRestore()
         composeRule.onNodeWithText("Unsaved technician").assertIsDisplayed()
+        composeRule.onNodeWithText(profile.title).assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.action_save_profile)).assertDoesNotExist()
+        read.value = ProfileReadState.Failed
+        composeRule.onNodeWithText(profile.dept).assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.action_reload_profile)).performClick()
+        composeRule.onNodeWithText("Unsaved technician").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.action_save_profile)).assertIsEnabled()
     }
 
     @Test

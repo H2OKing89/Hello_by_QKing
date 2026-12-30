@@ -2,6 +2,7 @@ package com.kingpaging.qwelcome.viewmodel.templates
 
 import android.net.Uri
 import app.cash.turbine.test
+import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.ImportExportRepository
 import com.kingpaging.qwelcome.data.SettingsStore
@@ -173,73 +174,6 @@ class TemplateListViewModelTest {
     }
 
     @Test
-    fun `filterAndOrderTemplates moves matching active template first and preserves remaining order`() {
-        val templates =
-            listOf(
-                defaultTemplate,
-                userTemplate,
-                Template(id = "third", name = "Third", content = "Third message"),
-            )
-
-        val result =
-            filterAndOrderTemplates(
-                templates = templates,
-                activeTemplateId = userTemplate.id,
-                searchQuery = "",
-            )
-
-        assertEquals(listOf(userTemplate, defaultTemplate, templates[2]), result)
-    }
-
-    @Test
-    fun `filterAndOrderTemplates does not reinsert active template excluded by search`() {
-        val result =
-            filterAndOrderTemplates(
-                templates = listOf(defaultTemplate, userTemplate),
-                activeTemplateId = userTemplate.id,
-                searchQuery = "Default",
-            )
-
-        assertEquals(listOf(defaultTemplate), result)
-    }
-
-    @Test
-    fun `filterAndOrderTemplates searches name and content but not tags ignoring case`() {
-        val taggedTemplate = userTemplate.copy(tags = listOf("Residential"))
-        val templates = listOf(defaultTemplate, taggedTemplate)
-
-        assertEquals(
-            listOf(taggedTemplate),
-            filterAndOrderTemplates(templates, DEFAULT_TEMPLATE_ID, "CUSTOM TEMPLATE"),
-        )
-        assertEquals(
-            listOf(taggedTemplate),
-            filterAndOrderTemplates(templates, DEFAULT_TEMPLATE_ID, "your ssid"),
-        )
-        assertEquals(
-            emptyList<Template>(),
-            filterAndOrderTemplates(templates, DEFAULT_TEMPLATE_ID, "residential"),
-        )
-    }
-
-    @Test
-    fun `filterAndOrderTemplates orders active then recent then stable`() {
-        val neverUsed = userTemplate.copy(id = "never-used", name = "Never used")
-        val older = userTemplate.copy(id = "older", name = "Older")
-        val newer = userTemplate.copy(id = "newer", name = "Newer")
-
-        val result =
-            filterAndOrderTemplates(
-                templates = listOf(neverUsed, older, defaultTemplate, newer),
-                activeTemplateId = defaultTemplate.id,
-                searchQuery = "",
-                templateLastUsedAt = mapOf(older.id to 100L, newer.id to 200L),
-            )
-
-        assertEquals(listOf(defaultTemplate, newer, older, neverUsed), result)
-    }
-
-    @Test
     fun `a template is shared as text that can be read back`() =
         runTest {
             vm.events.test {
@@ -269,6 +203,19 @@ class TemplateListViewModelTest {
             }
             assertTrue(userTemplate.content in content.captured)
             assertFalse("Residential" in content.captured || "old_name" in content.captured)
+        }
+
+    @Test
+    fun `a missing selection never sends a partial file`() =
+        runTest {
+            coEvery { sharedFiles.write(any(), any()) } returns mockk<Uri>()
+
+            vm.events.test {
+                vm.shareAsFile(listOf(userTemplate.id, "removed"))
+                val expected = resourceProvider.getString(R.string.share_selection_changed)
+                assertEquals(TemplateListEvent.Error(expected), awaitItem())
+            }
+            coVerify(exactly = 0) { sharedFiles.write(any(), any()) }
         }
 
     @Test

@@ -3,9 +3,12 @@ package com.kingpaging.qwelcome.viewmodel.templates
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.MAX_TEMPLATE_NAME_LENGTH
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.TemplateEditConflict
+import com.kingpaging.qwelcome.data.editVersion
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import com.kingpaging.qwelcome.testutil.MainDispatcherRule
 import io.mockk.coEvery
@@ -46,6 +49,7 @@ class TemplateEditorViewModelTest {
     fun setup() {
         every { settingsStore.defaultTemplateContent } returns template.content
         coEvery { settingsStore.getTemplate(template.id) } returns template
+        coEvery { settingsStore.saveTemplateEdit(any(), any(), any(), any()) } returns null
     }
 
     @Test
@@ -124,6 +128,52 @@ class TemplateEditorViewModelTest {
         }
 
     @Test
+    fun `a long paste keeps whole characters and draft spaces across recreation`() =
+        runTest {
+            val handle = SavedStateHandle(mapOf("templateId" to NEW_TEMPLATE_ID))
+            val viewModel = TemplateEditorViewModel(handle, settingsStore, resourceProvider)
+            advanceUntilIdle()
+
+            val draft = " " + "🎉".repeat(MAX_TEMPLATE_NAME_LENGTH - 2) + " "
+            viewModel.updateName(draft + "extra")
+            assertEquals(draft, viewModel.uiState.value.name)
+
+            val recreated = TemplateEditorViewModel(handle, settingsStore, resourceProvider)
+            advanceUntilIdle()
+            assertEquals(draft, recreated.uiState.value.name)
+        }
+
+    @Test
+    fun `create allows fifty emoji and drops only the excess after trimming`() =
+        runTest {
+            val viewModel = createViewModel(NEW_TEMPLATE_ID)
+            advanceUntilIdle()
+            val name = "🎉".repeat(MAX_TEMPLATE_NAME_LENGTH)
+
+            viewModel.createTemplate("  ${name}extra  ", template.content)
+            advanceUntilIdle()
+
+            coVerify { settingsStore.saveTemplate(match { it.name == name }) }
+        }
+
+    @Test
+    fun `editing the message preserves an imported name ending in an emoji at the limit`() =
+        runTest {
+            val name = "A".repeat(MAX_TEMPLATE_NAME_LENGTH - 1) + "🎉"
+            val imported = template.copy(name = name)
+            coEvery { settingsStore.getTemplate(template.id) } returns imported
+            val viewModel = createViewModel(template.id)
+            advanceUntilIdle()
+
+            viewModel.updateTemplate(viewModel.uiState.value.name, template.content + "!")
+            advanceUntilIdle()
+
+            coVerify {
+                settingsStore.saveTemplateEdit(template.id, imported.editVersion(), name, template.content + "!")
+            }
+        }
+
+    @Test
     fun `create saves sanitized template and keeps its ID for the library`() =
         runTest {
             val stored = slot<Template>()
@@ -147,17 +197,15 @@ class TemplateEditorViewModelTest {
     @Test
     fun `update saves existing template and keeps its ID for the library`() =
         runTest {
-            val stored = slot<Template>()
-            coEvery { settingsStore.saveTemplate(capture(stored)) } returns Unit
             val viewModel = createViewModel(template.id)
             advanceUntilIdle()
 
-            viewModel.updateTemplate("Updated", "Hi {{customer_name}}, SSID: {{ssid}}")
+            val content = "Hi {{customer_name}}, SSID: {{ssid}}"
+            viewModel.updateTemplate("Updated", content)
             advanceUntilIdle()
 
-            assertEquals("Updated", stored.captured.name)
-            assertEquals("Hi {{ customer_name }}, SSID: {{ ssid }}", stored.captured.content)
-            assertEquals("tags of an old backup were lost", template.tags, stored.captured.tags)
+            coVerify { settingsStore.saveTemplateEdit(template.id, template.editVersion(), "Updated", content) }
+            coVerify(exactly = 0) { settingsStore.saveTemplate(any()) }
             assertEquals(template.id, viewModel.uiState.value.savedTemplateId)
         }
 
@@ -244,6 +292,81 @@ class TemplateEditorViewModelTest {
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.isSaveCompleted)
             coVerify(exactly = 2) { settingsStore.saveTemplate(any()) }
+        }
+
+    @Test
+    fun `a failed reload keeps the draft and version until a successful retry`() =
+        runTest {
+            val handle = SavedStateHandle(mapOf("templateId" to template.id))
+            val vm = TemplateEditorViewModel(handle, settingsStore, resourceProvider)
+            coEvery { settingsStore.saveTemplateEdit(any(), any(), any(), any()) } returns TemplateEditConflict.CHANGED
+            vm.updateTemplate("My draft", template.content)
+            coEvery { settingsStore.getTemplate(template.id) } throws IOException("unavailable")
+
+            vm.events.test {
+                vm.reloadTemplate()
+                val error = resourceProvider.getString(R.string.error_template_reload_failed)
+                assertEquals(error, (awaitItem() as TemplateEditorEvent.Error).message)
+            }
+            assertEquals("My draft", vm.uiState.value.name)
+            assertEquals(TemplateEditConflict.CHANGED, vm.uiState.value.conflict)
+            assertFalse(vm.uiState.value.isSaving)
+            assertEquals(template.editVersion(), handle.get<String>("editorOriginalVersion"))
+
+            val latest = template.copy(name = "Latest")
+            coEvery { settingsStore.getTemplate(template.id) } returns latest
+            vm.reloadTemplate()
+            assertEquals(latest.name, vm.uiState.value.name)
+            assertNull(vm.uiState.value.conflict)
+            assertEquals(latest.editVersion(), handle.get<String>("editorOriginalVersion"))
+        }
+
+    @Test
+    fun `a failed initial read can retry without losing or accepting a restored draft`() =
+        runTest {
+            val handle = SavedStateHandle(mapOf("templateId" to template.id))
+            TemplateEditorViewModel(handle, settingsStore, resourceProvider).updateName("Draft")
+            coEvery { settingsStore.getTemplate(template.id) } throws IOException("unavailable")
+
+            val restored = TemplateEditorViewModel(handle, settingsStore, resourceProvider)
+            assertTrue(restored.uiState.value.loadFailed)
+            restored.updateTemplate("Never saved", template.content)
+            coVerify(exactly = 0) { settingsStore.saveTemplateEdit(any(), any(), any(), any()) }
+
+            coEvery { settingsStore.getTemplate(template.id) } returns template.copy(name = "Newer")
+            restored.retryLoad()
+            assertFalse(restored.uiState.value.loadFailed)
+            assertTrue(restored.uiState.value.hasDetachedDraft)
+            assertEquals("Draft", restored.uiState.value.name)
+            assertEquals(template.editVersion(), handle.get<String>("editorOriginalVersion"))
+        }
+
+    @Test
+    fun `failed copies can retry and repeated taps cannot start a second copy or reload`() =
+        runTest {
+            val vm = createViewModel(template.id)
+            coEvery { settingsStore.saveTemplateEdit(any(), any(), any(), any()) } returns TemplateEditConflict.CHANGED
+            vm.updateTemplate("Draft", template.content)
+            coEvery { settingsStore.saveTemplateCopy(any(), any()) } throws IOException("unavailable")
+            vm.saveAsCopy()
+            assertFalse(vm.uiState.value.isSaving)
+            assertEquals(TemplateEditConflict.CHANGED, vm.uiState.value.conflict)
+            assertEquals("Draft", vm.uiState.value.name)
+
+            val gate = CompletableDeferred<String>()
+            coEvery { settingsStore.saveTemplateCopy(any(), any()) } coAnswers { gate.await() }
+            vm.saveAsCopy()
+            vm.keepEditing()
+            vm.reloadTemplate()
+            vm.saveAsCopy()
+            assertTrue(vm.uiState.value.isSaving)
+            assertEquals(TemplateEditConflict.CHANGED, vm.uiState.value.conflict)
+            gate.complete("copy")
+            advanceUntilIdle()
+            vm.saveAsCopy()
+            coVerify(exactly = 2) { settingsStore.saveTemplateCopy("Draft", template.content) }
+            coVerify(exactly = 1) { settingsStore.getTemplate(template.id) }
+            assertEquals("copy", vm.uiState.value.savedTemplateId)
         }
 
     private fun createViewModel(templateId: String): TemplateEditorViewModel =

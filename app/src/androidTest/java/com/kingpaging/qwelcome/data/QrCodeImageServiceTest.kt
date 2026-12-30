@@ -40,7 +40,7 @@ class QrCodeImageServiceTest {
     fun printableShareImageHasA4DimensionsAndDecodesActualCredentials() =
         runBlocking {
             val request = WifiQrImageRequest(ssid = "King", password = "12345678")
-            val uri = QrCodeImageService(context).prepareShare(request)
+            val uri = QrCodeImageService(context).acceptShare(request)
             val signature = ByteArray(8)
             context.contentResolver.openInputStream(uri).use { input ->
                 checkNotNull(input)
@@ -67,8 +67,8 @@ class QrCodeImageServiceTest {
             val service = QrCodeImageService(context)
             val firstRequest = WifiQrImageRequest("Office", "password123")
             val secondRequest = WifiQrImageRequest("Office", "password456")
-            val first = service.prepareShare(firstRequest)
-            val second = service.prepareShare(secondRequest)
+            val first = service.acceptShare(firstRequest)
+            val second = service.acceptShare(secondRequest)
 
             assertNotEquals(first, second)
             assertEquals(WifiQrGenerator.generateWifiString("Office", "password123"), decodeSharedImage(first))
@@ -91,7 +91,7 @@ class QrCodeImageServiceTest {
                 QrCodeImageService(context) {
                     captured.set(it)
                     bitmap
-                }.prepareShare(request)
+                }.acceptShare(request)
 
                 assertEquals(request, captured.get())
                 assertTrue(bitmap.isRecycled)
@@ -107,7 +107,7 @@ class QrCodeImageServiceTest {
 
         val failure =
             assertThrows(IOException::class.java) {
-                runBlocking { service.prepareShare(WifiQrImageRequest("King", "12345678")) }
+                runBlocking { service.acceptShare(WifiQrImageRequest("King", "12345678")) }
             }
 
         assertSame(memoryError, failure.cause)
@@ -139,7 +139,7 @@ class QrCodeImageServiceTest {
             val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
             try {
                 try {
-                    QrCodeImageService(wrapper) { bitmap }.prepareShare(WifiQrImageRequest("Office", "password123"))
+                    QrCodeImageService(wrapper) { bitmap }.acceptShare(WifiQrImageRequest("Office", "password123"))
                     throw AssertionError("Expected IOException")
                 } catch (_: IOException) {
                     assertTrue(bitmap.isRecycled)
@@ -151,8 +151,10 @@ class QrCodeImageServiceTest {
         }
 
     @Test
-    fun dismissingDuringPreparationStillRecyclesBitmap() =
+    fun dismissingDuringPreparationRecyclesBitmapAndLeavesNoImage() =
         runBlocking {
+            val cache = File(context.cacheDir, "qr_codes")
+            val before = cache.listFiles().orEmpty().toSet()
             val enteredRenderer = CountDownLatch(1)
             val releaseRenderer = CountDownLatch(1)
             val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
@@ -162,7 +164,12 @@ class QrCodeImageServiceTest {
                     check(releaseRenderer.await(5, TimeUnit.SECONDS))
                     bitmap
                 }
-            val job = launch { service.prepareShare(WifiQrImageRequest("Cancellation", "password123")) }
+            val job =
+                launch {
+                    service.prepareShare(WifiQrImageRequest("Example-Home-5G", "fiber-demo-2026")) {
+                        error("A cancelled share cannot hand off a URI")
+                    }
+                }
             try {
                 withContext(Dispatchers.IO) { assertTrue(enteredRenderer.await(5, TimeUnit.SECONDS)) }
                 job.cancel()
@@ -171,7 +178,31 @@ class QrCodeImageServiceTest {
                 job.join()
             }
             assertTrue(bitmap.isRecycled)
+            assertEquals(0, (cache.listFiles().orEmpty().toSet() - before).size)
         }
+
+    @Test
+    fun aFailedHandoffDropsOnlyItsOwnFile() {
+        val service = QrCodeImageService(context) { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888) }
+        val request = WifiQrImageRequest("Example-Home-5G", "fiber-demo-2026")
+        val first = runBlocking { service.acceptShare(request) }
+        val cache = File(context.cacheDir, "qr_codes")
+        val before = cache.listFiles().orEmpty().toSet()
+        assertThrows(IOException::class.java) {
+            runBlocking { service.prepareShare(request) { throw IOException("Chooser unavailable") } }
+        }
+        assertTrue(before == cache.listFiles().orEmpty().toSet())
+        context.contentResolver.openInputStream(first).use { assertTrue(checkNotNull(it).read() >= 0) }
+    }
+
+    private suspend fun QrCodeImageService.acceptShare(request: WifiQrImageRequest): Uri {
+        lateinit var received: Uri
+        prepareShare(request) { uri ->
+            received = uri
+            true
+        }
+        return received
+    }
 
     private fun decodeSharedImage(uri: Uri): String {
         val options = BitmapFactory.Options().apply { inSampleSize = 4 }

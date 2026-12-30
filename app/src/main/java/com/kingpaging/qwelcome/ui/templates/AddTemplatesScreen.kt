@@ -79,7 +79,12 @@ fun AddTemplatesScreen(
     }
     val count = (uiState as? AddTemplatesUiState.Review)?.outcomes?.size ?: 1
 
-    val title = pluralStringResource(R.plurals.add_template_title, count)
+    val title =
+        if (uiState == AddTemplatesUiState.BackupWithoutTemplates) {
+            stringResource(R.string.settings_backup_title)
+        } else {
+            pluralStringResource(R.plurals.add_template_title, count)
+        }
 
     CyberpunkBackdrop(screenTitle = title) {
         Scaffold(
@@ -112,8 +117,8 @@ fun AddTemplatesScreen(
             ) {
                 when (uiState) {
                     AddTemplatesUiState.Reading -> item(key = "reading") { Reading(onClose) }
-                    is AddTemplatesUiState.Unusable ->
-                        item(key = "unusable") { Unusable(uiState, isFile, onRetry, onClose) }
+                    is AddTemplatesUiState.NothingToAdd ->
+                        item(key = "nothingToAdd") { NothingToAdd(uiState, isFile, onRetry, onClose) }
                     is AddTemplatesUiState.Review -> review(uiState, isFile, onChooseReplace, onConfirm, close)
                     is AddTemplatesUiState.Added -> item(key = "added") { Added(uiState, onClose) }
                 }
@@ -132,14 +137,16 @@ private fun Reading(onClose: () -> Unit) {
 }
 
 @Composable
-private fun Unusable(
-    reason: AddTemplatesUiState.Unusable,
+private fun NothingToAdd(
+    reason: AddTemplatesUiState.NothingToAdd,
     isFile: Boolean,
     onRetry: (() -> Unit)?,
     onClose: () -> Unit,
 ) {
     val (title, help) =
         when (reason) {
+            AddTemplatesUiState.BackupWithoutTemplates ->
+                R.string.add_backup_no_templates to R.string.add_backup_help
             AddTemplatesUiState.Unusable.NOT_FOUND ->
                 if (isFile) {
                     R.string.add_not_found_file to null

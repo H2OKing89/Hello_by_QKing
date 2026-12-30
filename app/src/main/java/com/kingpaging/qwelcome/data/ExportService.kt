@@ -23,10 +23,9 @@ internal class ExportService(
 
     suspend fun exportFullBackup(): ExportResult {
         return try {
-            val techProfile = settingsStore.getTechProfile()
-            val allTemplates = settingsStore.getAllTemplates()
-            val userTemplates = allTemplates.filter { it.id != DEFAULT_TEMPLATE_ID }
-            val activeTemplateId = settingsStore.getActiveTemplateId()
+            val settings = settingsStore.getRestorableSettings()
+            val techProfile = settings.profile
+            val userTemplates = settings.templates.filter { it.id != DEFAULT_TEMPLATE_ID }
 
             // First use cheap String.length estimate, then compute UTF-8 size if near limit.
             val cheapEstimate =
@@ -54,7 +53,7 @@ internal class ExportService(
                 FullBackup.create(
                     techProfile = techProfile,
                     templates = userTemplates,
-                    defaultTemplateId = activeTemplateId.takeIf { it != DEFAULT_TEMPLATE_ID },
+                    defaultTemplateId = settings.inUseId.takeIf { it != DEFAULT_TEMPLATE_ID },
                     appVersion = getAppVersion(),
                 )
 
@@ -72,7 +71,7 @@ internal class ExportService(
         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to export full backup", e)
+            Log.e(TAG, "Failed to export full backup: ${e.javaClass.simpleName}")
             ExportResult.Error(
                 resourceProvider.getString(R.string.error_export_failed),
             )

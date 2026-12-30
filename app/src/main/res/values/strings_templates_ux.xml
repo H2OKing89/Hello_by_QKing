@@ -3,4 +3,14 @@
     <string name="ux_template_active">In use</string>
     <string name="ux_template_editor_help">The details of each customer are filled in for you.</string>
     <string name="ux_template_message_help">Tap to edit the wording and insert customer details.</string>
+    <string name="editor_changed_title">Template changed</string>
+    <string name="editor_changed_body">A newer version was saved. Save a copy to keep both. Reload discards your draft and opens the saved version.</string>
+    <string name="editor_deleted_title">Template deleted</string>
+    <string name="editor_deleted_body">Your draft is still here. Save it as a new template to keep it.</string>
+    <string name="editor_unverified_title">Check this draft</string>
+    <string name="editor_unverified_body">Hello couldn’t check the original version. Save a copy to keep both. Reload discards your draft.</string>
+    <string name="action_save_template_copy">Save as a copy</string>
+    <string name="action_reload_template">Reload</string>
+    <string name="error_template_load_failed">Couldn’t load this template. Try again.</string>
+    <string name="error_template_reload_failed">Couldn’t reload the template. Your draft is still here. Try again.</string>
 </resources>

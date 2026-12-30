@@ -26,7 +26,11 @@ class SharedTextTooBigException : IOException()
 sealed interface AddTemplatesUiState {
     data object Reading : AddTemplatesUiState
 
-    enum class Unusable : AddTemplatesUiState { NOT_FOUND, DAMAGED, NEWER, TOO_BIG, UNREADABLE }
+    sealed interface NothingToAdd : AddTemplatesUiState
+
+    data object BackupWithoutTemplates : NothingToAdd
+
+    enum class Unusable : NothingToAdd { NOT_FOUND, DAMAGED, NEWER, TOO_BIG, UNREADABLE }
 
     data class Review(
         val read: SharedRead.Templates,
@@ -108,6 +112,7 @@ class AddTemplatesViewModel(
     private suspend fun review(text: String): AddTemplatesUiState =
         when (val read = repository.readShared(text)) {
             is SharedRead.Templates -> reviewOf(read)
+            SharedRead.BackupWithoutTemplates -> AddTemplatesUiState.BackupWithoutTemplates
             SharedRead.Unusable.NOT_FOUND -> AddTemplatesUiState.Unusable.NOT_FOUND
             SharedRead.Unusable.DAMAGED -> AddTemplatesUiState.Unusable.DAMAGED
             SharedRead.Unusable.NEWER -> AddTemplatesUiState.Unusable.NEWER

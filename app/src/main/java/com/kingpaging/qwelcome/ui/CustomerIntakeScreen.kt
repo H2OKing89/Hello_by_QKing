@@ -45,7 +45,6 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.MessageTemplate
 import com.kingpaging.qwelcome.ui.components.BrandHeader
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
-import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.MessageHost
 import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
 import com.kingpaging.qwelcome.ui.components.QrCodeBottomSheet
@@ -95,6 +94,7 @@ internal class CustomerFormFocusTargets {
 
 internal data class CustomerIntakeActions(
     val onDismissQr: () -> Unit,
+    val isQrVisitActive: () -> Boolean,
     val onClearForm: () -> Unit,
     val onTemplateSelected: (String) -> Unit,
     val onCustomerNameChanged: (String) -> Unit,
@@ -124,9 +124,9 @@ internal fun CustomerIntakeScreen(
     onOpenSettings: () -> Unit,
     onOpenTemplates: () -> Unit = {},
     onPasteTemplate: () -> Unit = {},
+    onReloadTemplates: () -> Unit = {},
 ) {
-    val activeTemplate = templateUiState.templates.find { it.id == templateUiState.activeTemplateId }
-    val templateContent = activeTemplate?.content.orEmpty()
+    val templateContent = templateUiState.activeTemplate?.content.orEmpty()
     val compactHeader = LocalDensity.current.fontScale >= COMPACT_HEADER_FONT_SCALE
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
@@ -155,18 +155,21 @@ internal fun CustomerIntakeScreen(
         }
     }
 
-    if (uiState.showQrSheet) {
-        QrCodeBottomSheet(
-            ssid = uiState.ssid,
-            password = if (uiState.isOpenNetwork) "" else uiState.password,
-            isOpenNetwork = uiState.isOpenNetwork,
-            securityType = uiState.securityType,
-            isHiddenNetwork = uiState.isHiddenNetwork,
-            onDismiss = actions.onDismissQr,
-        )
-    }
+    IntakeBackdrop(uiState.hasCustomerData, uiState.showQrSheet) {
+        if (uiState.showQrSheet) {
+            key(formNumber) {
+                QrCodeBottomSheet(
+                    ssid = uiState.ssid,
+                    password = if (uiState.isOpenNetwork) "" else uiState.password,
+                    isOpenNetwork = uiState.isOpenNetwork,
+                    securityType = uiState.securityType,
+                    isHiddenNetwork = uiState.isHiddenNetwork,
+                    isVisitActive = actions.isQrVisitActive,
+                    onDismiss = actions.onDismissQr,
+                )
+            }
+        }
 
-    CyberpunkBackdrop(screenTitle = stringResource(R.string.app_name)) {
         Scaffold(
             modifier = Modifier.imePadding(),
             containerColor = Color.Transparent,
@@ -239,6 +242,10 @@ internal fun CustomerIntakeScreen(
             ) {
                 Column {
                     CustomerIntakeTemplateSelector(
+                        onReloadTemplates = {
+                            templateDropdownExpanded = false
+                            onReloadTemplates()
+                        },
                         templateUiState = templateUiState,
                         expanded = templateDropdownExpanded,
                         onExpandedChange = { templateDropdownExpanded = it },

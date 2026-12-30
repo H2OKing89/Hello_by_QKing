@@ -20,7 +20,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -34,11 +34,11 @@ import com.kingpaging.qwelcome.testutil.onlyOnAPhone
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import com.kingpaging.qwelcome.util.WifiQrGenerator
-import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicBoolean
 
 @RunWith(AndroidJUnit4::class)
 class QrCodeSheetContentTest {
@@ -52,7 +52,7 @@ class QrCodeSheetContentTest {
         composeRule.setContent {
             CyberpunkTheme {
                 Column {
-                    QrCodeSheetContent(
+                    QrCodeScrollableContent(
                         qrPainter = ColorPainter(Color.Black),
                         network =
                             QrCodeNetworkDetails(
@@ -74,7 +74,7 @@ class QrCodeSheetContentTest {
 
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         composeRule
-            .onNodeWithText(context.getString(R.string.action_save))
+            .onNodeWithText(context.getString(R.string.qr_save_image))
             .performClick()
 
         assertTrue(saveRequested.get())
@@ -97,7 +97,7 @@ class QrCodeSheetContentTest {
             composeRule.runOnUiThread { theme = next }
             repeat(MOMENTS) {
                 composeRule.mainClock.advanceTimeBy(NEXT_MOMENT)
-                val sign = composeRule.onNodeWithContentDescription("Example-Home-5G", substring = true).captureToImage()
+                val sign = composeRule.onNodeWithContentDescription("Wi-Fi QR code").captureToImage()
                 val pixels = sign.toPixelMap()
                 // The edge itself belongs to the frame of the sign.
                 val inside = EDGE until pixels.width - EDGE
@@ -112,6 +112,7 @@ class QrCodeSheetContentTest {
     fun compactHeightWithLargeFontsKeepsActionsReachable() {
         val saveRequested = AtomicBoolean(false)
         val printRequested = AtomicBoolean(false)
+        val pdfRequested = AtomicBoolean(false)
         composeRule.setContent {
             CyberpunkTheme {
                 val density = LocalDensity.current.density
@@ -131,6 +132,7 @@ class QrCodeSheetContentTest {
                                 onSave = { saveRequested.set(true) },
                                 onShare = {},
                                 onPrint = { printRequested.set(true) },
+                                onSavePdf = { pdfRequested.set(true) },
                             ),
                         modifier = Modifier.width(320.dp).height(280.dp),
                     )
@@ -140,7 +142,7 @@ class QrCodeSheetContentTest {
 
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         composeRule
-            .onNodeWithText(context.getString(R.string.action_save))
+            .onNodeWithText(context.getString(R.string.qr_save_image))
             .performScrollTo()
             .assertIsDisplayed()
             .performClick()
@@ -149,6 +151,13 @@ class QrCodeSheetContentTest {
             .onNodeWithText(context.getString(R.string.action_share))
             .performScrollTo()
             .assertIsDisplayed()
+        composeRule
+            .onNodeWithText(context.getString(R.string.qr_save_pdf))
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(pdfRequested.get())
+        assertTrue(!printRequested.get())
         composeRule
             .onNodeWithText(context.getString(R.string.qr_print_action))
             .performScrollTo()
@@ -169,25 +178,26 @@ class QrCodeSheetContentTest {
                     isSharing = busyAction.value == 1,
                     actions = QrCodeSheetActions({}, {}, {}),
                     isPrinting = busyAction.value == 2,
+                    isSavingPdf = busyAction.value == 3,
                 )
             }
         }
 
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        repeat(3) { action ->
+        repeat(4) { action ->
             composeRule.runOnIdle { busyAction.value = action }
-            listOf(R.string.action_save, R.string.action_share, R.string.qr_print_action).forEach { label ->
+            listOf(R.string.qr_save_image, R.string.action_share, R.string.qr_print_action, R.string.qr_save_pdf).forEach { label ->
                 composeRule.onNodeWithText(context.getString(label)).assertIsNotEnabled()
             }
         }
     }
 
     @Test
-    fun protectedWpa3Network_describesVisibleArtworkCredentials() {
+    fun protectedWpa3Network_showsAndAnnouncesCredentialsAsText() {
         composeRule.setContent {
             CyberpunkTheme {
                 Column {
-                    QrCodeSheetContent(
+                    QrCodeScrollableContent(
                         qrPainter = ColorPainter(Color.Black),
                         network =
                             QrCodeNetworkDetails(
@@ -210,14 +220,9 @@ class QrCodeSheetContentTest {
 
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         composeRule.onNodeWithText(context.getString(R.string.security_wpa3_sae)).assertIsDisplayed()
-        composeRule
-            .onNodeWithContentDescription(
-                context.getString(
-                    R.string.strings_qr_artwork_accessibility,
-                    "Technician WiFi",
-                    "CaseSensitive | p@ss 42!",
-                ),
-            ).assertIsDisplayed()
+        composeRule.onNodeWithText("Technician WiFi").assertIsDisplayed()
+        composeRule.onNodeWithText("CaseSensitive | p@ss 42!").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Technician WiFi", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("********").assertDoesNotExist()
     }
 
@@ -243,7 +248,7 @@ class QrCodeSheetContentTest {
 
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val note = composeRule.onNodeWithText(context.getString(R.string.strings_qr_artwork_password_note))
-        val save = composeRule.onNodeWithText(context.getString(R.string.action_save))
+        val save = composeRule.onNodeWithText(context.getString(R.string.qr_save_image))
         note.assertIsDisplayed()
         // A screen reader goes from top to bottom, so it reads the note first as well.
         assertTrue(note.getBoundsInRoot().bottom <= save.getBoundsInRoot().top)
@@ -272,7 +277,7 @@ class QrCodeSheetContentTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val expected =
             mapOf(
-                WifiQrGenerator.SecurityType.OPEN to R.string.security_off,
+                WifiQrGenerator.SecurityType.OPEN to R.string.qr_phone_open,
                 WifiQrGenerator.SecurityType.WPA3_SAE to R.string.security_wpa3_sae,
                 WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL to R.string.security_wpa2_wpa3_personal,
             )
@@ -285,15 +290,12 @@ class QrCodeSheetContentTest {
             composeRule.onNodeWithText(context.getString(label)).performScrollTo().assertIsDisplayed()
         }
         composeRule.runOnIdle { selected.value = WifiQrGenerator.SecurityType.OPEN }
-        composeRule
-            .onNodeWithContentDescription(
-                context.getString(
-                    R.string.strings_qr_artwork_accessibility,
-                    "Mode test",
-                    context.getString(R.string.strings_qr_artwork_open_password),
-                ),
-            ).performScrollTo()
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("Mode test").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.strings_qr_artwork_open_password)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Mode test", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("password123").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("password123", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText(context.getString(R.string.strings_qr_artwork_password_note)).assertDoesNotExist()
     }
 
     @Test
@@ -315,11 +317,11 @@ class QrCodeSheetContentTest {
     }
 
     @Test
-    fun openNetwork_artworkDescribesNoPassword() {
+    fun openNetwork_showsNoPassword() {
         composeRule.setContent {
             CyberpunkTheme {
                 Column {
-                    QrCodeSheetContent(
+                    QrCodeScrollableContent(
                         qrPainter = ColorPainter(Color.White),
                         network =
                             QrCodeNetworkDetails(
@@ -336,22 +338,17 @@ class QrCodeSheetContentTest {
         }
 
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        composeRule
-            .onNodeWithContentDescription(
-                context.getString(
-                    R.string.strings_qr_artwork_accessibility,
-                    "Guest WiFi",
-                    context.getString(R.string.strings_qr_artwork_open_password),
-                ),
-            ).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.security_off)).assertIsDisplayed()
+        composeRule.onNodeWithText("Guest WiFi").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.strings_qr_artwork_open_password)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Guest WiFi", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText(context.getString(R.string.qr_phone_open)).assertIsDisplayed()
         composeRule.onNodeWithText("********").assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.strings_qr_artwork_password_note)).assertDoesNotExist()
     }
 
     @Composable
     private fun ColumnScope.ReadySheet(sign: Painter) =
-        QrCodeSheetContent(
+        QrCodeScrollableContent(
             qrPainter = sign,
             network =
                 QrCodeNetworkDetails(

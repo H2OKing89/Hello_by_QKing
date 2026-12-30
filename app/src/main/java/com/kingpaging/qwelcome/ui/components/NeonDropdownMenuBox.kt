@@ -1,7 +1,9 @@
 package com.kingpaging.qwelcome.ui.components
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -12,6 +14,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
+import com.kingpaging.qwelcome.ui.IntakeMenuWindow
 
 /**
  * Read-only dropdown styled consistently with the form fields.
@@ -26,6 +30,7 @@ import androidx.compose.ui.Modifier
  * @param selectedText      The text displayed in the read-only anchor field.
  * @param label             Composable label for the anchor field.
  * @param modifier          Modifier applied to the outer [ExposedDropdownMenuBox].
+ * @param scrollState       Scroll position for the menu contents.
  * @param menuContent       Content of the dropdown menu (typically [DropdownMenuItem]s).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -36,8 +41,10 @@ fun NeonDropdownMenuBox(
     selectedText: String,
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    scrollState: ScrollState = rememberScrollState(),
     menuContent: @Composable ColumnScope.() -> Unit,
 ) {
+    val hostWindow = LocalWindowInfo.current
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = onExpandedChange,
@@ -70,7 +77,9 @@ fun NeonDropdownMenuBox(
         ExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { onExpandedChange(false) },
-            content = menuContent,
-        )
+            scrollState = scrollState,
+        ) {
+            IntakeMenuWindow(hostWindow, menuContent)
+        }
     }
 }

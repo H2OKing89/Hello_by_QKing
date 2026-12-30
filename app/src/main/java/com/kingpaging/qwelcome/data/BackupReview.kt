@@ -21,6 +21,8 @@ data class BackupReview(
     /** The stored profile that was compared. */
     val myProfile: TechProfile = TechProfile(),
     val nameInUseAfterwards: String = "",
+    /** Different templates can have the same name. Compare the IDs at review and again at confirmation. */
+    val selectionChanged: Boolean = false,
 )
 
 /** Everything a restore can change, read in one go. */
@@ -68,6 +70,7 @@ internal fun reviewBackup(
             },
         myProfile = stored.profile,
         nameInUseAfterwards = inUseAfterwards?.name.orEmpty(),
+        selectionChanged = inUseAfterwards != null && inUseAfterwards.id != inUseId,
     )
 }
 

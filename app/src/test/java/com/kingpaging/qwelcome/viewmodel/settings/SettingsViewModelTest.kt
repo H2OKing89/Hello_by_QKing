@@ -11,9 +11,9 @@ import com.kingpaging.qwelcome.data.DownloadEnqueueResult
 import com.kingpaging.qwelcome.data.DownloadStatus
 import com.kingpaging.qwelcome.data.PendingUpdateDownload
 import com.kingpaging.qwelcome.data.PrivacySettings
+import com.kingpaging.qwelcome.data.ProfileEdits
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.TechProfile
-import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.UpdateCheckResult
 import com.kingpaging.qwelcome.data.UpdateProblem
 import com.kingpaging.qwelcome.data.VerificationResult
@@ -24,10 +24,13 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -51,64 +54,83 @@ class SettingsViewModelTest {
     private lateinit var fakeAppUpdater: FakeAppUpdater
     private lateinit var vm: SettingsViewModel
 
-    private val testProfile = TechProfile(name = "John", title = "Sr Tech", dept = "IT")
-    private val testTemplate = Template(id = "t1", name = "Test", content = "Hello")
+    private val testProfile = TechProfile(name = "Jordan Example", title = "Technician", dept = "Example Fiber")
+    private val edits = ProfileEdits(title = "Lead technician")
 
     @Before
     fun setup() {
         every { mockStore.techProfileFlow } returns flowOf(testProfile)
         every { mockStore.privacySettingsFlow } returns flowOf(PrivacySettings())
         every { mockStore.appearanceFlow } returns flowOf(Appearance())
-        every { mockStore.activeTemplateFlow } returns flowOf(testTemplate)
-        every { mockStore.defaultTemplateContent } returns "Default content"
 
         fakeAppUpdater = FakeAppUpdater()
         vm = viewModel(fakeAppUpdater)
     }
 
     @Test
-    fun `techProfile flow reflects store data`() =
+    fun `profile needs a fresh read after Settings stops observing it`() =
         runTest {
-            vm.techProfile.test {
-                val item = awaitItem()
-                if (item == TechProfile()) {
-                    assertEquals(testProfile, awaitItem())
-                } else {
-                    assertEquals(testProfile, item)
-                }
-                cancelAndIgnoreRemainingEvents()
-            }
+            val observer = vm.profileState.launchIn(backgroundScope)
+            runCurrent()
+            assertEquals(ProfileReadState.Ready(testProfile), vm.profileState.value)
+
+            observer.cancel()
+            runCurrent()
+            advanceUntilIdle()
+            assertEquals(ProfileReadState.Loading, vm.profileState.value)
+            vm.save(edits)
+            runCurrent()
+            coVerify(exactly = 0) { mockStore.updateTechProfile(any()) }
         }
 
     @Test
-    fun `activeTemplate flow reflects store data`() =
+    fun `a failed read and a pending retry block saves until a real empty profile arrives`() =
         runTest {
-            vm.activeTemplate.test {
-                val item = awaitItem()
-                if (item.id != testTemplate.id) {
-                    assertEquals(testTemplate, awaitItem())
-                } else {
-                    assertEquals(testTemplate, item)
+            val retry = CompletableDeferred<TechProfile>()
+            var available = false
+            every { mockStore.techProfileFlow } returns
+                flow {
+                    if (!available) throw IOException("unavailable")
+                    emit(retry.await())
                 }
-                cancelAndIgnoreRemainingEvents()
-            }
+            vm = viewModel(fakeAppUpdater)
+            vm.profileState.launchIn(backgroundScope)
+            runCurrent()
+            assertEquals(ProfileReadState.Failed, vm.profileState.value)
+            vm.save(edits)
+
+            available = true
+            vm.retryLoadingProfile()
+            runCurrent()
+            assertEquals(ProfileReadState.Loading, vm.profileState.value)
+            vm.save(edits)
+            runCurrent()
+            coVerify(exactly = 0) { mockStore.updateTechProfile(any()) }
+
+            retry.complete(TechProfile())
+            runCurrent()
+            assertEquals(ProfileReadState.Ready(TechProfile()), vm.profileState.value)
+            vm.save(edits)
+            runCurrent()
+            coVerify(exactly = 1) { mockStore.updateTechProfile(edits) }
         }
 
     @Test
-    fun `save calls store saveTechProfile`() =
+    fun `save sends only the edited fields`() =
         runTest {
-            val newProfile = TechProfile(name = "Jane", title = "Lead Tech", dept = "Eng")
-            vm.save(newProfile)
+            observeLoadedProfile()
+            vm.save(edits)
             advanceUntilIdle()
 
-            coVerify { mockStore.saveTechProfile(newProfile) }
+            coVerify { mockStore.updateTechProfile(edits) }
         }
 
     @Test
     fun `save emits one profile saved event without replay`() =
         runTest {
+            observeLoadedProfile()
             vm.settingsEvents.test {
-                vm.save(testProfile)
+                vm.save(edits)
                 assertEquals(SettingsEvent.ProfileSaved, awaitItem())
                 expectNoEvents()
             }
@@ -154,10 +176,11 @@ class SettingsViewModelTest {
     @Test
     fun `save error emits settings error event`() =
         runTest {
-            coEvery { mockStore.saveTechProfile(any()) } throws RuntimeException("DB error")
+            observeLoadedProfile()
+            coEvery { mockStore.updateTechProfile(any()) } throws RuntimeException("DB error")
 
             vm.settingsEvents.test {
-                vm.save(testProfile)
+                vm.save(edits)
                 val event = awaitItem()
                 assertTrue(event is SettingsEvent.ShowToastError)
                 assertEquals(
@@ -515,6 +538,12 @@ class SettingsViewModelTest {
         }
 
     private fun viewModel(appUpdater: AppUpdater) = SettingsViewModel(mockStore, fakeResourceProvider, appUpdater)
+
+    private fun TestScope.observeLoadedProfile() {
+        vm.profileState.launchIn(backgroundScope)
+        runCurrent()
+        assertEquals(ProfileReadState.Ready(testProfile), vm.profileState.value)
+    }
 
     private fun TestScope.prepareDownloadedUpdate(
         checkResult: VerificationResult = VerificationResult.Success("/tmp/app.apk"),

@@ -72,10 +72,8 @@ class BackupFilesTest {
     @Test
     fun `a new backup has the format of the stored file`() =
         runTest {
-            coEvery { store.getTechProfile() } returns profile
-            coEvery { store.getAllTemplates() } returns
-                listOf(install.copy(modifiedAt = "2026-12-20T10:00:00Z"), repair)
-            coEvery { store.getActiveTemplateId() } returns repair.id
+            val templates = listOf(install.copy(modifiedAt = "2026-12-20T10:00:00Z"), repair)
+            coEvery { store.getRestorableSettings() } returns RestorableSettings(templates, repair.id, profile)
 
             val exported = (repository().exportFullBackup() as ExportResult.Success).json
 
@@ -108,8 +106,12 @@ class BackupFilesTest {
                 "nothing" to ("  " to resources.getString(R.string.error_import_empty_input)),
             ).forEach { (kind, file) ->
                 val (text, message) = file
-                assertEquals(kind, ImportValidationResult.Invalid(message), repository().validateImport(text))
+                val expected = ImportValidationResult.Invalid(message)
+                assertEquals(kind, expected, repository().validateImport(text))
+                val paste = text.replace("\n ", "\n\u00A0")
+                assertEquals("$kind after pasting", expected, repository().validateImport(paste))
             }
+            coVerify(exactly = 0) { store.restoreFullBackup(any(), any(), any(), any()) }
         }
 
     @Test

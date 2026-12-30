@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.TemplatePickerSettings
 import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.data.TemplateSelectionResult
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
@@ -13,6 +14,9 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -22,6 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TemplateSelectionViewModelTest {
@@ -45,8 +50,8 @@ class TemplateSelectionViewModelTest {
 
     @Before
     fun setUp() {
-        every { settingsStore.allTemplatesFlow } returns flowOf(listOf(defaultTemplate, invalidTemplate))
-        every { settingsStore.activeTemplateIdFlow } returns flowOf(DEFAULT_TEMPLATE_ID)
+        every { settingsStore.templatePickerFlow } returns
+            flowOf(TemplatePickerSettings(listOf(defaultTemplate, invalidTemplate), DEFAULT_TEMPLATE_ID))
         viewModel = TemplateSelectionViewModel(settingsStore, FakeResourceProvider())
     }
 
@@ -58,6 +63,33 @@ class TemplateSelectionViewModelTest {
             assertEquals(listOf(defaultTemplate, invalidTemplate), viewModel.uiState.value.templates)
             assertEquals(DEFAULT_TEMPLATE_ID, viewModel.uiState.value.activeTemplateId)
             assertFalse(viewModel.uiState.value.isLoading)
+        }
+
+    @Test
+    fun `a failed read can be retried and later selection changes still reach the screen`() =
+        runTest {
+            val custom = defaultTemplate.copy(id = "repair", name = "Repair")
+            val snapshots = MutableStateFlow(TemplatePickerSettings(listOf(defaultTemplate, custom), custom.id))
+            var unavailable = true
+            every { settingsStore.templatePickerFlow } returns
+                flow {
+                    if (unavailable) throw IOException("unavailable")
+                    emitAll(snapshots)
+                }
+            viewModel = TemplateSelectionViewModel(settingsStore, FakeResourceProvider())
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.hasLoadError)
+            assertEquals(emptyList<Template>(), viewModel.uiState.value.templates)
+
+            unavailable = false
+            viewModel.retryLoadingTemplates()
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.hasLoadError)
+            assertEquals(custom, viewModel.uiState.value.activeTemplate)
+
+            snapshots.value = TemplatePickerSettings(listOf(defaultTemplate), DEFAULT_TEMPLATE_ID)
+            advanceUntilIdle()
+            assertEquals(defaultTemplate, viewModel.uiState.value.activeTemplate)
         }
 
     @Test
