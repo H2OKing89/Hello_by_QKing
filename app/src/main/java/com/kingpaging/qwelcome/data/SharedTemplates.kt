@@ -175,5 +175,8 @@ internal fun freeTemplateName(
         }.first { TemplateText.nameKey(it) !in takenKeys }
 }
 
+/** Keep spaces while typing. Only saved or shared names lose their outer spaces. */
 internal fun String.takeCodePoints(max: Int = MAX_TEMPLATE_NAME_LENGTH): String =
-    if (codePointCount(0, length) <= max) this else substring(0, offsetByCodePoints(0, max)).trim()
+    if (codePointCount(0, length) <= max) this else substring(0, offsetByCodePoints(0, max))
+
+internal fun String.trimTemplateName(): String = trimStart().takeCodePoints().trimEnd()

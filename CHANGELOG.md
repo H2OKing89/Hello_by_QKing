@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Try Share Again** - If Android cannot open the share sheet, you can tap Share again right away.
 - **Reload Templates** - If Hello cannot read the template list, you can reload it from the form. If the saved template differs from the one shown when you tapped Text or Share, Hello asks you to check the selection and tap again.
 - **Leave the Form While Preparing a Message** - If you open another screen, switch apps, or rotate the phone while Hello is preparing a draft, the draft stops and your form stays available within its privacy time limit.
+- **Template Names** - An emoji like 🎉 now counts as one character and stays intact at the end of a 50-character template name.
 
 ## [2.15.0] - 2026-12-27
 

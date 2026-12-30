@@ -198,6 +198,17 @@ class SharedTemplatesTest {
     }
 
     @Test
+    fun shared_names_trim_at_the_limit_and_keep_whole_characters_before_a_copy_suffix() {
+        val name = "A".repeat(MAX_TEMPLATE_NAME_LENGTH - 2) + "🎉"
+        assertEquals(name, added(fresh.copy(name = "  $name extra")).stored.name)
+
+        val full = "🎉".repeat(MAX_TEMPLATE_NAME_LENGTH)
+        val suffix = " (Copy)"
+        val copy = freeTemplateName(full, setOf(TemplateText.nameKey(full))) { suffix }
+        assertEquals("🎉".repeat(MAX_TEMPLATE_NAME_LENGTH - suffix.length) + suffix, copy)
+    }
+
+    @Test
     fun free_names_fit_and_count_on() {
         val number = { it: Int -> " ($it)" }
         val copy = { it: Int -> if (it == 2) " (Copy)" else " (Copy ${it - 1})" }

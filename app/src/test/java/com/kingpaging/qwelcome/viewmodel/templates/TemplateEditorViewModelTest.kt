@@ -3,6 +3,7 @@ package com.kingpaging.qwelcome.viewmodel.templates
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.MAX_TEMPLATE_NAME_LENGTH
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
@@ -121,6 +122,49 @@ class TemplateEditorViewModelTest {
             assertEquals("Draft", savedStateHandle.get<String>("editorName"))
             assertEquals("Draft {{ customer_name }} {{ ssid }}", savedStateHandle.get<String>("editorContent"))
             assertEquals(true, savedStateHandle.get<Boolean>("editorShowDiscardDialog"))
+        }
+
+    @Test
+    fun `a long paste keeps whole characters and draft spaces across recreation`() =
+        runTest {
+            val handle = SavedStateHandle(mapOf("templateId" to NEW_TEMPLATE_ID))
+            val viewModel = TemplateEditorViewModel(handle, settingsStore, resourceProvider)
+            advanceUntilIdle()
+
+            val draft = " " + "🎉".repeat(MAX_TEMPLATE_NAME_LENGTH - 2) + " "
+            viewModel.updateName(draft + "extra")
+            assertEquals(draft, viewModel.uiState.value.name)
+
+            val recreated = TemplateEditorViewModel(handle, settingsStore, resourceProvider)
+            advanceUntilIdle()
+            assertEquals(draft, recreated.uiState.value.name)
+        }
+
+    @Test
+    fun `create allows fifty emoji and drops only the excess after trimming`() =
+        runTest {
+            val viewModel = createViewModel(NEW_TEMPLATE_ID)
+            advanceUntilIdle()
+            val name = "🎉".repeat(MAX_TEMPLATE_NAME_LENGTH)
+
+            viewModel.createTemplate("  ${name}extra  ", template.content)
+            advanceUntilIdle()
+
+            coVerify { settingsStore.saveTemplate(match { it.name == name }) }
+        }
+
+    @Test
+    fun `editing the message preserves an imported name ending in an emoji at the limit`() =
+        runTest {
+            val name = "A".repeat(MAX_TEMPLATE_NAME_LENGTH - 1) + "🎉"
+            coEvery { settingsStore.getTemplate(template.id) } returns template.copy(name = name)
+            val viewModel = createViewModel(template.id)
+            advanceUntilIdle()
+
+            viewModel.updateTemplate(viewModel.uiState.value.name, template.content + "!")
+            advanceUntilIdle()
+
+            coVerify { settingsStore.saveTemplate(match { it.id == template.id && it.name == name }) }
         }
 
     @Test

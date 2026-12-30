@@ -40,7 +40,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.data.MAX_TEMPLATE_NAME_LENGTH
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
@@ -244,10 +243,7 @@ internal fun TemplateEditorContent(
                         name = editorUiState.name,
                         nameError = editorUiState.nameError,
                         focusRequester = nameFocusRequester,
-                        onNameChange = {
-                            onNameChange(it.take(MAX_TEMPLATE_NAME_LENGTH))
-                            onNameErrorChange(null)
-                        },
+                        onNameChange = onNameChange,
                         onNext = { editorState.openContentEditor() },
                     )
                 }

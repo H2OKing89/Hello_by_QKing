@@ -96,6 +96,7 @@ Template rules are enforced at the data boundary:
 
 - The built-in template has the stable ID `default` and cannot be edited or deleted as a user template.
 - New-template navigation uses the UI-only sentinel `__new__`.
+- The editor, shared templates and copies limit names to 50 Unicode code points. `takeCodePoints()` keeps spaces while typing and never splits a surrogate pair. `trimTemplateName()` removes outer spaces when saving or sharing. A copy's suffix counts toward the same limit.
 - `TemplateStructureValidation` rejects blank and reserved IDs, duplicate IDs within a batch, and blank names/content before import or persistence.
 - `TemplateProblems.of(content)` is the one check for missing details, slips such as `{{ pasword }}`, customer details inside a web link, and the title of a shared template inside a message. It runs in the editor, on the cards, when a template is chosen or shared, on import, and before Text and Share. Undo and a restored backup keep a template with a slip in use, so the check before sending must stay.
 

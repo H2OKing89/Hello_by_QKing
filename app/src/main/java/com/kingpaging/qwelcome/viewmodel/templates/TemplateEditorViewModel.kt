@@ -5,12 +5,13 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.data.MAX_TEMPLATE_NAME_LENGTH
 import com.kingpaging.qwelcome.data.MessageTemplate
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
+import com.kingpaging.qwelcome.data.takeCodePoints
+import com.kingpaging.qwelcome.data.trimTemplateName
 import com.kingpaging.qwelcome.util.ResourceProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -93,7 +94,7 @@ class TemplateEditorViewModel(
     }
 
     fun updateName(name: String) {
-        val value = name.take(MAX_TEMPLATE_NAME_LENGTH)
+        val value = name.takeCodePoints()
         savedStateHandle[KEY_NAME] = value
         _uiState.update { it.copy(name = value, nameError = null) }
     }
@@ -125,12 +126,7 @@ class TemplateEditorViewModel(
 
         viewModelScope.launch {
             try {
-                val template =
-                    Template
-                        .create(
-                            name.trim().take(MAX_TEMPLATE_NAME_LENGTH),
-                            content,
-                        )
+                val template = Template.create(name.trimTemplateName(), content)
                 settingsStore.saveTemplate(template)
                 markSaved(template.id)
             } catch (exception: CancellationException) {
@@ -159,7 +155,7 @@ class TemplateEditorViewModel(
                     }
                 val updated =
                     existing.copy(
-                        name = name.trim().take(MAX_TEMPLATE_NAME_LENGTH),
+                        name = name.trimTemplateName(),
                         content = MessageTemplate.normalize(content),
                         modifiedAt = Instant.now().toString(),
                     )

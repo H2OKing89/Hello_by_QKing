@@ -23,6 +23,7 @@ import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorUiState
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -424,6 +425,24 @@ class TemplateEditorScreenTest {
         composeRule
             .onNode(editableFieldWithLabel(appContext.getString(R.string.label_name)))
             .assertTextEquals(appContext.getString(R.string.label_name), expected)
+    }
+
+    @Test
+    fun nameField_keepsTheLastEmojiWhenTypingAndSaving() {
+        setScreenContentNewTemplate()
+        val label = appContext.getString(R.string.label_name)
+        val field = composeRule.onNode(editableFieldWithLabel(label))
+        val prefix = "A".repeat(MAX_TEMPLATE_NAME_LENGTH - 1)
+
+        field.performTextInput(prefix)
+        field.performTextInput("🎉")
+        field.assertTextEquals(label, prefix + "🎉")
+        field.performTextInput("!")
+        field.assertTextEquals(label, prefix + "🎉")
+
+        composeRule.onNodeWithContentDescription(appContext.getString(R.string.action_create)).performClick()
+        composeRule.waitUntil(5_000) { composeRule.runOnIdle { saved != null } }
+        assertEquals(prefix + "🎉", runBlocking { settingsStore.getUserTemplates().single().name })
     }
 
     // ── Message workspace ───────────────────────────────────────────
