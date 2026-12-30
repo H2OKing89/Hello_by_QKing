@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Fix a Template from the Form** - When a template blocks selection, Text or Share, tap Fix to edit it. Saving takes you back to the form. Tap Use now to switch templates, or tap Text or Share again when you're ready.
 - **Export Backup** - See what the backup includes and choose Save backup to file or Share backup right away. Each tap uses your latest saved settings.
 - **Share Templates** - Preview templates and check which ones will go in the file. With more than five custom templates, you can search without losing your checks. Hello shows how many selections the search hides. Share one template as text or several in a file.
+- **Connect to Wi-Fi** - The phone shows a larger QR code. The network name and password follow your phone’s text size. Saved, shared and printed signs keep their familiar layout.
 
 ### Fixed
 

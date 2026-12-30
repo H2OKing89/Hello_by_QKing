@@ -6,9 +6,10 @@
     <string name="strings_qr_artwork_hidden_network_label">Network name (hidden: type it in)</string>
     <string name="strings_qr_artwork_password_label">Password</string>
     <string name="strings_qr_artwork_open_password">No password</string>
-    <string name="strings_qr_artwork_accessibility">Wi-Fi sign. Network: %1$s. Password: %2$s.</string>
-    <string name="strings_qr_artwork_accessibility_hidden">Wi-Fi sign. The network %1$s is hidden. Enter the network name manually if needed. Password: %2$s.</string>
-    <string name="strings_qr_artwork_loading">Preparing your Wi-Fi sign…</string>
-    <string name="strings_qr_artwork_failed">The sign preview could not be prepared. You can try saving or sharing it again.</string>
+    <string name="qr_phone_scan">Scan with your camera or type the details.</string>
+    <string name="qr_phone_hidden">Hidden network. Enter the network name manually if needed.</string>
+    <string name="qr_phone_open">Open network</string>
+    <string name="qr_phone_loading">Preparing the QR code…</string>
+    <string name="qr_phone_failed">Couldn’t show the QR code. Enter the Wi-Fi details below.</string>
     <string name="strings_qr_artwork_password_note">Shows the Wi-Fi password. Saved pictures may be copied to this phone’s photo backup.</string>
 </resources>

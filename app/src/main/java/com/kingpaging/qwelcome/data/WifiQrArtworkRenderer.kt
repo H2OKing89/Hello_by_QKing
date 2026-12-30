@@ -58,7 +58,7 @@ private val MutedInk = Color.rgb(80, 87, 104)
 private val Accent = Color.rgb(106, 76, 195)
 private val Rule = Color.rgb(218, 212, 232)
 
-/** Render a print-sized sign; the phone preview uses this exact layout at a smaller width. */
+/** Render the full sign for gallery and file output. */
 internal fun renderWifiQrBitmap(
     request: WifiQrImageRequest,
     width: Int = WIFI_QR_PRINT_WIDTH,
@@ -191,6 +191,17 @@ private fun drawHeading(
     return instructionTop + instruction.height
 }
 
+/** Use whole pixels and the same four-module white margin on screen and in the exported sign. */
+internal class WifiQrPatternSize(
+    painter: QrCodePainter,
+    maxSide: Float,
+) {
+    private val modules = (painter.intrinsicSize.width / QROSE_INTRINSIC_MODULE_SIZE).roundToInt()
+    private val modulePixels = (maxSide / (modules + QUIET_ZONE_MODULES * 2)).toInt().coerceAtLeast(1)
+    val quietPixels = modulePixels * QUIET_ZONE_MODULES
+    val side = modules * modulePixels
+}
+
 private fun drawQr(
     canvas: Canvas,
     width: Float,
@@ -198,12 +209,10 @@ private fun drawQr(
     maxSide: Float,
     painter: QrCodePainter,
 ) {
-    val modules = (painter.intrinsicSize.width / QROSE_INTRINSIC_MODULE_SIZE).roundToInt()
-    val modulePixels = (maxSide / (modules + QUIET_ZONE_MODULES * 2)).toInt().coerceAtLeast(1)
-    val quietPixels = modulePixels * QUIET_ZONE_MODULES
-    val side = modules * modulePixels
+    val pattern = WifiQrPatternSize(painter, maxSide)
+    val side = pattern.side
     val left = ((width - side) / 2f).roundToInt()
-    val moduleTop = top.roundToInt() + quietPixels
+    val moduleTop = top.roundToInt() + pattern.quietPixels
     canvas.save()
     try {
         canvas.translate(left.toFloat(), moduleTop.toFloat())

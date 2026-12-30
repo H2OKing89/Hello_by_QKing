@@ -2,54 +2,44 @@
 
 package com.kingpaging.qwelcome.ui.components
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.data.WIFI_QR_PRINT_HEIGHT
-import com.kingpaging.qwelcome.data.WIFI_QR_PRINT_WIDTH
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 
-private const val ARTWORK_ASPECT_RATIO = WIFI_QR_PRINT_WIDTH.toFloat() / WIFI_QR_PRINT_HEIGHT
 private const val LARGE_FONT_SCALE = 1.3f
-private val ArtworkPlaceholderInk = Color(0xFF34323D)
 
 internal data class QrCodeNetworkDetails(
     val ssid: String,
@@ -68,6 +58,7 @@ internal data class QrCodeSheetActions(
     val onSave: () -> Unit,
     val onShare: () -> Unit,
     val onPrint: () -> Unit = {},
+    val onDismiss: () -> Unit = {},
 )
 
 @Composable
@@ -81,134 +72,77 @@ internal fun QrCodeScrollableContent(
     previewFailed: Boolean = false,
     isPrinting: Boolean = false,
 ) {
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        QrCodeSheetContent(qrPainter, network, isSaving, isSharing, actions, previewFailed, isPrinting)
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val compact = maxWidth / LocalDensity.current.fontScale < 280.dp
+        val gap = if (maxHeight < 600.dp) 8.dp else 12.dp
+        val available = constraints.maxHeight
+        Layout(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            content = {
+                QrCodeSheetHeader(network.isHiddenNetwork, previewFailed, actions.onDismiss)
+                WifiQrPhonePreview(qrPainter, previewFailed)
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    WifiQrPhoneDetails(network, compact, gap)
+                    Spacer(Modifier.height(gap))
+                    if (network.effectiveSecurityType != WifiQrGenerator.SecurityType.OPEN) {
+                        QrCodePasswordNote()
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    QrCodeActionRow(isSaving, isSharing, isPrinting, actions)
+                    Spacer(Modifier.height(8.dp))
+                    QrPrintAction(isPrinting, !isSaving && !isSharing && !isPrinting, actions.onPrint)
+                }
+            },
+        ) { (title, code, details), bounds ->
+            // Measure the actual line breaks first. Below a useful scanning size, let the sheet scroll.
+            val head = title.measure(bounds)
+            val footer = details.measure(bounds)
+            val space = gap.roundToPx()
+            val room = available - head.height - footer.height - 2 * space
+            val side = minOf(room.coerceIn(216.dp.roundToPx(), 288.dp.roundToPx()), bounds.maxWidth)
+            // An error needs the full text width and can take as many lines as necessary.
+            val image = code.measure(if (previewFailed) bounds else Constraints.fixed(side, side))
+            val top = head.height + space
+            val bottom = top + image.height + space
+            layout(bounds.maxWidth, bottom + footer.height) {
+                head.placeRelative(0, 0)
+                image.placeRelative((bounds.maxWidth - image.width) / 2, top)
+                footer.placeRelative(0, bottom)
+            }
+        }
     }
 }
 
 @Composable
-internal fun ColumnScope.QrCodeSheetContent(
-    qrPainter: Painter?,
-    network: QrCodeNetworkDetails,
-    isSaving: Boolean,
-    isSharing: Boolean,
-    actions: QrCodeSheetActions,
-    previewFailed: Boolean = false,
-    isPrinting: Boolean = false,
+private fun QrCodeSheetHeader(
+    hidden: Boolean,
+    failed: Boolean,
+    onDismiss: () -> Unit,
 ) {
-    QrCodeSheetHeader()
-    Spacer(Modifier.height(16.dp))
-    QrCodePreview(qrPainter, network, previewFailed)
-    Spacer(Modifier.height(12.dp))
-    QrCodeSecuritySummary(network)
-    Spacer(Modifier.height(16.dp))
-    if (network.effectiveSecurityType != WifiQrGenerator.SecurityType.OPEN) {
-        QrCodePasswordNote()
-        Spacer(Modifier.height(8.dp))
-    }
-    QrCodeActionRow(isSaving, isSharing, isPrinting, actions)
-    Spacer(Modifier.height(8.dp))
-    QrPrintAction(isPrinting, !isSaving && !isSharing && !isPrinting, actions.onPrint)
-    Spacer(Modifier.height(16.dp))
-}
-
-@Composable
-private fun QrCodeSheetHeader() {
-    Text(
-        text = stringResource(R.string.title_wifi_qr_code),
-        style = MaterialTheme.typography.headlineSmall,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.semantics { heading() },
-    )
-}
-
-@Composable
-private fun QrCodePreview(
-    qrPainter: Painter?,
-    network: QrCodeNetworkDetails,
-    previewFailed: Boolean,
-) {
-    val windowHeightPixels = LocalWindowInfo.current.containerSize.height
-    val windowHeight = with(LocalDensity.current) { windowHeightPixels.toDp() }
-    val previewWidth = (windowHeight * 0.5f * ARTWORK_ASPECT_RATIO).coerceIn(160.dp, 320.dp)
-
-    Box(
-        modifier =
-            Modifier
-                .widthIn(max = previewWidth)
-                .fillMaxWidth()
-                .aspectRatio(ARTWORK_ASPECT_RATIO)
-                .greetSign(isReady = qrPainter != null, shape = MaterialTheme.shapes.medium)
-                .clip(MaterialTheme.shapes.medium)
-                .background(Color.White)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (qrPainter != null) {
-            Image(
-                painter = qrPainter,
-                contentDescription =
-                    stringResource(
-                        if (network.isHiddenNetwork) {
-                            R.string.strings_qr_artwork_accessibility_hidden
-                        } else {
-                            R.string.strings_qr_artwork_accessibility
-                        },
-                        network.ssid,
-                        if (network.effectiveSecurityType == WifiQrGenerator.SecurityType.OPEN) {
-                            stringResource(R.string.strings_qr_artwork_open_password)
-                        } else {
-                            network.password
-                        },
-                    ),
-                modifier = Modifier.fillMaxSize(),
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.strings_qr_artwork_title),
+                modifier = Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-        } else {
-            QrArtworkPlaceholder(previewFailed)
+            IconButton(onClick = onDismiss) {
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close))
+            }
+        }
+        if (hidden || !failed) {
+            Text(
+                stringResource(if (hidden) R.string.qr_phone_hidden else R.string.qr_phone_scan),
+                modifier = Modifier.padding(end = 12.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
-}
-
-@Composable
-private fun QrArtworkPlaceholder(failed: Boolean) {
-    Column(
-        modifier = Modifier.padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (!failed) {
-            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-        }
-        Text(
-            stringResource(
-                if (failed) R.string.strings_qr_artwork_failed else R.string.strings_qr_artwork_loading,
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = ArtworkPlaceholderInk,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-private fun QrCodeSecuritySummary(network: QrCodeNetworkDetails) {
-    Text(
-        stringResource(R.string.label_security),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Text(
-        text = stringResource(network.effectiveSecurityType.displayLabelResource()),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
 }
 
 /** Always there instead of a question at every save, which would soon be tapped away unread. */

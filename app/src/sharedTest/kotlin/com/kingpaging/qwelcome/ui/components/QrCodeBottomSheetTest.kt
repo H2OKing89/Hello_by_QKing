@@ -6,9 +6,11 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -58,25 +60,53 @@ class QrCodeBottomSheetTest {
     fun hiddenProtectedNetwork_describesItsNamePasswordAndManualEntry() {
         openSheet(isHiddenNetwork = true)
 
-        assertSignDescription(PASSWORD)
+        assertHiddenDetails(PASSWORD)
     }
 
     @Test
     fun hiddenOpenNetwork_saysNoPasswordEvenIfAnOldPasswordWasSupplied() {
         openSheet(isHiddenNetwork = true, securityType = WifiQrGenerator.SecurityType.OPEN)
 
-        assertSignDescription(context.getString(R.string.strings_qr_artwork_open_password))
+        assertHiddenDetails(context.getString(R.string.strings_qr_artwork_open_password))
     }
 
-    private fun assertSignDescription(password: String) {
-        val description =
-            "Wi-Fi sign. The network $NETWORK_NAME is hidden. " +
-                "Enter the network name manually if needed. Password: $password."
-        composeRule.waitUntilExactlyOneExists(
-            hasContentDescription(NETWORK_NAME, substring = true),
-            timeoutMillis = 5_000,
-        )
-        composeRule.onNodeWithContentDescription(description).assertIsDisplayed()
+    @Test
+    fun closeButtonDismissesTheSheetWithoutAnOutputAction() {
+        var closed = false
+        composeRule.setContent {
+            CyberpunkTheme {
+                QrCodeBottomSheet(NETWORK_NAME, PASSWORD, onDismiss = { closed = true })
+            }
+        }
+        composeRule.onNodeWithContentDescription("Close").assertHasClickAction().performClick()
+        assertTrue(closed)
+    }
+
+    @Test
+    fun invalidCredentialsOfferOnlyAnExplanationAndClose() {
+        var closed = false
+        composeRule.setContent {
+            CyberpunkTheme {
+                QrCodeBottomSheet(NETWORK_NAME, "short", onDismiss = { closed = true })
+            }
+        }
+        composeRule.onNodeWithText(context.getString(R.string.error_qr_invalid_credentials)).assertIsDisplayed()
+        composeRule.onNodeWithText(NETWORK_NAME).assertDoesNotExist()
+        composeRule.onNodeWithText("short").assertDoesNotExist()
+        composeRule.onNodeWithText("Save").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Wi-Fi QR code").assertDoesNotExist()
+        composeRule.onNodeWithText("Close").performClick()
+        assertTrue(closed)
+    }
+
+    private fun assertHiddenDetails(password: String) {
+        composeRule.waitUntilExactlyOneExists(hasContentDescription("Wi-Fi QR code"), timeoutMillis = 5_000)
+        composeRule.onNodeWithText("Hidden network. Enter the network name manually if needed.").assertIsDisplayed()
+        composeRule.onNode(hasText("Network name") and hasText(NETWORK_NAME)).assertIsDisplayed()
+        composeRule.onNode(hasText("Password") and hasText(password)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(NETWORK_NAME, substring = true).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(PASSWORD, substring = true).assertDoesNotExist()
+        if (password != PASSWORD) composeRule.onNodeWithText(PASSWORD).assertDoesNotExist()
     }
 
     private fun openSheet(

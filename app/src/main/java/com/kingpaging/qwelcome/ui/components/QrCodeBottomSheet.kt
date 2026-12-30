@@ -4,7 +4,6 @@ package com.kingpaging.qwelcome.ui.components
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
@@ -15,8 +14,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.retain.retain
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.keepScreenOn
@@ -26,8 +23,6 @@ import androidx.compose.ui.res.stringResource
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.QrCodeImageService
 import com.kingpaging.qwelcome.data.WifiQrImageRequest
-import com.kingpaging.qwelcome.data.renderWifiQrBitmap
-import com.kingpaging.qwelcome.data.wifiQrArtworkLabels
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,8 +33,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-private const val ARTWORK_PREVIEW_WIDTH = 1280
 
 // Time enough to aim a camera. After that, a phone left on a table must be able to lock itself.
 private const val SCREEN_ON_MILLIS = 5 * 60 * 1000L
@@ -81,12 +74,17 @@ fun QrCodeBottomSheet(
         )
         return
     }
-    val preview = rememberQrArtworkPreview(request)
+    // Discard the old pattern synchronously, even before the next producer starts.
+    val preview = key(wifiString) { rememberQrPreview(wifiString) }
     val actionController =
         remember(context, imageService, scope, haptic) {
             QrCodeActionController(context, imageService, scope, haptic)
         }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
     val keepScreenOn = keepScreenOnWhileScanning()
 
     ModalBottomSheet(
@@ -104,7 +102,7 @@ fun QrCodeBottomSheet(
                         ssid = request.ssid,
                         isOpenNetwork = request.isOpen,
                         securityType = request.effectiveSecurityType,
-                        password = request.password,
+                        password = if (request.isOpen) "" else request.password,
                         isHiddenNetwork = request.isHiddenNetwork,
                     ),
                 isSaving = actionController.isSaving,
@@ -115,6 +113,7 @@ fun QrCodeBottomSheet(
                         onSave = { actionController.save(request) },
                         onPrint = { actionController.print(request) },
                         onShare = { actionController.share(request) },
+                        onDismiss = onDismiss,
                     ),
                 modifier = if (keepScreenOn) Modifier.keepScreenOn() else Modifier,
             )
@@ -254,30 +253,16 @@ private fun failedPreview(exception: Exception): QrArtworkPreview {
 }
 
 @Composable
-private fun rememberQrArtworkPreview(request: WifiQrImageRequest): QrArtworkPreview {
-    val labels = wifiQrArtworkLabels(androidx.compose.ui.platform.LocalResources.current)
-    val preview by produceState(QrArtworkPreview(), request, labels) {
-        value = QrArtworkPreview()
-        var pendingBitmap: Bitmap? = null
+private fun rememberQrPreview(payload: String): QrArtworkPreview {
+    val preview by produceState(QrArtworkPreview()) {
         try {
-            val bitmap =
-                withContext(Dispatchers.Default) {
-                    renderWifiQrBitmap(request, ARTWORK_PREVIEW_WIDTH, labels).also { pendingBitmap = it }
-                }
-            value = QrArtworkPreview(BitmapPainter(bitmap.asImageBitmap()))
-            // A displayed bitmap follows painter/GC ownership so a pending display list stays valid.
-            pendingBitmap = null
+            value = withContext(Dispatchers.Default) { QrArtworkPreview(WifiQrPhonePainter(payload)) }
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: java.io.IOException) {
-            value = failedPreview(exception)
         } catch (exception: IllegalArgumentException) {
             value = failedPreview(exception)
         } catch (exception: IllegalStateException) {
             value = failedPreview(exception)
-        } finally {
-            // Also covers cancellation while the result is dispatched back to Main.
-            pendingBitmap?.recycle()
         }
     }
     return preview
