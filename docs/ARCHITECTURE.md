@@ -116,6 +116,10 @@ Save and Share each request a fresh backup. `ExportViewModel` accepts one action
 
 A template leaves as text (`TemplateText`) or as a template pack file. **The text format is a promise:** such messages stay in chats for years, so never change its first or last line, and keep an entry "Paste a template" in something called "Template" on the form.
 
+`ShareTemplatesSheet` opens with the tapped template first. The sheet gets the full custom library even when the library screen is filtered. With more than five choices it uses the same `matchesLibraryQuery` matcher and its own query. Checked IDs survive filtering. The template preview is read-only. The library holds the sheet’s saveable state across recreation until dismissal. The count and actions stay below the list when there is room for three rows. In a shorter window the count stays above the scrolling choices and the actions follow the last row.
+
+The sheet counts only available templates that pass `TemplateProblems.of`. `TemplateListViewModel` reads them again before preparing a share and stops if any requested ID is missing. File order follows the saved library. Text needs exactly one choice.
+
 Everything that comes in goes through `SharedTemplateReader` (cleans the text, makes new IDs for foreign ones, refuses more than 1 MB, 200 templates or 10,000 characters in one) and `planSharedTemplates` (new, changed or already there). The review page and `SettingsStore.addSharedTemplates()` use the same plan, so the page shows what is written. Nothing is replaced unless it was chosen, and only templates come in: never a profile or the message in use.
 
 There are four ways in, all with `AddTemplatesScreen`: Paste a template and Open a template file (`AddTemplatesRoute`), Import in Settings, and a tap on a `.json` file in another app (`OpenTemplateFileActivity`). That activity is exported, so it uses nothing of the request but a `content:` address and has its own task, which keeps the form untouched. The clipboard is read once, after a tap. Shared files lie in `cache/shared_files`; those older than 24 hours go at the next start or share.

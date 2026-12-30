@@ -2,6 +2,7 @@ package com.kingpaging.qwelcome.viewmodel.templates
 
 import android.net.Uri
 import app.cash.turbine.test
+import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.ImportExportRepository
 import com.kingpaging.qwelcome.data.SettingsStore
@@ -202,6 +203,19 @@ class TemplateListViewModelTest {
             }
             assertTrue(userTemplate.content in content.captured)
             assertFalse("Residential" in content.captured || "old_name" in content.captured)
+        }
+
+    @Test
+    fun `a missing selection never sends a partial file`() =
+        runTest {
+            coEvery { sharedFiles.write(any(), any()) } returns mockk<Uri>()
+
+            vm.events.test {
+                vm.shareAsFile(listOf(userTemplate.id, "removed"))
+                val expected = resourceProvider.getString(R.string.share_selection_changed)
+                assertEquals(TemplateListEvent.Error(expected), awaitItem())
+            }
+            coVerify(exactly = 0) { sharedFiles.write(any(), any()) }
         }
 
     @Test

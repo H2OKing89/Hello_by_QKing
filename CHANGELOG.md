@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Find Templates Faster** - Search the library by the detail names shown on the cards, such as Network name, or by their placeholder codes. The Template menu puts Paste a template and Manage templates at the top, followed by the active template.
 - **Fix a Template from the Form** - When a template blocks selection, Text or Share, tap Fix to edit it. Saving takes you back to the form. Tap Use now to switch templates, or tap Text or Share again when you're ready.
 - **Export Backup** - See what the backup includes and choose Save backup to file or Share backup right away. Each tap uses your latest saved settings.
+- **Share Templates** - Preview templates and check which ones will go in the file. With more than five custom templates, you can search without losing your checks. Hello shows how many selections the search hides. Share one template as text or several in a file.
 
 ### Fixed
 
@@ -30,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Restore Your Profile** - Open a backup with no custom templates in Files and Hello shows where to review and restore it in Settings.
 - **Restore an Empty Backup** - If a backup has no custom templates and a blank profile, Hello tells you which message came into use or that nothing changed. Your saved profile and templates stay in place.
 - **Paste a Backup** - Hello can read backups when a chat app changes the indentation. Spaces inside your saved text stay intact. If the backup is incomplete, Hello suggests trying the original file.
+- **Share the Whole Selection** - If a selected template disappears before Hello prepares your file, sharing stops so you can check your selection.
 
 ## [2.15.0] - 2026-12-27
 

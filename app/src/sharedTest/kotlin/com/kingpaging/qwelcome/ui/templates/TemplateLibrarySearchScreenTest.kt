@@ -4,10 +4,16 @@ import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.datastore.core.DataStore
@@ -72,6 +78,30 @@ class TemplateLibrarySearchScreenTest {
     }
 
     @Test
+    fun sharingFromFilteredCardsKeepsTheLibrarySearchAndStartsFreshOnReopening() {
+        val model = showLibrary(query = "Repair")
+
+        fun openSharing() {
+            composeRule.onNodeWithContentDescription("Actions for Repair visit").performClick()
+            composeRule.onNodeWithText(context.getString(R.string.action_share_more)).performClick()
+        }
+
+        openSharing()
+        val chosen = composeRule.onNode(hasText(networkTemplate.name) and isToggleable())
+        composeRule.onNode(hasText(otherTemplate.name) and isToggleable()).assertIsNotEnabled()
+        composeRule.onNode(hasText("Default") and isToggleable()).assertDoesNotExist()
+        chosen.assertIsOn().performClick()
+        composeRule.onNodeWithText("0 selected").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Close").performClick()
+        assertEquals("Repair", model.uiState.value.searchQuery)
+        composeRule.onNodeWithText(otherTemplate.name).assertDoesNotExist()
+
+        openSharing()
+        chosen.assertIsOn()
+        composeRule.onNodeWithText("1 selected").assertIsDisplayed()
+    }
+
+    @Test
     fun returningFromTheEditor_keepsASearchThatMatchesTheSavedCardsDetailLabel() {
         val savedWasShown = AtomicBoolean(false)
         val viewModel =
@@ -115,7 +145,8 @@ class TemplateLibrarySearchScreenTest {
             }
         val store = SettingsStore(context, dataStore = dataStore)
         val resources = AndroidResourceProvider(context)
-        val viewModel = TemplateListViewModel(store, resources, ImportExportRepository(store, resources), SharedFiles(context))
+        val repository = ImportExportRepository(store, resources)
+        val viewModel = TemplateListViewModel(store, resources, repository, SharedFiles(context))
         viewModel.updateSearchQuery(query)
 
         composeRule.setContent {

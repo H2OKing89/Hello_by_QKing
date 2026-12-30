@@ -279,8 +279,12 @@ class TemplateListViewModel(
     ) {
         viewModelScope.launch {
             try {
-                val templates = settingsStore.getUserTemplates().filter { it.id in templateIds }
-                if (templates.isEmpty()) return@launch emitError(R.string.error_template_not_found)
+                val requested = templateIds.toSet()
+                val templates = settingsStore.getUserTemplates().filter { it.id in requested }
+                // A deletion in another window must not silently turn a selection into a smaller file.
+                if (templates.isEmpty() || templates.size != requested.size) {
+                    return@launch emitError(R.string.share_selection_changed)
+                }
                 // Hello on the other phone refuses more than this, so it must not leave.
                 val isTooBig =
                     templates.size > MAX_SHARED_TEMPLATES ||

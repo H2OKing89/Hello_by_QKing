@@ -325,8 +325,8 @@ private fun ShareWindow(
     onShareAsFile: (List<String>) -> Unit,
     onShareAsText: (String) -> Unit,
 ) {
-    if (openedForId == null) return
-    ShareTemplatesDialog(
+    if (openedForId == null || uiState.isLoading) return
+    ShareTemplatesSheet(
         templates = uiState.templates.filter { it.id != DEFAULT_TEMPLATE_ID },
         openedForId = openedForId,
         onShareAsFile = {
