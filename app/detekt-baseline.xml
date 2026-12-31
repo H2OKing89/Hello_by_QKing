@@ -5,8 +5,6 @@
     <ID>ConstructorParameterNaming:UpdateChecker.kt:GitHubAsset$val browser_download_url: String</ID>
     <ID>ConstructorParameterNaming:UpdateChecker.kt:GitHubRelease$val html_url: String</ID>
     <ID>ConstructorParameterNaming:UpdateChecker.kt:GitHubRelease$val tag_name: String</ID>
-    <ID>LongMethod:ContentEditorDialog.kt:@Composable internal fun ContentEditorField</ID>
-    <ID>LongMethod:ContentEditorDialog.kt:@Composable internal fun ContentEditorDialog</ID>
     <ID>LongMethod:ExportService.kt:ExportService$suspend fun exportTemplatePack: ExportResult</ID>
     <ID>LongMethod:ImportViewModel.kt:ImportViewModel$fun onImportConfirmed</ID>
     <ID>LongMethod:MainActivity.kt:MainActivity$override fun onCreate</ID>

@@ -1,8 +1,12 @@
 package com.kingpaging.qwelcome.ui
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -170,10 +174,9 @@ internal fun CustomerIntakeScreen(
             }
         }
 
-        Scaffold(
-            modifier = Modifier.imePadding(),
-            containerColor = Color.Transparent,
-            snackbarHost = { MessageHost(snackbarHostState) },
+        IntakeScaffold(
+            scrollState = scrollState,
+            snackbarHostState = snackbarHostState,
             topBar = {
                 NeonTopAppBar(
                     title = { BrandHeader() },
@@ -234,12 +237,7 @@ internal fun CustomerIntakeScreen(
                     onShareClick = actions.onShareClick,
                 )
             },
-        ) { innerPadding ->
-            CenteredFormColumn(
-                padding = innerPadding,
-                contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
-                scrollState = scrollState,
-            ) {
+            content = {
                 Column {
                     CustomerIntakeTemplateSelector(
                         onReloadTemplates = {
@@ -298,6 +296,41 @@ internal fun CustomerIntakeScreen(
                                 MessageTemplate.usesPlaceholder(templateContent, MessageTemplate.KEY_PASSWORD),
                         )
                     }
+                }
+            },
+        )
+    }
+}
+
+/**
+ * Measure the space left by the keyboard and the actions. If a 64 dp app bar would leave
+ * less than a field and its hint, let New and Settings scroll up with the rest of the form.
+ */
+@Composable
+private fun IntakeScaffold(
+    scrollState: ScrollState,
+    snackbarHostState: SnackbarHostState,
+    topBar: @Composable () -> Unit,
+    bottomBar: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Scaffold(
+        modifier = Modifier.imePadding(),
+        containerColor = Color.Transparent,
+        snackbarHost = { MessageHost(snackbarHostState) },
+        bottomBar = bottomBar,
+    ) { padding ->
+        BoxWithConstraints(Modifier.padding(padding).consumeWindowInsets(padding)) {
+            val pinHeader = maxHeight >= 64.dp + 120.dp
+            Column {
+                if (pinHeader) topBar()
+                CenteredFormColumn(
+                    padding = PaddingValues(0.dp),
+                    contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
+                    scrollState = scrollState,
+                ) {
+                    if (!pinHeader) topBar()
+                    content()
                 }
             }
         }

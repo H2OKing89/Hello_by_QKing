@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,14 +45,11 @@ import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.PhoneUtils
 
-private const val LARGE_FONT_SCALE = 1.3f
-
-/** As wide as any number gets. The row is laid out for it, so nothing moves when the number is complete. */
-private const val WIDEST_NUMBER = "(000) 000-0000"
+private const val NUMBER_PATTERN = "(000) 000-0000"
 
 /**
- * Persistent actions; validation and external handoff remain owned by the route. All in one row that
- * stays as it is when the keyboard opens or closes, so nothing jumps.
+ * The screen moves this whole bar above the keyboard. Only the available width and the
+ * typeface determine how the actions fit, so opening the keyboard never removes a command.
  */
 @Composable
 internal fun CustomerIntakeActionBar(
@@ -63,7 +57,6 @@ internal fun CustomerIntakeActionBar(
     onSmsClick: () -> Unit,
     onShowQrClick: () -> Unit,
     onShareClick: () -> Unit,
-    keyboardOpen: Boolean = isKeyboardOpen(),
 ) {
     Surface(color = MaterialTheme.colorScheme.background) {
         Column {
@@ -74,29 +67,19 @@ internal fun CustomerIntakeActionBar(
             ) {
                 Actions(
                     customerPhone,
-                    keyboardOpen,
                     onSmsClick,
                     onShowQrClick,
                     onShareClick,
-                    Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    Modifier.widthIn(max = 720.dp).fillMaxWidth(),
                 )
             }
         }
     }
 }
 
-/** Not the height itself, which changes with every frame while the keyboard slides in. */
-@Composable
-private fun isKeyboardOpen(): Boolean {
-    val density = LocalDensity.current
-    val keyboard = WindowInsets.ime
-    return remember(density, keyboard) { derivedStateOf { keyboard.getBottom(density) > 0 } }.value
-}
-
 @Composable
 private fun Actions(
     customerPhone: String,
-    keyboardOpen: Boolean,
     onSmsClick: () -> Unit,
     onShowQrClick: () -> Unit,
     onShareClick: () -> Unit,
@@ -104,45 +87,48 @@ private fun Actions(
 ) {
     BoxWithConstraints(modifier) {
         val layout = rowLayout(maxWidth)
-        if (layout == RowLayout.STACKED) {
-            Column(verticalArrangement = Arrangement.spacedBy(ButtonGap)) {
-                TextAction(customerPhone, showIcon = false, onSmsClick, Modifier.fillMaxWidth(), oneLine = true)
-                // Two tall buttons and the keyboard would leave no room for the field that is typed in.
-                if (!keyboardOpen) {
-                    Row(
-                        modifier = Modifier.height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(ButtonGap),
-                    ) {
-                        QrAction(showIcon = true, onShowQrClick, Modifier.weight(1f).fillMaxHeight())
-                        ShareAction(onShareClick, Modifier.fillMaxHeight())
-                    }
+        if (layout.stacked) {
+            Column(
+                modifier = Modifier.padding(horizontal = StackedMargin, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(ButtonGap),
+            ) {
+                TextAction(customerPhone, layout, onSmsClick, Modifier.fillMaxWidth())
+                Row(
+                    modifier = Modifier.height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGap),
+                ) {
+                    QrAction(showIcon = true, onShowQrClick, Modifier.weight(1f).fillMaxHeight())
+                    ShareAction(onShareClick, Modifier.fillMaxHeight())
                 }
             }
         } else {
-            val showIcons = layout == RowLayout.WITH_ICONS
             Row(
                 // All as tall as the tallest one.
                 modifier =
                     Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = RowMargin, vertical = 8.dp)
                         .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(ButtonGap),
             ) {
-                TextAction(
-                    customerPhone,
-                    showIcons,
-                    onSmsClick,
-                    oneLine = layout != RowLayout.TWO_LINES,
-                    modifier = Modifier.weight(TEXT_WEIGHT).fillMaxHeight(),
-                )
-                QrAction(showIcons, onShowQrClick, Modifier.weight(1f).fillMaxHeight())
+                TextAction(customerPhone, layout, onSmsClick, Modifier.weight(TEXT_WEIGHT).fillMaxHeight())
+                QrAction(layout == RowLayout.WITH_ICONS, onShowQrClick, Modifier.weight(1f).fillMaxHeight())
                 ShareAction(onShareClick, Modifier.fillMaxHeight())
             }
         }
     }
 }
 
-private enum class RowLayout { WITH_ICONS, ONE_LINE, TWO_LINES, STACKED }
+private enum class RowLayout(
+    val stacked: Boolean = false,
+    val twoLines: Boolean = false,
+) {
+    WITH_ICONS,
+    ONE_LINE,
+    TWO_LINES(twoLines = true),
+    STACKED(stacked = true),
+    STACKED_TWO_LINES(stacked = true, twoLines = true),
+}
 
 /** Measured, because every theme has its own font: the number must never be cut off. */
 @Composable
@@ -160,21 +146,27 @@ private fun rowLayout(rowWidth: Dp): RowLayout {
                     .size.width
                     .toDp()
             }
-        val number = widthOf(WIDEST_NUMBER)
-        val oneLine = widthOf(text) + WordGap + number + CompactSides * 2
-        val shared = rowWidth - ShareWidth - ButtonGap * 2
+        // Some fonts have wider fours than zeros. Reserve a full number before the first digit is typed.
+        val number = ('0'..'9').maxOf { widthOf(NUMBER_PATTERN.replace('0', it)) }
+        val labelAndNumber = widthOf(text) + WordGap + number
+        val oneLine = labelAndNumber + CompactSides * 2
+        val shared = rowWidth - RowMargin * 2 - ShareWidth - ButtonGap * 2
         val forText = shared * (TEXT_WEIGHT / (TEXT_WEIGHT + 1))
-        val iconsFit = oneLine + IconRoom <= forText && widthOf(qr) + CompactSides * 2 + IconRoom <= shared - forText
+        val forQr = shared - forText
+        val qrLabel = widthOf(qr) + CompactSides * 2
         when {
-            density.fontScale > LARGE_FONT_SCALE || number + TightSides * 2 > forText -> RowLayout.STACKED
-            iconsFit -> RowLayout.WITH_ICONS
-            oneLine <= forText -> RowLayout.ONE_LINE
-            else -> RowLayout.TWO_LINES
+            oneLine + IconRoom <= forText && qrLabel + IconRoom <= forQr -> RowLayout.WITH_ICONS
+            oneLine <= forText && qrLabel <= forQr -> RowLayout.ONE_LINE
+            number + TightSides * 2 <= forText -> RowLayout.TWO_LINES
+            labelAndNumber + TightSides * 2 <= rowWidth - StackedMargin * 2 -> RowLayout.STACKED
+            else -> RowLayout.STACKED_TWO_LINES
         }
     }
 }
 
 private const val TEXT_WEIGHT = 1.75f
+private val RowMargin = 16.dp
+private val StackedMargin = 8.dp
 private val ButtonGap = 8.dp
 private val WordGap = 4.dp
 private val ShareWidth = 48.dp
@@ -183,26 +175,25 @@ private val IconGap = 8.dp
 private val IconRoom = IconSize + IconGap
 private val CompactSides = 10.dp
 private val TightSides = 4.dp
-private val CompactPadding = PaddingValues(horizontal = CompactSides, vertical = 8.dp)
-private val TightPadding = PaddingValues(horizontal = TightSides, vertical = 8.dp)
+private val CompactPadding = PaddingValues(horizontal = CompactSides, vertical = 4.dp)
+private val TightPadding = PaddingValues(horizontal = TightSides, vertical = 4.dp)
 
 /** Names the number, so that a wrong one is noticed before Messages opens. */
 @Composable
 private fun TextAction(
     customerPhone: String,
-    showIcon: Boolean,
+    layout: RowLayout,
     onClick: () -> Unit,
     modifier: Modifier,
-    oneLine: Boolean,
 ) {
     NeonButton(
         onClick = onClick,
         modifier = modifier,
-        contentPadding = if (oneLine) CompactPadding else TightPadding,
+        contentPadding = if (layout.stacked || layout.twoLines) TightPadding else CompactPadding,
     ) {
-        if (showIcon) ActionIcon(Icons.AutoMirrored.Filled.Send)
+        if (layout == RowLayout.WITH_ICONS) ActionIcon(Icons.AutoMirrored.Filled.Send)
         val number = customerPhone.takeIf(PhoneUtils::isValid)?.let(PhoneUtils::format)
-        if (oneLine) {
+        if (!layout.twoLines) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(WordGap, Alignment.CenterHorizontally)) {
                 Text(stringResource(R.string.action_sms))
                 if (number != null) Text(number, softWrap = false)

@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -69,6 +70,7 @@ fun CustomerIntakeRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val activity = LocalActivity.current
+    val keyboard = LocalSoftwareKeyboardController.current
     var undoJob by remember { mutableStateOf<Job?>(null) }
     val currentOnFixTemplate by rememberUpdatedState(onFixTemplate)
     val templateMessages =
@@ -103,6 +105,8 @@ fun CustomerIntakeRoute(
         if (uiState.hasCustomerData) undoJob?.cancel()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        // Android can restore the keyboard without moving a split pane above it after Share.
+        if (activity?.isInMultiWindowMode == true) keyboard?.hide()
         undoJob?.cancel()
         templateMessages.dismiss()
     }

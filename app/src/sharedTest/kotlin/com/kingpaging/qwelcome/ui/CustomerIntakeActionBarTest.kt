@@ -3,6 +3,10 @@ package com.kingpaging.qwelcome.ui
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -11,11 +15,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -44,7 +50,7 @@ class CustomerIntakeActionBarTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val phone = mutableStateOf("5025550123")
-    private val keyboardOpen = mutableStateOf(false)
+    private val availableHeight = mutableStateOf(Dp.Infinity)
     private val fontScale = mutableStateOf(1f)
     private val width = mutableStateOf(384.dp)
     private val theme = mutableStateOf(HelloTheme.LAVENDER)
@@ -80,13 +86,13 @@ class CustomerIntakeActionBarTest {
     }
 
     @Test
-    fun keyboard_changesNothingInTheRow() {
+    fun shortWindow_changesNothingInTheRow() {
         setBar()
-        val before = share().getUnclippedBoundsInRoot()
+        val before = actionBounds()
 
-        keyboardOpen.value = true
+        availableHeight.value = MAX_HEIGHT_WHILE_TYPING
 
-        assertEquals(before, share().getUnclippedBoundsInRoot())
+        assertEquals(before, actionBounds())
     }
 
     @Test
@@ -139,22 +145,32 @@ class CustomerIntakeActionBarTest {
     }
 
     @Test
-    fun veryLargeText_stacksTheButtonsAndKeepsOnlyTextWhileTyping() {
+    fun veryLargeText_keepsEveryActionWithinReachWhileTyping() {
+        width.value = 320.dp
         fontScale.value = 2f
+        phone.value = "502555012"
         setBar()
-        val text = button(R.string.action_sms).getUnclippedBoundsInRoot()
-        assertTrue(button(R.string.action_show_qr).getUnclippedBoundsInRoot().top >= text.bottom)
-
-        keyboardOpen.value = true
-        button(R.string.action_sms).assertIsDisplayed()
-        button(R.string.action_show_qr).assertDoesNotExist()
+        val before = actionBounds()
+        availableHeight.value = 180.dp
+        assertEquals(before, actionBounds())
+        phone.value += "3"
+        assertEquals(before, actionBounds())
+        button(R.string.action_sms).assert(hasText("(502) 555-0123"))
+        button(R.string.action_show_qr).performClick()
+        share().performClick()
+        button(R.string.action_sms).performClick()
+        composeRule.runOnIdle { assertEquals(listOf("qr", "share", "text"), taps) }
     }
+
+    private fun actionBounds() =
+        listOf(button(R.string.action_sms), button(R.string.action_show_qr), share()).map {
+            it.assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).getUnclippedBoundsInRoot()
+        }
 
     @Test
     fun bothButtons_keepPlaceAndSizeWhateverTheNumber() {
         onlyOnAPhone("measures text")
         setBar()
-        keyboardOpen.value = true
 
         listOf(320.dp, 360.dp, 384.dp).forEach { windowWidth ->
             listOf(1f, 1.15f, 1.3f).forEach { scale ->
@@ -188,14 +204,19 @@ class CustomerIntakeActionBarTest {
                 LocalDensity provides Density(LocalDensity.current.density, fontScale.value),
             ) {
                 CyberpunkTheme(theme = theme.value) {
-                    // Also wider than the phone that runs the test.
-                    Box(Modifier.requiredWidth(width.value).testTag(BAR)) {
+                    // The available height is above the keyboard, which already covers Android's navigation bar.
+                    Box(
+                        Modifier
+                            .requiredWidth(width.value)
+                            .heightIn(max = availableHeight.value)
+                            .consumeWindowInsets(WindowInsets.navigationBars)
+                            .testTag(BAR),
+                    ) {
                         CustomerIntakeActionBar(
                             customerPhone = phone.value,
                             onSmsClick = { taps += "text" },
                             onShowQrClick = { taps += "qr" },
                             onShareClick = { taps += "share" },
-                            keyboardOpen = keyboardOpen.value,
                         )
                     }
                 }

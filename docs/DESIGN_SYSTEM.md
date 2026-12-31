@@ -112,6 +112,16 @@ fields. Do not place a multiline editor with its own scrolling behavior inside
 that container. Multiline editing belongs in a dedicated dialog or un-nested
 layout with `imePadding()`.
 
+On intake, keep Text, QR code and Share above the keyboard. Measure the complete
+recipient in the active font before any digits are typed. Stack the actions as
+needed. When the field needs more height, scroll the header with the form.
+In split screen, dismiss the keyboard when intake pauses so returning from
+Share leaves room for the form. Keep the focused field and its contents.
+
+In the template editor, allow two lines for the screen title. Keep the message
+field separate from the scrollable tools and validation text so a long error
+still leaves space to edit.
+
 ## Words
 
 - The app is "Hello by QKing". "Hello" alone is fine inside a sentence. Always write "Wi-Fi".

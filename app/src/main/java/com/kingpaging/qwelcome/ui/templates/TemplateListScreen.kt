@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Edit
@@ -27,16 +26,12 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,8 +46,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
@@ -101,7 +94,6 @@ private fun ScrollToSavedTemplate(
 private fun Template.idToEdit(): String = if (id == DEFAULT_TEMPLATE_ID) NEW_TEMPLATE_ID else id
 
 @Suppress("FunctionNaming", "LongMethod", "LongParameterList")
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TemplateListScreen(
     uiState: TemplateListUiState,
@@ -164,31 +156,13 @@ fun TemplateListScreen(
             containerColor = Color.Transparent,
             snackbarHost = { MessageHost(snackbarHostState) },
             topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(R.string.title_templates),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.content_desc_back),
-                            )
-                        }
-                    },
-                    actions = {
-                        AddTemplateMenu(
-                            onWrite = { onOpenEditor(NEW_TEMPLATE_ID) },
-                            onPaste = { onAddTemplates(true) },
-                            onOpenFile = { onAddTemplates(false) },
-                        )
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                )
+                TemplateTopBar(title = stringResource(R.string.title_templates), maxLines = 1, onBack = onBack) {
+                    AddTemplateMenu(
+                        onWrite = { onOpenEditor(NEW_TEMPLATE_ID) },
+                        onPaste = { onAddTemplates(true) },
+                        onOpenFile = { onAddTemplates(false) },
+                    )
+                }
             },
         ) { padding ->
             if (uiState.isLoading) {
@@ -363,8 +337,12 @@ private fun AddTemplateMenu(
         },
     )
 
-    Box(Modifier.padding(end = 12.dp)) {
-        FilledTonalButton(onClick = { expanded = true }, colors = topBarButtonColors()) {
+    Box(Modifier.padding(end = 8.dp)) {
+        FilledTonalButton(
+            onClick = { expanded = true },
+            colors = topBarButtonColors(),
+            contentPadding = TemplateActionPadding,
+        ) {
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = stringResource(R.string.content_desc_add_template),

@@ -7,6 +7,8 @@ import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.core.content.IntentCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -54,6 +57,16 @@ class WholeVisitTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val app: Application = ApplicationProvider.getApplicationContext()
+    private val keyboard =
+        object : SoftwareKeyboardController {
+            var dismissals = 0
+
+            override fun show() = Unit
+
+            override fun hide() {
+                dismissals++
+            }
+        }
     private val fields =
         mapOf(
             R.string.label_customer_name to "JORDAN EXAMPLE",
@@ -72,6 +85,7 @@ class WholeVisitTest {
         composeRule.setContent {
             CyberpunkTheme {
                 CompositionLocalProvider(
+                    LocalSoftwareKeyboardController provides keyboard,
                     LocalCustomerIntakeViewModel provides intake,
                     LocalTemplateSelectionViewModel provides templates,
                     LocalNavigator provides AndroidNavigator(app),
@@ -91,6 +105,29 @@ class WholeVisitTest {
         assertEquals(Intent.ACTION_SENDTO, intent.action)
         assertEquals("smsto:+15025550123", Uri.decode(intent.dataString))
         assertIsWholeMessage(intent.getStringExtra("sms_body").orEmpty())
+    }
+
+    @Test
+    fun splitScreen_dismissesTheKeyboardOnPauseAndKeepsTheVisit() {
+        val before = keyboard.dismissals
+        pauseAndResume()
+        assertEquals(before, keyboard.dismissals)
+
+        composeRule.runOnUiThread { shadowOf(composeRule.activity).setInMultiWindowMode(true) }
+        tapSymbol(R.string.action_share)
+        assertEquals(Intent.ACTION_CHOOSER, nextStartedActivity().action)
+        assertEquals(before, keyboard.dismissals)
+        pauseAndResume()
+        assertEquals(before + 1, keyboard.dismissals)
+
+        tap(R.string.action_sms)
+        assertIsWholeMessage(nextStartedActivity().getStringExtra("sms_body").orEmpty())
+    }
+
+    private fun pauseAndResume() {
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        composeRule.waitForIdle()
     }
 
     @Test

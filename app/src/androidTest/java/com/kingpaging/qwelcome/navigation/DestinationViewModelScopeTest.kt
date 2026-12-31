@@ -36,7 +36,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.QWelcomeApplication
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.Template
-import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.protoDataStore
 import com.kingpaging.qwelcome.di.AppContainer
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
@@ -444,7 +443,15 @@ class DestinationViewModelScopeTest {
         val original = runBlocking { application.protoDataStore.data.first() }
         try {
             runBlocking {
-                application.protoDataStore.updateData { UserPreferences.getDefaultInstance() }
+                // Resetting appearance can recreate the activity and detach the controller under test.
+                application.protoDataStore.updateData {
+                    it
+                        .toBuilder()
+                        .clearTemplates()
+                        .clearActiveTemplateId()
+                        .clearTemplateLastUsedEpochMillis()
+                        .build()
+                }
                 appContainer.settingsStore.saveTemplates(listOf(TEMPLATE_IN_USE, OTHER_TEMPLATE))
                 appContainer.settingsStore.setActiveTemplate(TEMPLATE_IN_USE.id)
             }

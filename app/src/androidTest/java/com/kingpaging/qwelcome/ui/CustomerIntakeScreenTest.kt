@@ -28,7 +28,10 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -42,8 +45,10 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
@@ -295,6 +300,87 @@ class CustomerIntakeScreenTest {
         composeRule.onNodeWithText(appContext.getString(R.string.action_sms)).performClick()
 
         assertTrue(smsRequested.get())
+    }
+
+    @Test
+    fun shortWindow_theHeaderScrollsWithTheFormAndTheActionsStayPut() {
+        setSuppliedScreenContent(size = Modifier.width(320.dp).height(328.dp), fontScale = 2f)
+        val settings = composeRule.onNodeWithContentDescription(appContext.getString(R.string.content_desc_settings))
+        val share = composeRule.onNodeWithContentDescription(appContext.getString(R.string.action_share))
+        settings.assertIsDisplayed()
+        val before = share.getUnclippedBoundsInRoot()
+
+        val field = composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_wifi_password)))
+        field.performScrollTo().assertIsDisplayed()
+        assertEquals(field.getUnclippedBoundsInRoot(), field.getBoundsInRoot())
+        settings.assertIsNotDisplayed()
+        assertAllActionsDisplayed()
+        assertEquals(before, share.getUnclippedBoundsInRoot())
+
+        settings.performScrollTo().assertIsDisplayed()
+        assertEquals(before, share.getUnclippedBoundsInRoot())
+    }
+
+    @Test
+    fun largeText_finishingThePhoneNumber_keepsTheFieldAndButtonsInPlace() {
+        val state = mutableStateOf(CustomerIntakeUiState(customerPhone = "502555012"))
+        setSuppliedScreenContent(
+            uiState = state,
+            size = Modifier.width(320.dp).height(640.dp),
+            fontScale = 2f,
+            onKeyboardVisibility = { keyboardVisible.set(it) },
+            actions =
+                noOpCustomerIntakeActions().copy(
+                    onCustomerPhoneChanged = { state.value = state.value.copy(customerPhone = it) },
+                ),
+        )
+        val label = appContext.getString(R.string.label_customer_phone)
+        val field = composeRule.onNode(editableFieldWithLabel(label))
+        field.performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) { keyboardVisible.get() }
+        field.performTextInputSelection(TextRange(state.value.customerPhone.length))
+        val share = composeRule.onNodeWithContentDescription(appContext.getString(R.string.action_share))
+        val before = share.assertIsDisplayed().getUnclippedBoundsInRoot()
+        field.performTextInput("3")
+        field.assertIsFocused()
+        val caption = composeRule.onNodeWithText(label, useUnmergedTree = true)
+        assertEquals(caption.getUnclippedBoundsInRoot(), caption.getBoundsInRoot())
+        assertAllActionsDisplayed()
+        composeRule.onNodeWithText(appContext.getString(R.string.action_sms)).assert(hasText("(502) 555-0123"))
+        assertEquals(before, share.getUnclippedBoundsInRoot())
+    }
+
+    @Test
+    fun largeText_keyboardOnTheLastField_keepsTheRecipientAndEveryActionInView() {
+        val state = mutableStateOf(CustomerIntakeUiState(customerPhone = "5025550123"))
+        val taps = mutableListOf<String>()
+        setSuppliedScreenContent(
+            uiState = state,
+            size = Modifier.width(320.dp),
+            fontScale = 2f,
+            onKeyboardVisibility = { keyboardVisible.set(it) },
+            actions =
+                noOpCustomerIntakeActions().copy(
+                    onPasswordChanged = { state.value = state.value.copy(password = it) },
+                    onShowQr = { taps += "qr" },
+                    onShareClick = { taps += "share" },
+                    onSmsClick = { taps += "text" },
+                ),
+        )
+        val field = composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_wifi_password)))
+        field.performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) { keyboardVisible.get() }
+        field.performTextInput("fiber-demo-2026")
+        field.assertIsFocused().assertIsDisplayed()
+        assertEquals(field.getUnclippedBoundsInRoot(), field.getBoundsInRoot())
+        assertAllActionsDisplayed()
+        val text = composeRule.onNodeWithText(appContext.getString(R.string.action_sms))
+        text.assert(hasText("(502) 555-0123"))
+        assertTrue(field.getBoundsInRoot().bottom <= text.getBoundsInRoot().top)
+        composeRule.onNodeWithText(appContext.getString(R.string.action_show_qr)).performClick()
+        composeRule.onNodeWithContentDescription(appContext.getString(R.string.action_share)).performClick()
+        text.performClick()
+        composeRule.runOnIdle { assertEquals(listOf("qr", "share", "text"), taps) }
     }
 
     @Test
