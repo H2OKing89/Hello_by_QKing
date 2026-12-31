@@ -14,7 +14,7 @@ import androidx.compose.ui.res.stringResource
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
 import com.kingpaging.qwelcome.ui.components.HelloBackdrop
-import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
+import com.kingpaging.qwelcome.ui.components.HelloTopAppBar
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportStep
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportUiState
 
@@ -33,7 +33,7 @@ fun ImportScreen(
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
-                NeonTopAppBar(
+                HelloTopAppBar(
                     title = { Text(stringResource(R.string.title_import)) },
                     navigationIcon = {
                         IconButton(onClick = onBack) {

@@ -42,8 +42,8 @@ import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.ui.components.DrawnIcon
+import com.kingpaging.qwelcome.ui.components.HelloButton
 import com.kingpaging.qwelcome.ui.components.LineIcon
-import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonOutlinedField
 import com.kingpaging.qwelcome.viewmodel.settings.ProfileReadState
 
@@ -212,7 +212,7 @@ internal fun SettingsProfileReadStatus(
             color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (failed) {
-            NeonButton(onClick = onReload, modifier = Modifier.fillMaxWidth()) {
+            HelloButton(onClick = onReload, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.action_reload_profile))
             }
         }
@@ -262,7 +262,7 @@ internal fun SettingsProfileSaveAction(
             )
         }
         if (hasUnsavedChanges) {
-            NeonButton(
+            HelloButton(
                 onClick = {
                     focusManager.clearFocus()
                     isJustSaved = true

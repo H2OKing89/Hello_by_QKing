@@ -49,8 +49,8 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.MessageTemplate
 import com.kingpaging.qwelcome.ui.components.BrandHeader
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
+import com.kingpaging.qwelcome.ui.components.HelloTopAppBar
 import com.kingpaging.qwelcome.ui.components.MessageHost
-import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
 import com.kingpaging.qwelcome.ui.components.QrCodeBottomSheet
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionUiState
@@ -178,7 +178,7 @@ internal fun CustomerIntakeScreen(
             scrollState = scrollState,
             snackbarHostState = snackbarHostState,
             topBar = {
-                NeonTopAppBar(
+                HelloTopAppBar(
                     title = { BrandHeader() },
                     actions = {
                         val newCustomerDescription = stringResource(R.string.content_desc_new_customer)

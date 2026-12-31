@@ -16,24 +16,24 @@ import androidx.compose.ui.unit.dp
 
 private const val DISABLED_CONTENT_ALPHA = 0.38f
 
-enum class NeonButtonStyle {
+enum class HelloButtonStyle {
     PRIMARY,
     SECONDARY,
     TERTIARY,
 }
 
 @Composable
-fun NeonButton(
+fun HelloButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
     enabled: Boolean = true,
-    style: NeonButtonStyle = NeonButtonStyle.PRIMARY,
+    style: HelloButtonStyle = HelloButtonStyle.PRIMARY,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val visuals = neonButtonVisuals(style, enabled, color, colorScheme)
+    val visuals = helloButtonVisuals(style, enabled, color, colorScheme)
 
     Button(
         onClick = onClick,

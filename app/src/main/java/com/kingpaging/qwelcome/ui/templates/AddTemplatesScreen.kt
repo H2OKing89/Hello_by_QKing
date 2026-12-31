@@ -42,10 +42,10 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.SharedOutcome
 import com.kingpaging.qwelcome.ui.components.DrawnIcon
 import com.kingpaging.qwelcome.ui.components.HelloBackdrop
+import com.kingpaging.qwelcome.ui.components.HelloButton
+import com.kingpaging.qwelcome.ui.components.HelloButtonStyle
+import com.kingpaging.qwelcome.ui.components.HelloTopAppBar
 import com.kingpaging.qwelcome.ui.components.LineIcon
-import com.kingpaging.qwelcome.ui.components.NeonButton
-import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
-import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
 import com.kingpaging.qwelcome.ui.components.failed
 import com.kingpaging.qwelcome.ui.components.worked
 import com.kingpaging.qwelcome.ui.theme.LocalHelloColors
@@ -90,7 +90,7 @@ fun AddTemplatesScreen(
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
-                NeonTopAppBar(
+                HelloTopAppBar(
                     title = { Text(title) },
                     navigationIcon = {
                         IconButton(onClick = close) {
@@ -132,7 +132,9 @@ private fun Reading(onClose: () -> Unit) {
     Centered {
         CircularProgressIndicator()
         Text(stringResource(R.string.add_reading), style = MaterialTheme.typography.bodyLarge)
-        NeonButton(onClick = onClose, style = NeonButtonStyle.TERTIARY) { Text(stringResource(R.string.action_cancel)) }
+        HelloButton(onClick = onClose, style = HelloButtonStyle.TERTIARY) {
+            Text(stringResource(R.string.action_cancel))
+        }
     }
 }
 
@@ -166,14 +168,14 @@ private fun NothingToAdd(
         help?.let { Paragraph(stringResource(it)) }
         Paragraph(stringResource(R.string.add_nothing_changed))
         if (onRetry != null) {
-            NeonButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
+            HelloButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(if (isFile) R.string.action_choose_other_file else R.string.action_paste_again))
             }
         }
-        NeonButton(
+        HelloButton(
             onClick = onClose,
             modifier = Modifier.fillMaxWidth(),
-            style = if (onRetry == null) NeonButtonStyle.PRIMARY else NeonButtonStyle.TERTIARY,
+            style = if (onRetry == null) HelloButtonStyle.PRIMARY else HelloButtonStyle.TERTIARY,
         ) { Text(stringResource(R.string.action_close)) }
     }
 }
@@ -223,7 +225,7 @@ private fun ReviewActions(
     val added = state.outcomes.count { it.toStore != null } - replaced
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (added + replaced == 0) {
-            NeonButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
+            HelloButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.action_close))
             }
             return@Column
@@ -236,7 +238,7 @@ private fun ReviewActions(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        NeonButton(
+        HelloButton(
             onClick = onConfirm,
             enabled = !state.isSaving && !state.isPlanning,
             modifier = Modifier.fillMaxWidth(),
@@ -251,7 +253,7 @@ private fun ReviewActions(
                 ),
             )
         }
-        NeonButton(onClick = onClose, style = NeonButtonStyle.TERTIARY, modifier = Modifier.fillMaxWidth()) {
+        HelloButton(onClick = onClose, style = HelloButtonStyle.TERTIARY, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.action_cancel))
         }
     }
@@ -283,7 +285,9 @@ private fun Added(
                 state.inUse.name,
             ),
         )
-        NeonButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_done)) }
+        HelloButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.action_done))
+        }
     }
 }
 

@@ -22,8 +22,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.TemplateEditConflict
-import com.kingpaging.qwelcome.ui.components.NeonButton
-import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
+import com.kingpaging.qwelcome.ui.components.HelloButton
+import com.kingpaging.qwelcome.ui.components.HelloButtonStyle
 
 @Composable
 internal fun TemplateConflictContent(
@@ -52,21 +52,21 @@ internal fun TemplateConflictContent(
         ) {
             Text(heading, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(message), style = MaterialTheme.typography.bodyMedium)
-            NeonButton(onSaveCopy, Modifier.fillMaxWidth(), enabled = !busy) {
+            HelloButton(onSaveCopy, Modifier.fillMaxWidth(), enabled = !busy) {
                 Text(stringResource(R.string.action_save_template_copy))
             }
             if (conflict != TemplateEditConflict.DELETED) {
-                NeonButton(
+                HelloButton(
                     onReload,
                     Modifier.fillMaxWidth(),
                     color = colors.error,
                     enabled = !busy,
-                    style = NeonButtonStyle.SECONDARY,
+                    style = HelloButtonStyle.SECONDARY,
                 ) {
                     Text(stringResource(R.string.action_reload_template))
                 }
             }
-            NeonButton(onKeepEditing, Modifier.fillMaxWidth(), enabled = !busy, style = NeonButtonStyle.TERTIARY) {
+            HelloButton(onKeepEditing, Modifier.fillMaxWidth(), enabled = !busy, style = HelloButtonStyle.TERTIARY) {
                 Text(stringResource(R.string.action_keep_editing))
             }
         }
@@ -83,9 +83,9 @@ internal fun TemplateLoadError(
         modifier = Modifier.imePadding(),
         onDismissRequest = onDismiss,
         text = { Text(stringResource(R.string.error_template_load_failed)) },
-        confirmButton = { NeonButton(onRetry) { Text(stringResource(R.string.startup_retry)) } },
+        confirmButton = { HelloButton(onRetry) { Text(stringResource(R.string.startup_retry)) } },
         dismissButton = {
-            NeonButton(onDismiss, style = NeonButtonStyle.TERTIARY) {
+            HelloButton(onDismiss, style = HelloButtonStyle.TERTIARY) {
                 Text(stringResource(if (hasDraft) R.string.action_keep_editing else R.string.action_close))
             }
         },

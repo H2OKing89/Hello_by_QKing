@@ -145,7 +145,7 @@ Files from every earlier version must still import.
 - Dark mode check: `LocalDarkTheme.current`
 - Movement: `LocalThemeMotion.current`, read [Motion](docs/DESIGN_SYSTEM.md#motion) before animating anything. Messages go through `MessageHost`, not `SnackbarHost`
 
-Custom components: `NeonPanel`, `NeonButton`, `NeonOutlinedField`, `HelloBackdrop` in `ui/components/`.
+Custom components: `NeonPanel`, `HelloButton`, `NeonOutlinedField`, `HelloBackdrop` in `ui/components/`.
 
 ## Testing
 

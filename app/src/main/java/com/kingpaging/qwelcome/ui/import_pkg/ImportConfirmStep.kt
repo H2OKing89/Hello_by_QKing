@@ -30,8 +30,8 @@ import com.kingpaging.qwelcome.data.ImportValidationResult
 import com.kingpaging.qwelcome.data.ImportWarning
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.profileToRestore
-import com.kingpaging.qwelcome.ui.components.NeonButton
-import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
+import com.kingpaging.qwelcome.ui.components.HelloButton
+import com.kingpaging.qwelcome.ui.components.HelloButtonStyle
 import com.kingpaging.qwelcome.ui.components.NeonPanel
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 
@@ -171,7 +171,7 @@ private fun ImportConfirmationButtons(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        NeonButton(
+        HelloButton(
             onClick = onConfirm,
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -183,10 +183,10 @@ private fun ImportConfirmationButtons(
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.action_confirm))
         }
-        NeonButton(
+        HelloButton(
             onClick = onCancel,
             modifier = Modifier.fillMaxWidth(),
-            style = NeonButtonStyle.TERTIARY,
+            style = HelloButtonStyle.TERTIARY,
         ) {
             Text(stringResource(R.string.action_cancel))
         }

@@ -25,7 +25,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.ui.components.NeonButton
+import com.kingpaging.qwelcome.ui.components.HelloButton
 import com.kingpaging.qwelcome.ui.theme.LocalHelloColors
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportSummary
 
@@ -69,7 +69,7 @@ internal fun ImportCompleteStep(
             modifier = Modifier.padding(top = 8.dp),
         )
         Spacer(Modifier.height(24.dp))
-        NeonButton(
+        HelloButton(
             onClick = onDone,
             modifier = Modifier.fillMaxWidth(),
         ) {

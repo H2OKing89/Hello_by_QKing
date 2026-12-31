@@ -25,8 +25,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.ui.components.NeonButton
-import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
+import com.kingpaging.qwelcome.ui.components.HelloButton
+import com.kingpaging.qwelcome.ui.components.HelloButtonStyle
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
 
 /** The only button while an update is offered. It says what is loaded and how much. */
@@ -36,7 +36,7 @@ internal fun UpdateDownloadAction(
     sizeBytes: Long,
     onDownload: () -> Unit,
 ) {
-    NeonButton(onClick = onDownload, modifier = Modifier.fillMaxWidth()) {
+    HelloButton(onClick = onDownload, modifier = Modifier.fillMaxWidth()) {
         Icon(
             Icons.Filled.Download,
             contentDescription = null,
@@ -70,10 +70,10 @@ internal fun UpdateStatusText(
 
 @Composable
 internal fun UpdateReadyToInstall(onRetryInstall: () -> Unit) {
-    NeonButton(
+    HelloButton(
         onClick = onRetryInstall,
         modifier = Modifier.fillMaxWidth(),
-        style = NeonButtonStyle.PRIMARY,
+        style = HelloButtonStyle.PRIMARY,
     ) {
         Text(stringResource(R.string.action_install_update))
     }
@@ -88,17 +88,17 @@ internal fun UpdatePermissionRequired(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        NeonButton(
+        HelloButton(
             onClick = onOpenInstallSettings,
             modifier = Modifier.fillMaxWidth(),
-            style = NeonButtonStyle.PRIMARY,
+            style = HelloButtonStyle.PRIMARY,
         ) {
             Text(stringResource(R.string.action_open_install_settings))
         }
-        NeonButton(
+        HelloButton(
             onClick = onRetryInstall,
             modifier = Modifier.fillMaxWidth(),
-            style = NeonButtonStyle.SECONDARY,
+            style = HelloButtonStyle.SECONDARY,
         ) {
             Text(stringResource(R.string.action_retry_install))
         }
@@ -110,11 +110,11 @@ internal fun UpdateCheckForUpdateAction(
     updateState: UpdateState,
     onCheckForUpdate: () -> Unit,
 ) {
-    NeonButton(
+    HelloButton(
         onClick = onCheckForUpdate,
         modifier = Modifier.fillMaxWidth(),
         enabled = !isUpdateFlowBusy(updateState),
-        style = NeonButtonStyle.SECONDARY,
+        style = HelloButtonStyle.SECONDARY,
     ) {
         Icon(
             Icons.Filled.Refresh,

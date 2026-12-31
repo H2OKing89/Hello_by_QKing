@@ -35,8 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.ui.components.NeonButton
-import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
+import com.kingpaging.qwelcome.ui.components.HelloButton
+import com.kingpaging.qwelcome.ui.components.HelloButtonStyle
 
 @Composable
 internal fun ShareHeading(
@@ -85,7 +85,7 @@ internal fun ShareActions(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        NeonButton(
+        HelloButton(
             onClick = { onShareAsFile(selected) },
             enabled = count > 0,
             modifier = Modifier.fillMaxWidth(),
@@ -100,10 +100,10 @@ internal fun ShareActions(
         Spacer(Modifier.height(4.dp))
         ShareHint(R.string.share_as_file_hint, centered = true)
         Spacer(Modifier.height(8.dp))
-        NeonButton(
+        HelloButton(
             onClick = { selected.singleOrNull()?.let(onShareAsText) },
             enabled = count == 1,
-            style = NeonButtonStyle.SECONDARY,
+            style = HelloButtonStyle.SECONDARY,
             modifier = Modifier.fillMaxWidth(),
             contentPadding = padding,
         ) {

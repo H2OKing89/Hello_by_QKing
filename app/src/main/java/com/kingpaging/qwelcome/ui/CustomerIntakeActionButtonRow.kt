@@ -40,8 +40,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.ui.components.NeonButton
-import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
+import com.kingpaging.qwelcome.ui.components.HelloButton
+import com.kingpaging.qwelcome.ui.components.HelloButtonStyle
 import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.util.PhoneUtils
 
@@ -186,7 +186,7 @@ private fun TextAction(
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    NeonButton(
+    HelloButton(
         onClick = onClick,
         modifier = modifier,
         contentPadding = if (layout.stacked || layout.twoLines) TightPadding else CompactPadding,
@@ -220,10 +220,10 @@ private fun QrAction(
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    NeonButton(
+    HelloButton(
         onClick = onClick,
         modifier = modifier,
-        style = NeonButtonStyle.SECONDARY,
+        style = HelloButtonStyle.SECONDARY,
         contentPadding = CompactPadding,
     ) {
         if (showIcon) ActionIcon(Icons.Filled.QrCode2)
@@ -243,10 +243,10 @@ private fun ShareAction(
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    NeonButton(
+    HelloButton(
         onClick = onClick,
         modifier = modifier.width(ShareWidth),
-        style = NeonButtonStyle.SECONDARY,
+        style = HelloButtonStyle.SECONDARY,
         contentPadding = PaddingValues(0.dp),
     ) {
         Icon(

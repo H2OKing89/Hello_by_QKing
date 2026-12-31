@@ -52,9 +52,9 @@ import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.ui.components.HelloBackdrop
+import com.kingpaging.qwelcome.ui.components.HelloButton
+import com.kingpaging.qwelcome.ui.components.HelloButtonStyle
 import com.kingpaging.qwelcome.ui.components.MessageHost
-import com.kingpaging.qwelcome.ui.components.NeonButton
-import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
 import com.kingpaging.qwelcome.ui.components.topBarButtonColors
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListUiState
 
@@ -273,11 +273,11 @@ fun TemplateListScreen(
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    NeonButton(
+                                    HelloButton(
                                         onClick = {
                                             onUpdateSearchQuery("")
                                         },
-                                        style = NeonButtonStyle.TERTIARY,
+                                        style = HelloButtonStyle.TERTIARY,
                                     ) {
                                         Text(stringResource(R.string.content_desc_clear_search))
                                     }
@@ -392,18 +392,18 @@ private fun DeleteConfirmationDialog(
             )
         },
         confirmButton = {
-            NeonButton(
+            HelloButton(
                 onClick = onConfirm,
                 color = MaterialTheme.colorScheme.error,
-                style = NeonButtonStyle.PRIMARY,
+                style = HelloButtonStyle.PRIMARY,
             ) {
                 Text(stringResource(R.string.action_delete))
             }
         },
         dismissButton = {
-            NeonButton(
+            HelloButton(
                 onClick = onDismiss,
-                style = NeonButtonStyle.TERTIARY,
+                style = HelloButtonStyle.TERTIARY,
             ) {
                 Text(stringResource(R.string.action_cancel))
             }

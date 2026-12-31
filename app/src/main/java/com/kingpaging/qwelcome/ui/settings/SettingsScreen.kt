@@ -33,8 +33,8 @@ import com.kingpaging.qwelcome.data.AppearanceMode
 import com.kingpaging.qwelcome.data.ProfileEdits
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
 import com.kingpaging.qwelcome.ui.components.HelloBackdrop
+import com.kingpaging.qwelcome.ui.components.HelloTopAppBar
 import com.kingpaging.qwelcome.ui.components.NeonDiscardDialog
-import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import com.kingpaging.qwelcome.viewmodel.settings.ProfileReadState
 
@@ -97,7 +97,7 @@ fun SettingsScreen(
             modifier = Modifier.imePadding(),
             containerColor = Color.Transparent,
             topBar = {
-                NeonTopAppBar(
+                HelloTopAppBar(
                     title = {
                         Text(stringResource(section.titleResource), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },

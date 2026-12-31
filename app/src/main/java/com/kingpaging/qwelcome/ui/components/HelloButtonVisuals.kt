@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-internal data class NeonButtonVisuals(
+internal data class HelloButtonVisuals(
     val containerColor: Color,
     val contentColor: Color,
     val borderWidth: Dp,
@@ -18,18 +18,18 @@ private const val ENABLED_OUTLINE_ALPHA = 0.8f
 private const val DISABLED_OUTLINE_ALPHA = 0.24f
 private const val LIGHT_ACCENT_LUMINANCE_THRESHOLD = 0.179f
 
-internal fun neonButtonVisuals(
-    style: NeonButtonStyle,
+internal fun helloButtonVisuals(
+    style: HelloButtonStyle,
     enabled: Boolean,
     accentColor: Color,
     colorScheme: ColorScheme,
-) = NeonButtonVisuals(
-    containerColor = if (style == NeonButtonStyle.PRIMARY) accentColor else Color.Transparent,
-    contentColor = if (style == NeonButtonStyle.PRIMARY) onAccentColor(accentColor, colorScheme) else accentColor,
-    borderWidth = if (style == NeonButtonStyle.SECONDARY) 1.dp else 0.dp,
+) = HelloButtonVisuals(
+    containerColor = if (style == HelloButtonStyle.PRIMARY) accentColor else Color.Transparent,
+    contentColor = if (style == HelloButtonStyle.PRIMARY) onAccentColor(accentColor, colorScheme) else accentColor,
+    borderWidth = if (style == HelloButtonStyle.SECONDARY) 1.dp else 0.dp,
     borderAlpha = if (enabled) ENABLED_OUTLINE_ALPHA else DISABLED_OUTLINE_ALPHA,
     disabledContainerColor =
-        if (style == NeonButtonStyle.PRIMARY) {
+        if (style == HelloButtonStyle.PRIMARY) {
             colorScheme.surfaceContainerHighest
         } else {
             Color.Transparent

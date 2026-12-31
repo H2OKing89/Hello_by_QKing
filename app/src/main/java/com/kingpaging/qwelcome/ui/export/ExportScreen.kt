@@ -31,11 +31,11 @@ import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
 import com.kingpaging.qwelcome.ui.components.HelloBackdrop
+import com.kingpaging.qwelcome.ui.components.HelloButton
+import com.kingpaging.qwelcome.ui.components.HelloButtonStyle
+import com.kingpaging.qwelcome.ui.components.HelloTopAppBar
 import com.kingpaging.qwelcome.ui.components.MessageHost
-import com.kingpaging.qwelcome.ui.components.NeonButton
-import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
 import com.kingpaging.qwelcome.ui.components.NeonPanel
-import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
 import com.kingpaging.qwelcome.viewmodel.export.ExportUiState
 
 @Composable
@@ -50,7 +50,7 @@ fun ExportScreen(
             containerColor = Color.Transparent,
             snackbarHost = { MessageHost(snackbarHostState) },
             topBar = {
-                NeonTopAppBar(
+                HelloTopAppBar(
                     title = { Text(title) },
                     navigationIcon = {
                         IconButton(onClick = actions.onBack) {
@@ -101,7 +101,7 @@ private fun BackupActions(
     actions: ExportActions,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        NeonButton(
+        HelloButton(
             onClick = actions.onSaveToFileRequested,
             enabled = uiState == ExportUiState.IDLE,
             modifier = Modifier.fillMaxWidth(),
@@ -114,10 +114,10 @@ private fun BackupActions(
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.action_save_backup))
         }
-        NeonButton(
+        HelloButton(
             onClick = actions.onShareRequested,
             enabled = uiState == ExportUiState.IDLE,
-            style = NeonButtonStyle.SECONDARY,
+            style = HelloButtonStyle.SECONDARY,
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (uiState == ExportUiState.SHARING) {

@@ -178,7 +178,7 @@ private fun QrOutputActions(
                 enabled,
                 isSaving,
                 actions.onSave,
-                NeonButtonStyle.PRIMARY,
+                HelloButtonStyle.PRIMARY,
             )
         },
         second = {
@@ -189,7 +189,7 @@ private fun QrOutputActions(
                 enabled,
                 isSharing,
                 actions.onShare,
-                NeonButtonStyle.SECONDARY,
+                HelloButtonStyle.SECONDARY,
             )
         },
     )
@@ -240,9 +240,9 @@ private fun QrOutputButton(
     enabled: Boolean,
     busy: Boolean,
     onClick: () -> Unit,
-    style: NeonButtonStyle = NeonButtonStyle.TERTIARY,
+    style: HelloButtonStyle = HelloButtonStyle.TERTIARY,
 ) {
-    NeonButton(
+    HelloButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,

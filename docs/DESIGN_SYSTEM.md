@@ -83,7 +83,7 @@ meaning require a localized content description.
 ## Components
 
 - Use `NeonPanel` for grouped form or tool content.
-- Use `NeonButton` for commands. Use `PRIMARY` once per action group,
+- Use `HelloButton` for commands. Use `PRIMARY` once per action group,
   `SECONDARY` for alternatives, and `TERTIARY` for cancel, disclosure, and
   low-emphasis actions.
 - Use `NeonOutlinedField` for string-backed form fields. Stateful multiline
@@ -97,9 +97,9 @@ meaning require a localized content description.
 
 Dialog actions follow the same hierarchy as screen actions:
 
-- Confirm: `NeonButtonStyle.PRIMARY`
-- Alternate action: `NeonButtonStyle.SECONDARY`
-- Cancel or keep editing: `NeonButtonStyle.TERTIARY`
+- Confirm: `HelloButtonStyle.PRIMARY`
+- Alternate action: `HelloButtonStyle.SECONDARY`
+- Cancel or keep editing: `HelloButtonStyle.TERTIARY`
 - Destructive confirm: primary style using `MaterialTheme.colorScheme.error`
 
 Keep action labels short enough to wrap safely on compact screens and under
