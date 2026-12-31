@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -37,13 +36,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.HelloButton
 import com.kingpaging.qwelcome.ui.components.HelloButtonStyle
 import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.util.PhoneUtils
+import kotlin.math.roundToInt
 
 private const val NUMBER_PATTERN = "(000) 000-0000"
 
@@ -86,7 +85,7 @@ private fun Actions(
     modifier: Modifier,
 ) {
     BoxWithConstraints(modifier) {
-        val layout = rowLayout(maxWidth)
+        val layout = rowLayout(constraints.maxWidth)
         if (layout.stacked) {
             Column(
                 modifier = Modifier.padding(horizontal = StackedMargin, vertical = 4.dp),
@@ -132,34 +131,37 @@ private enum class RowLayout(
 
 /** Measured, because every theme has its own font: the number must never be cut off. */
 @Composable
-private fun rowLayout(rowWidth: Dp): RowLayout {
+private fun rowLayout(rowWidthPx: Int): RowLayout {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelLarge
     val text = stringResource(R.string.action_sms)
     val qr = stringResource(R.string.action_show_qr)
-    return remember(rowWidth, density, measurer, style, text, qr) {
-        fun widthOf(label: String) =
-            with(density) {
-                measurer
-                    .measure(label, style, softWrap = false)
-                    .size.width
-                    .toDp()
+    return remember(rowWidthPx, density, measurer, style, text, qr) {
+        with(density) {
+            fun widthOf(label: String) = measurer.measure(label, style, softWrap = false).size.width
+
+            // Match Compose's separate rounding of each side, gap and icon before adding them.
+            val compact = CompactSides.roundToPx() * 2
+            val tight = TightSides.roundToPx() * 2
+            val icon = IconSize.roundToPx() + IconGap.roundToPx()
+            val shared = rowWidthPx - RowMargin.roundToPx() * 2 - ShareWidth.roundToPx() - ButtonGap.roundToPx() * 2
+            // Row gives any rounding remainder to the first weighted child (Text).
+            val forQr = (shared / (TEXT_WEIGHT + 1)).roundToInt()
+            val forText = shared - forQr
+
+            // Some fonts have wider fours than zeros. Reserve the number before the first digit is typed.
+            val number = ('0'..'9').maxOf { widthOf(NUMBER_PATTERN.replace('0', it)) }
+            val labelAndNumber = widthOf(text) + WordGap.roundToPx() + number
+            val oneLine = labelAndNumber + compact
+            val qrLabel = widthOf(qr) + compact
+            when {
+                oneLine + icon <= forText && qrLabel + icon <= forQr -> RowLayout.WITH_ICONS
+                oneLine <= forText && qrLabel <= forQr -> RowLayout.ONE_LINE
+                number + tight <= forText -> RowLayout.TWO_LINES
+                labelAndNumber + tight <= rowWidthPx - StackedMargin.roundToPx() * 2 -> RowLayout.STACKED
+                else -> RowLayout.STACKED_TWO_LINES
             }
-        // Some fonts have wider fours than zeros. Reserve a full number before the first digit is typed.
-        val number = ('0'..'9').maxOf { widthOf(NUMBER_PATTERN.replace('0', it)) }
-        val labelAndNumber = widthOf(text) + WordGap + number
-        val oneLine = labelAndNumber + CompactSides * 2
-        val shared = rowWidth - RowMargin * 2 - ShareWidth - ButtonGap * 2
-        val forText = shared * (TEXT_WEIGHT / (TEXT_WEIGHT + 1))
-        val forQr = shared - forText
-        val qrLabel = widthOf(qr) + CompactSides * 2
-        when {
-            oneLine + IconRoom <= forText && qrLabel + IconRoom <= forQr -> RowLayout.WITH_ICONS
-            oneLine <= forText && qrLabel <= forQr -> RowLayout.ONE_LINE
-            number + TightSides * 2 <= forText -> RowLayout.TWO_LINES
-            labelAndNumber + TightSides * 2 <= rowWidth - StackedMargin * 2 -> RowLayout.STACKED
-            else -> RowLayout.STACKED_TWO_LINES
         }
     }
 }
@@ -172,7 +174,6 @@ private val WordGap = 4.dp
 private val ShareWidth = 48.dp
 private val IconSize = 18.dp
 private val IconGap = 8.dp
-private val IconRoom = IconSize + IconGap
 private val CompactSides = 10.dp
 private val TightSides = 4.dp
 private val CompactPadding = PaddingValues(horizontal = CompactSides, vertical = 4.dp)
@@ -194,9 +195,10 @@ private fun TextAction(
         if (layout == RowLayout.WITH_ICONS) ActionIcon(Icons.AutoMirrored.Filled.Send)
         val number = customerPhone.takeIf(PhoneUtils::isValid)?.let(PhoneUtils::format)
         if (!layout.twoLines) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(WordGap, Alignment.CenterHorizontally)) {
-                Text(stringResource(R.string.action_sms))
-                if (number != null) Text(number, softWrap = false)
+            Text(stringResource(R.string.action_sms))
+            if (number != null) {
+                Spacer(Modifier.width(WordGap))
+                Text(number, softWrap = false)
             }
         } else {
             Box(contentAlignment = Alignment.Center) {

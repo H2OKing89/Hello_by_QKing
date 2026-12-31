@@ -113,8 +113,9 @@ that container. Multiline editing belongs in a dedicated dialog or un-nested
 layout with `imePadding()`.
 
 On intake, keep Text, QR code and Share above the keyboard. Measure the complete
-recipient in the active font before any digits are typed. Stack the actions as
-needed. When the field needs more height, scroll the header with the form.
+recipient in the active font before any digits are typed. Round each side of
+the padding, each gap and each icon to pixels before choosing the layout.
+Stack the actions as needed. When the field needs more height, scroll the header with the form.
 In split screen, dismiss the keyboard when intake pauses so returning from
 Share leaves room for the form. Keep the focused field and its contents.
 

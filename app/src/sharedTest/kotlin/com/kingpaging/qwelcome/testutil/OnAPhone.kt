@@ -3,8 +3,5 @@ package com.kingpaging.qwelcome.testutil
 import android.os.Build
 import org.junit.Assume.assumeFalse
 
-/**
- * Skips a test on the computer, where Android is only imitated: no keyboard opens, no font is measured
- * and no screen reader can be switched on.
- */
+/** Skip checks that need a real Android window, keyboard or accessibility service. */
 fun onlyOnAPhone(why: String) = assumeFalse(why, Build.FINGERPRINT == "robolectric")
