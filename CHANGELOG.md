@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No unreleased changes.
+
+## [2.17.0] - 2026-12-31
+
 ### Added
 
 - **45 More Themes** - Open Settings → Appearance → More themes to see the extra choices in light or dark. The original nine stay in place. The tile shows your pick when you close the menu.
