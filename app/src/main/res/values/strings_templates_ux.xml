@@ -2,7 +2,6 @@
 <resources>
     <string name="ux_template_active">In use</string>
     <string name="ux_template_editor_help">The details of each customer are filled in for you.</string>
-    <string name="ux_template_message_help">Tap to edit the wording and insert customer details.</string>
     <string name="editor_changed_title">Template changed</string>
     <string name="editor_changed_body">A newer version was saved. Save a copy to keep both. Reload discards your draft and opens the saved version.</string>
     <string name="editor_deleted_title">Template deleted</string>

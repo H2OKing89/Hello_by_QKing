@@ -13,7 +13,7 @@ A modern Android app for fiber internet technicians to quickly send professional
 - **Quick Message Generation** — Fill in customer details and instantly generate a welcome message
 - **Multiple Send Options** — Text message, QR code or Share sheet
 - **QR Code Generation** — Generate Wi-Fi QR codes customers can scan to connect
-- **Nine Themes** — Each with its own colors, font and corners, in light and dark
+- **54 Themes** — Nine previews and 45 more under Settings → Appearance → More themes, all with light and dark modes
 - **Custom Templates** — Create and manage multiple message templates
 - **Import/Export** — Backup and share templates between devices
 - **Privacy-Focused** — The form is kept in memory only. It is cleared after 10 minutes without activity (30 while the QR code is open), at the latest when the app is opened again. If Android closed the app in the background, the form comes back within these 10 minutes. Details leave the form only in the message you send or share and in the QR sign you save, share or print. For sharing, the app saves a picture of the sign in its own cache, with the Wi-Fi name and password on it. It is deleted once it is a day old, when the app starts anew or the next sign is shared. The app sends no crash reports or usage data

@@ -5,6 +5,7 @@ package com.kingpaging.qwelcome.ui.templates
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.MessageTemplate
@@ -106,6 +107,7 @@ internal fun MessageContentLauncher(
     contentError: String?,
     onOpenEditor: () -> Unit,
 ) {
+    // This field can be thousands of lines tall. A drop shadow would allocate a bitmap of that size.
     Surface(
         onClick = onOpenEditor,
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -117,7 +119,7 @@ internal fun MessageContentLauncher(
                     if (contentError == null) {
                         MaterialTheme.colorScheme.outlineVariant
                     } else {
-                        MaterialTheme.colorScheme.error.copy(alpha = 0.7f)
+                        MaterialTheme.colorScheme.error
                     },
             ),
         modifier = Modifier.fillMaxWidth(),
@@ -127,15 +129,18 @@ internal fun MessageContentLauncher(
                 Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             MessagePreviewHeader()
-            Text(
-                text = stringResource(R.string.ux_template_message_help),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
+            if (contentError != null) {
+                Text(
+                    text = contentError,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            HorizontalDivider()
+            // The form scrolls as a whole. Keep every line readable without opening the editor.
             Text(
                 text =
                     if (contentText.isBlank()) {
@@ -143,24 +148,14 @@ internal fun MessageContentLauncher(
                     } else {
                         readableTemplate(contentText)
                     },
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color =
                     if (contentText.isBlank()) {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     } else {
                         MaterialTheme.colorScheme.onSurface
                     },
-                maxLines = 6,
-                overflow = TextOverflow.Ellipsis,
             )
-
-            if (contentError != null) {
-                Text(
-                    text = contentError,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
         }
     }
 }
@@ -168,15 +163,16 @@ internal fun MessageContentLauncher(
 @Suppress("FunctionNaming")
 @Composable
 private fun MessagePreviewHeader() {
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = stringResource(R.string.label_message),
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -184,7 +180,7 @@ private fun MessagePreviewHeader() {
         ) {
             Text(
                 text = stringResource(R.string.action_edit_message),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
             Icon(

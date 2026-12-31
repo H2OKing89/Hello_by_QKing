@@ -138,7 +138,7 @@ Files from every earlier version must still import.
 
 ## Theme System
 
-- Nine themes in `HelloTheme`, each light and dark, chosen in Settings. Read the rules in [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md#themes) before adding or changing one
+- Settings shows nine featured themes and a More themes menu. Each entry in `HelloTheme` has light and dark modes. Read the rules in [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md#themes) before adding or changing one
 - Never write a color, font or corner into a screen, take it from `MaterialTheme`
 - Standard colors: `MaterialTheme.colorScheme.primary/secondary/tertiary`
 - What Material has no place for: `LocalCyberColors.current` (`success`, `wifiDetail`), `Modifier.cardShadow(shape)`

@@ -42,14 +42,18 @@ other theme brings its own.
 
 ## Themes
 
-A theme decides colors, font, corners and shadows together. They are listed in `HelloTheme`, and Settings shows them
-in that order. Light, dark or like the phone is a choice of its own.
+A theme decides colors, font, corners, shadows and motion together. Settings shows `HelloTheme.featured` in its
+original order. The last tile opens **More themes** and previews an active choice from the menu. The current choice
+comes first in the menu, followed by the remaining packs in alphabetical order. Light, dark or like the phone is
+a choice of its own.
 
-- Never write a color, font or corner into a screen: it would be wrong in eight of nine themes. A card that is not a
-  `NeonPanel` gets `Modifier.cardShadow(shape)`.
-- New theme: two lists of colors in `ThemeColors.kt`, an entry in `HelloTheme`, a name in
-  `strings_settings_hub.xml`. `ThemeContrastTest` must pass: 4.5 : 1 for text and 3 : 1 for the edge of a field.
-  Change the color, not the limit.
+- Use theme colors, fonts and shapes in every screen. A card outside `NeonPanel` gets `Modifier.cardShadow(shape)`.
+  Keep the full template field outlined. A bitmap shadow as tall as the entire draft can exceed Android's drawing limit.
+- Add extra packs in `ThemePacks.kt`. Give each mode six opaque colors for page, card, text, supporting text,
+  primary action and selection. The shared palette fills in the other roles. Use a bundled font, choose corners,
+  motion and shadow, and add an entry in `HelloTheme` with a name in `strings_settings_hub.xml`.
+  The existing featured palettes stay in `ThemeColors.kt` and `CyberpunkTheme.kt`.
+- `ThemeContrastTest` requires 4.5 : 1 for text and 3 : 1 for the edge of a field. Adjust the colors to pass.
 - Never change the ID of a theme. Phones have saved it.
 - A new pair of text and background goes into `ThemeContrastTest`, too.
 - Colors or fonts of somebody else need a license that allows it, and an entry in

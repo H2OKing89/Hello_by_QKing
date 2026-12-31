@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -59,6 +58,9 @@ import com.kingpaging.qwelcome.ui.theme.cardShadow
 
 private const val LARGE_TEXT_SCALE = 1.5f
 
+// The last slot opens the menu and doubles as the preview for a choice from it.
+private val tiles = HelloTheme.featured + listOf(null)
+
 /** Every tap changes the whole app at once, so there is nothing to save. */
 @Composable
 internal fun SettingsAppearanceSection(
@@ -78,30 +80,39 @@ internal fun SettingsAppearanceSection(
         modifier = Modifier.selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        HelloTheme.entries.chunked(columns).forEach { row ->
+        tiles.chunked(columns).forEach { row ->
             Row(
                 modifier = Modifier.height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 row.forEach { theme ->
                     var place by remember { mutableStateOf(Offset.Zero) }
-                    CyberpunkTheme(theme = theme, darkTheme = LocalDarkTheme.current) {
-                        ThemeTile(
-                            name = stringResource(theme.nameResource),
-                            isSelected = theme == current,
-                            onClick = {
-                                if (theme != current) spread?.startFrom(place)
-                                onSetTheme(theme)
-                            },
-                            modifier =
-                                Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .onGloballyPositioned { place = it.boundsInWindow().center },
+                    val tile =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .onGloballyPositioned { place = it.boundsInWindow().center }
+                    val choose = { choice: HelloTheme ->
+                        if (choice != current) spread?.startFrom(place)
+                        onSetTheme(choice)
+                    }
+                    if (theme == null) {
+                        MoreThemesTile(
+                            active = current.takeIf { it in HelloTheme.more },
+                            onChoose = choose,
+                            modifier = tile,
                         )
+                    } else {
+                        CyberpunkTheme(theme = theme, darkTheme = LocalDarkTheme.current) {
+                            ThemeTile(
+                                name = stringResource(theme.nameResource),
+                                isSelected = theme == current,
+                                onClick = { choose(theme) },
+                                modifier = tile,
+                            )
+                        }
                     }
                 }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

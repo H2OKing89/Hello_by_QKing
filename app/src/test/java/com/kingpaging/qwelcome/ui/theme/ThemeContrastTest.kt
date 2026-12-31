@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val TEXT = 4.5f
@@ -12,6 +13,33 @@ private const val OUTLINE = 3f
 
 /** The app is used outdoors, so a theme may look like anything, but everything in it stays readable. */
 class ThemeContrastTest {
+    @Test
+    fun `the original choices keep their saved IDs and every additional pack round trips`() {
+        val original =
+            listOf(
+                "lavender",
+                "amber-minimal",
+                "teal",
+                "cyberpunk",
+                "bubblegum",
+                "kitsune",
+                "synthwave",
+                "matrix",
+                "tokyo-night",
+            )
+        assertEquals(original, HelloTheme.featured.map { it.id })
+        assertEquals(45, HelloTheme.more.size)
+        assertEquals(HelloTheme.entries, HelloTheme.featured + HelloTheme.more)
+        HelloTheme.entries.forEach { theme ->
+            assertTrue(theme.id, theme.id.isNotBlank())
+            assertEquals(theme, HelloTheme.byId(theme.id))
+            val day = theme.look.light.scheme.background
+            val night = theme.look.dark.scheme.background
+            assertTrue(theme.id, day.luminance() > 0.5f)
+            assertTrue(theme.id, night.luminance() < 0.5f)
+        }
+    }
+
     @Test
     fun `every theme is readable in light and dark`() {
         val problems =
