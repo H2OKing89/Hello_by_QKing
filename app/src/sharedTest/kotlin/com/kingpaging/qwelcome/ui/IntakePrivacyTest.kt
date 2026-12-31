@@ -41,6 +41,7 @@ class IntakePrivacyTest {
 
     private val form = TestWindow()
     private val menu = TestWindow()
+    private var protectionOn by mutableStateOf(true)
     private var menuOpen by mutableStateOf(false)
     private var taps = 0
     private var compositions = 0
@@ -104,6 +105,27 @@ class IntakePrivacyTest {
     }
 
     @Test
+    fun turningProtectionOffRevealsTheSameUnfocusedFormAndMenu() {
+        show()
+        val choices = ui.onNodeWithText("Visit choices")
+        ui.runOnIdle {
+            menuOpen = true
+            form.isWindowFocused = false
+            menu.isWindowFocused = false
+        }
+        details().assertDoesNotExist()
+        choices.assertDoesNotExist()
+        ui.runOnIdle { protectionOn = false }
+        details().assertIsDisplayed()
+        choices.assertIsDisplayed()
+        notice().assertDoesNotExist()
+        ui.runOnIdle { protectionOn = true }
+        details().assertDoesNotExist()
+        choices.assertDoesNotExist()
+        ui.runOnIdle { assertEquals(1, compositions) }
+    }
+
+    @Test
     fun theCoverReplacesActualPixelsAsWellAsAccessibilityLabels() {
         onlyOnAPhone("Compares the rendered window before and after focus changes.")
         show()
@@ -120,7 +142,10 @@ class IntakePrivacyTest {
     private fun show() {
         ui.setContent {
             HelloAppTheme {
-                CompositionLocalProvider(LocalWindowInfo provides form) {
+                CompositionLocalProvider(
+                    LocalWindowInfo provides form,
+                    LocalScreenCaptureProtection provides protectionOn,
+                ) {
                     IntakeBackdrop(hasDetails = true, showingQr = false) {
                         remember { ++compositions }
                         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary).clickable { taps++ }) {

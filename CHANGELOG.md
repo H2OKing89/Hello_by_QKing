@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No unreleased changes.
+### Fixed
+
+- **Screen Capture Protection** - The switch also controls whether customer details are hidden in Recents and split screen.
 
 ## [2.17.0] - 2026-12-31
 
