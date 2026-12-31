@@ -26,10 +26,18 @@ enum class HelloTheme(
         nameResource = R.string.theme_lavender,
         look =
             ThemeLook(
-                light = ModeLook(CyberLightScheme, CyberExtendedColors(CyberColors.SuccessLight, requiredTint = 0.16f)),
-                dark = ModeLook(CyberDarkScheme, CyberExtendedColors(CyberColors.SuccessDark, requiredTint = 0.22f)),
-                typography = CyberTypography,
-                shapes = CyberShapes,
+                light =
+                    ModeLook(
+                        LavenderLightScheme,
+                        HelloExtendedColors(LavenderColors.SuccessLight, requiredTint = 0.16f),
+                    ),
+                dark =
+                    ModeLook(
+                        LavenderDarkScheme,
+                        HelloExtendedColors(LavenderColors.SuccessDark, requiredTint = 0.22f),
+                    ),
+                typography = HelloTypography,
+                shapes = LavenderShapes,
                 motion = ThemeMotion.GLIDE,
             ),
     ),
@@ -220,11 +228,11 @@ internal class ThemeLook(
 @Immutable
 internal class ModeLook(
     val scheme: ColorScheme,
-    val extended: CyberExtendedColors,
+    val extended: HelloExtendedColors,
 )
 
 /** 12 dp for what is tapped or typed in, menus and pop-up bars, 16 for cards, 28 for sheets and dialogs. */
-private val CyberShapes =
+private val LavenderShapes =
     Shapes(
         extraSmall = RoundedCornerShape(12.dp),
         small = RoundedCornerShape(12.dp),
@@ -270,7 +278,7 @@ internal fun themeLook(
 private fun extended(
     colors: ThemeColors,
     shadow: Shadow?,
-) = CyberExtendedColors(
+) = HelloExtendedColors(
     success = colors.success,
     cardShadow = shadow,
     wifiDetail = WifiDetailStyle.copy(fontFamily = JetBrainsMonoFont),

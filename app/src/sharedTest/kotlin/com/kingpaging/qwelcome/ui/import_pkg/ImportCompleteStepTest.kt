@@ -10,7 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -29,7 +29,7 @@ class ImportCompleteStepTest {
         val doneInvoked = AtomicBoolean(false)
 
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 ImportCompleteStep(summary = ImportSummary(1, false), onDone = { doneInvoked.set(true) })
             }
         }
@@ -44,7 +44,7 @@ class ImportCompleteStepTest {
     fun finishPage_speaksOfRestoredDataOnlyAfterAFullBackup() {
         var profileImported by mutableStateOf(false)
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 ImportCompleteStep(summary = ImportSummary(1, profileImported), onDone = {})
             }
         }

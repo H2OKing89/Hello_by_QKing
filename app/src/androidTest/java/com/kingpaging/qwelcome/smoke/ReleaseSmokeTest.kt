@@ -31,7 +31,7 @@ import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.navigation.AppNavGraph
 import com.kingpaging.qwelcome.navigation.Routes
 import com.kingpaging.qwelcome.testutil.FakeNavigator
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.factory.AppViewModelProvider
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsViewModel
@@ -171,7 +171,7 @@ class ReleaseSmokeTest {
             val controller = rememberNavController()
             SideEffect { navController = controller }
 
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(
                     LocalCustomerIntakeViewModel provides customerIntakeViewModel,
                     LocalSettingsViewModel provides settingsViewModel,

@@ -28,7 +28,7 @@ One colour, one meaning:
 | --- | --- |
 | `primary` (the main color of the theme) | It can be tapped, or it is the one in use |
 | `error` | Delete, discard, or something is wrong |
-| `LocalCyberColors.success` | Done |
+| `LocalHelloColors.success` | Done |
 | `onSurfaceVariant` (grey) | Help texts, symbols that only decorate, menu dots |
 | `onSurface` (white or black) | Titles and texts, and the arrow and symbols in the bar at the top |
 | `secondary` and `tertiary` containers | Labels such as "New" and calm notes, never a control |
@@ -52,13 +52,13 @@ a choice of its own.
 - Add extra packs in `ThemePacks.kt`. Give each mode six opaque colors for page, card, text, supporting text,
   primary action and selection. The shared palette fills in the other roles. Use a bundled font, choose corners,
   motion and shadow, and add an entry in `HelloTheme` with a name in `strings_settings_hub.xml`.
-  The existing featured palettes stay in `ThemeColors.kt` and `CyberpunkTheme.kt`.
+  The existing featured palettes stay in `ThemeColors.kt` and `HelloAppTheme.kt`.
 - `ThemeContrastTest` requires 4.5 : 1 for text and 3 : 1 for the edge of a field. Adjust the colors to pass.
 - Never change the ID of a theme. Phones have saved it.
 - A new pair of text and background goes into `ThemeContrastTest`, too.
 - Colors or fonts of somebody else need a license that allows it, and an entry in
   `app/src/main/assets/THIRD_PARTY_NOTICES.txt`.
-- Wi-Fi names and passwords use `LocalCyberColors.current.wifiDetail`. That font has no ligatures, so `->` stays two
+- Wi-Fi names and passwords use `LocalHelloColors.current.wifiDetail`. That font has no ligatures, so `->` stays two
   signs.
 - App icon, splash screen, QR code and printed sign look the same in every theme.
 

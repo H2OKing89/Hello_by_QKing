@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.WifiQrPatternSize
 import com.kingpaging.qwelcome.data.wifiQrOptions
-import com.kingpaging.qwelcome.ui.theme.LocalCyberColors
+import com.kingpaging.qwelcome.ui.theme.LocalHelloColors
 import com.kingpaging.qwelcome.ui.theme.cardShadow
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import io.github.alexzhirkevich.qrose.QrCodePainter
@@ -129,7 +129,7 @@ internal fun WifiQrPhoneDetails(
     val password = if (open) stringResource(R.string.strings_qr_artwork_open_password) else network.password
     val label = stringResource(if (open) R.string.qr_phone_open else security.displayLabelResource())
     // Balance long lines without ever inserting a hyphen into a credential.
-    val valueStyle = LocalCyberColors.current.wifiDetail.copy(lineBreak = LineBreak.Heading, hyphens = Hyphens.None)
+    val valueStyle = LocalHelloColors.current.wifiDetail.copy(lineBreak = LineBreak.Heading, hyphens = Hyphens.None)
     Surface(
         modifier = Modifier.fillMaxWidth().cardShadow(shape),
         shape = shape,

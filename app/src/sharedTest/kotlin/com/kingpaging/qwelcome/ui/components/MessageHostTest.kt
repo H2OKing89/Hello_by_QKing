@@ -9,7 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -66,7 +66,7 @@ class MessageHostTest {
 
     private fun show(theme: HelloTheme) {
         composeRule.setContent {
-            CyberpunkTheme(theme = theme) {
+            HelloAppTheme(theme = theme) {
                 MessageHost(hostState)
                 LaunchedEffect(Unit) { result = hostState.showSnackbar(IconMessage(TEXT, LineIcon.CHECK, ACTION)) }
             }

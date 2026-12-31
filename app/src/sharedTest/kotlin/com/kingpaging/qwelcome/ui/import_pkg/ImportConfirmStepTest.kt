@@ -22,7 +22,7 @@ import com.kingpaging.qwelcome.data.ImportWarning
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.testutil.asShown
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -116,7 +116,7 @@ class ImportConfirmStepTest {
     @Test
     fun validationWarnings_areShownBeforeConfirming() {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 ImportConfirmStep(
                     isLoading = false,
                     validationResult =
@@ -146,7 +146,7 @@ class ImportConfirmStepTest {
         val confirmInvoked = AtomicBoolean(false)
 
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 ImportConfirmStep(
                     isLoading = false,
                     validationResult =
@@ -168,7 +168,7 @@ class ImportConfirmStepTest {
 
     private fun setReview(validationResult: ImportValidationResult) {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     ImportConfirmStep(
                         isLoading = false,

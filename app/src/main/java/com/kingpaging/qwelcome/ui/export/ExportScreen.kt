@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
-import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
+import com.kingpaging.qwelcome.ui.components.HelloBackdrop
 import com.kingpaging.qwelcome.ui.components.MessageHost
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
@@ -45,7 +45,7 @@ fun ExportScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val title = stringResource(R.string.settings_backup_export_title)
-    CyberpunkBackdrop(screenTitle = title) {
+    HelloBackdrop(screenTitle = title) {
         Scaffold(
             containerColor = Color.Transparent,
             snackbarHost = { MessageHost(snackbarHostState) },

@@ -30,7 +30,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.testutil.onlyOnAPhone
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -201,7 +201,7 @@ class ShareTemplatesSheetTest {
     private fun show(openedFor: Template = first): StateRestorationTester {
         val restoration = StateRestorationTester(ui)
         restoration.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 ShareTemplatesSheet(
                     templates = templates,
                     openedForId = openedFor.id,

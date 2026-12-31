@@ -14,7 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesUiState
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
@@ -65,7 +65,7 @@ class BackupRecoveryScreenTest {
     private fun show(onRetry: (() -> Unit)?) {
         composeRule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
-                CyberpunkTheme {
+                HelloAppTheme {
                     Box(Modifier.width(320.dp).height(420.dp)) {
                         AddTemplatesScreen(
                             uiState = AddTemplatesUiState.BackupWithoutTemplates,

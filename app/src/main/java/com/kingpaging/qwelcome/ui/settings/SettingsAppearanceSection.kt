@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.Appearance
 import com.kingpaging.qwelcome.data.AppearanceMode
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import com.kingpaging.qwelcome.ui.theme.LocalDarkTheme
 import com.kingpaging.qwelcome.ui.theme.LocalThemeSpread
@@ -103,7 +103,7 @@ internal fun SettingsAppearanceSection(
                             modifier = tile,
                         )
                     } else {
-                        CyberpunkTheme(theme = theme, darkTheme = LocalDarkTheme.current) {
+                        HelloAppTheme(theme = theme, darkTheme = LocalDarkTheme.current) {
                             ThemeTile(
                                 name = stringResource(theme.nameResource),
                                 isSelected = theme == current,

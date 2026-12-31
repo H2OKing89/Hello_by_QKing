@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.AppStartupState
-import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
+import com.kingpaging.qwelcome.ui.components.HelloBackdrop
 
 @Composable
 internal fun StartupRecoveryScreen(
@@ -105,7 +105,7 @@ private fun RecoveryViewport(
     screenTitle: String?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    CyberpunkBackdrop(screenTitle = screenTitle) {
+    HelloBackdrop(screenTitle = screenTitle) {
         Box(
             modifier = Modifier.fillMaxSize().safeDrawingPadding(),
             contentAlignment = Alignment.Center,

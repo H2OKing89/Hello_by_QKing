@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.text.TextStyle
 
 /** Shared color roles for the field workflow. */
-val CyberDarkScheme =
+val LavenderDarkScheme =
     darkColorScheme(
         primary = Color(0xFFBCA7FF),
         onPrimary = Color(0xFF29164F),
@@ -52,7 +52,7 @@ val CyberDarkScheme =
         scrim = Color.Black,
     )
 
-val CyberLightScheme =
+val LavenderLightScheme =
     lightColorScheme(
         primary = Color(0xFF6544B9),
         onPrimary = Color.White,
@@ -90,7 +90,7 @@ val CyberLightScheme =
     )
 
 /** What Material has no place for. */
-data class CyberExtendedColors(
+data class HelloExtendedColors(
     val success: Color,
     /** How much of the main color is behind the name of a detail that every message needs. */
     val requiredTint: Float = 0.08f,
@@ -98,19 +98,19 @@ data class CyberExtendedColors(
     val wifiDetail: TextStyle = WifiDetailStyle,
 )
 
-val LocalCyberColors =
-    compositionLocalOf<CyberExtendedColors> {
-        error("No CyberExtendedColors provided. Ensure CyberpunkTheme is applied.")
+val LocalHelloColors =
+    compositionLocalOf<HelloExtendedColors> {
+        error("No HelloExtendedColors provided. Ensure HelloAppTheme is applied.")
     }
 
 val LocalDarkTheme =
     compositionLocalOf<Boolean> {
-        error("No LocalDarkTheme provided. Ensure CyberpunkTheme is applied.")
+        error("No LocalDarkTheme provided. Ensure HelloAppTheme is applied.")
     }
 
 /** Applies the colors, fonts, corners and shadows of [theme]. They belong together. */
 @Composable
-fun CyberpunkTheme(
+fun HelloAppTheme(
     theme: HelloTheme = HelloTheme.LAVENDER,
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
@@ -119,7 +119,7 @@ fun CyberpunkTheme(
     val colors = if (darkTheme) look.dark else look.light
     CompositionLocalProvider(
         LocalDarkTheme provides darkTheme,
-        LocalCyberColors provides colors.extended,
+        LocalHelloColors provides colors.extended,
         LocalThemeMotion provides look.motion,
     ) {
         MaterialTheme(
@@ -135,4 +135,4 @@ fun CyberpunkTheme(
 /** The shadow the theme gives its cards, if any. Comes before the card's own background. */
 @Composable
 internal fun Modifier.cardShadow(shape: Shape): Modifier =
-    LocalCyberColors.current.cardShadow?.let { dropShadow(shape, it) } ?: this
+    LocalHelloColors.current.cardShadow?.let { dropShadow(shape, it) } ?: this

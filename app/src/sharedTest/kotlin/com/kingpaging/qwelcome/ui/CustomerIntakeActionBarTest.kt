@@ -35,7 +35,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.testutil.onlyOnAPhone
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -203,7 +203,7 @@ class CustomerIntakeActionBarTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(LocalDensity.current.density, fontScale.value),
             ) {
-                CyberpunkTheme(theme = theme.value) {
+                HelloAppTheme(theme = theme.value) {
                     // The available height is above the keyboard, which already covers Android's navigation bar.
                     Box(
                         Modifier

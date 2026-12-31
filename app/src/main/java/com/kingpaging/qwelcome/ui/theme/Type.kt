@@ -14,7 +14,7 @@ import com.kingpaging.qwelcome.R
 val DisplayFont = FontFamily.SansSerif
 val BodyFont = FontFamily.SansSerif
 
-val CyberTypography =
+val HelloTypography =
     Typography(
         displayLarge = TextStyle(fontFamily = DisplayFont, fontSize = 57.sp, lineHeight = 64.sp),
         displayMedium = TextStyle(fontFamily = DisplayFont, fontSize = 45.sp, lineHeight = 52.sp),
@@ -116,9 +116,9 @@ internal val PoppinsFont =
         Font(R.font.poppins_bold, FontWeight.Bold),
     )
 
-/** The sizes of [CyberTypography] in another font. */
+/** The sizes of [HelloTypography] in another font. */
 internal fun typographyIn(font: FontFamily): Typography =
-    with(CyberTypography) {
+    with(HelloTypography) {
         Typography(
             displayLarge = displayLarge.copy(fontFamily = font),
             displayMedium = displayMedium.copy(fontFamily = font),

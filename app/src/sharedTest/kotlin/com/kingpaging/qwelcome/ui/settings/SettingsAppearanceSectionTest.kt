@@ -40,7 +40,7 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.Appearance
 import com.kingpaging.qwelcome.data.AppearanceMode
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -158,7 +158,7 @@ class SettingsAppearanceSectionTest {
             saved = appearance
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
-                CyberpunkTheme(
+                HelloAppTheme(
                     theme = HelloTheme.byId(appearance.themeId),
                     darkTheme = appearance.mode == AppearanceMode.DARK,
                 ) {

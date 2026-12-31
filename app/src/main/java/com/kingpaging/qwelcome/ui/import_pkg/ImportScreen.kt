@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
-import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
+import com.kingpaging.qwelcome.ui.components.HelloBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportStep
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportUiState
@@ -29,7 +29,7 @@ fun ImportScreen(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    CyberpunkBackdrop(screenTitle = stringResource(R.string.title_import)) {
+    HelloBackdrop(screenTitle = stringResource(R.string.title_import)) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {

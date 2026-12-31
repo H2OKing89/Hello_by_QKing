@@ -23,7 +23,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.PrivacySettings
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -93,7 +93,7 @@ class SettingsDetailSectionsTest {
         composeRule.setContent {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
-                CyberpunkTheme {
+                HelloAppTheme {
                     Box(modifier = Modifier.width(320.dp).height(480.dp)) {
                         CenteredFormColumn(padding = PaddingValues()) {
                             SettingsPrivacySection(
@@ -112,7 +112,7 @@ class SettingsDetailSectionsTest {
         onImport: () -> Unit = {},
     ) {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 CenteredFormColumn(padding = PaddingValues()) {
                     SettingsDataManagementSection(
                         onOpenExport = onExport,

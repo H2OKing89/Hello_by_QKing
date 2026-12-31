@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.testutil.onlyOnAPhone
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -38,7 +38,7 @@ class NeonFieldLabelTest {
         val value = mutableStateOf("")
         composeRule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
-                CyberpunkTheme(theme = theme.value) {
+                HelloAppTheme(theme = theme.value) {
                     Box(Modifier.requiredWidth(264.dp)) {
                         NeonOutlinedField(
                             value = value.value,

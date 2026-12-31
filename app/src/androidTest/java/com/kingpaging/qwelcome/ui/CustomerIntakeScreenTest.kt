@@ -65,7 +65,7 @@ import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.testutil.FakeHapticFeedback
 import com.kingpaging.qwelcome.testutil.FakeNavigator
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
@@ -156,7 +156,7 @@ class CustomerIntakeScreenTest {
     @Test
     fun screen_rendersSuppliedStateWithoutViewModels() {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 CustomerIntakeScreen(
                     uiState = CustomerIntakeUiState(customerName = "Supplied customer"),
                     formNumber = 0,
@@ -609,7 +609,7 @@ class CustomerIntakeScreenTest {
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
                 val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
                 SideEffect { onKeyboardVisibility(keyboardVisible) }
-                CyberpunkTheme {
+                HelloAppTheme {
                     Box(modifier = size) {
                         CustomerIntakeScreen(
                             uiState = uiState.value,
@@ -630,7 +630,7 @@ class CustomerIntakeScreenTest {
         composeRule.setContent {
             val isKeyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
             SideEffect { keyboardVisible.set(isKeyboardVisible) }
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(
                     LocalCustomerIntakeViewModel provides customerIntakeViewModel,
                     LocalTemplateSelectionViewModel provides templateSelectionViewModel,

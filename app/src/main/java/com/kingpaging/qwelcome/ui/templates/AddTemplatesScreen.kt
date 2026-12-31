@@ -40,15 +40,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.SharedOutcome
-import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.DrawnIcon
+import com.kingpaging.qwelcome.ui.components.HelloBackdrop
 import com.kingpaging.qwelcome.ui.components.LineIcon
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
 import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
 import com.kingpaging.qwelcome.ui.components.failed
 import com.kingpaging.qwelcome.ui.components.worked
-import com.kingpaging.qwelcome.ui.theme.LocalCyberColors
+import com.kingpaging.qwelcome.ui.theme.LocalHelloColors
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesUiState
 import kotlinx.coroutines.flow.Flow
 
@@ -86,7 +86,7 @@ fun AddTemplatesScreen(
             pluralStringResource(R.plurals.add_template_title, count)
         }
 
-    CyberpunkBackdrop(screenTitle = title) {
+    HelloBackdrop(screenTitle = title) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
@@ -266,7 +266,7 @@ private fun Added(
     val stored = state.outcomes.mapNotNull { it.toStore }
     val changedInUse = stored.any { it.id == state.inUse.id }
     Centered {
-        DrawnIcon(LineIcon.CHECK, Modifier.size(72.dp), tint = LocalCyberColors.current.success)
+        DrawnIcon(LineIcon.CHECK, Modifier.size(72.dp), tint = LocalHelloColors.current.success)
         PageTitle(
             countText(
                 stored.size - replaced,

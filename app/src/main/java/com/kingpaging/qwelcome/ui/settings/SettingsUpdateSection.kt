@@ -33,7 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.NeonPanel
-import com.kingpaging.qwelcome.ui.theme.LocalCyberColors
+import com.kingpaging.qwelcome.ui.theme.LocalHelloColors
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
 import kotlin.math.roundToInt
 
@@ -130,7 +130,7 @@ private fun UpdateStatusHeader(updateState: UpdateState) {
     val statusColor =
         when (updateState) {
             is UpdateState.Error -> MaterialTheme.colorScheme.error
-            is UpdateState.UpToDate -> LocalCyberColors.current.success
+            is UpdateState.UpToDate -> LocalHelloColors.current.success
             else -> MaterialTheme.colorScheme.primary
         }
     val statusIcon =

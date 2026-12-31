@@ -26,7 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.NeonButton
-import com.kingpaging.qwelcome.ui.theme.LocalCyberColors
+import com.kingpaging.qwelcome.ui.theme.LocalHelloColors
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportSummary
 
 @Composable
@@ -52,7 +52,7 @@ internal fun ImportCompleteStep(
             Icon(
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = stringResource(R.string.content_desc_success),
-                tint = LocalCyberColors.current.success,
+                tint = LocalHelloColors.current.success,
                 modifier = Modifier.fillMaxSize(),
             )
         }

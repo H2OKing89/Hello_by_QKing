@@ -12,10 +12,6 @@
     <ID>LongMethod:TemplateCard.kt:@Suppress("FunctionNaming", "LongParameterList") @Composable private fun TemplateCardHeader</ID>
     <ID>MagicNumber:CustomerIntakeViewModel.kt:CustomerIntakeViewModel.Companion$10</ID>
     <ID>MagicNumber:CustomerIntakeViewModel.kt:CustomerIntakeViewModel.Companion$11</ID>
-    <ID>MagicNumber:CyberpunkBackdrop.kt:0xFF05030A</ID>
-    <ID>MagicNumber:CyberpunkBackdrop.kt:0xFF120A1C</ID>
-    <ID>MagicNumber:CyberpunkBackdrop.kt:0xFFF5F0FA</ID>
-    <ID>MagicNumber:CyberpunkBackdrop.kt:0xFFFFFFFF</ID>
     <ID>MagicNumber:PhoneUtils.kt:PhoneUtils$10</ID>
     <ID>MagicNumber:PhoneUtils.kt:PhoneUtils$11</ID>
     <ID>MagicNumber:QrCodeBottomSheet.kt:.25f</ID>
@@ -44,11 +40,6 @@
     <ID>TooManyFunctions:SettingsStore.kt:SettingsStore</ID>
     <ID>TooManyFunctions:SettingsViewModel.kt:SettingsViewModel : ViewModel</ID>
     <ID>TooManyFunctions:TemplateListViewModel.kt:TemplateListViewModel : ViewModel</ID>
-    <ID>WildcardImport:CyberpunkBackdrop.kt:import androidx.compose.foundation.layout.*</ID>
-    <ID>WildcardImport:CyberpunkBackdrop.kt:import androidx.compose.runtime.*</ID>
-    <ID>WildcardImport:CyberpunkBackdrop.kt:import androidx.compose.ui.graphics.*</ID>
-    <ID>WildcardImport:CyberpunkBackdrop.kt:import com.kingpaging.qwelcome.ui.theme.*</ID>
-    <ID>WildcardImport:CyberpunkTheme.kt:import androidx.compose.material3.*</ID>
     <ID>WildcardImport:GradientHeader.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:MessageTemplateTest.kt:import org.junit.Assert.*</ID>
     <ID>WildcardImport:PhoneUtilsTest.kt:import org.junit.Assert.*</ID>

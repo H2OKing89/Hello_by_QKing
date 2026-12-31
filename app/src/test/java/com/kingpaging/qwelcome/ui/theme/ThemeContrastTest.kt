@@ -64,7 +64,7 @@ class ThemeContrastTest {
 
     private fun pairs(
         colors: ColorScheme,
-        extended: CyberExtendedColors,
+        extended: HelloExtendedColors,
     ): List<Pair> =
         with(colors) {
             val pages = listOf("page" to background, "card" to surface, "row" to surfaceContainer)

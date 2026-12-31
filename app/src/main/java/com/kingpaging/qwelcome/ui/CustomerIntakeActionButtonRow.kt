@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.util.PhoneUtils
 
 private const val NUMBER_PATTERN = "(000) 000-0000"
@@ -262,7 +262,7 @@ private fun ShareAction(
 @Preview(name = "Narrow, large text", widthDp = 320, fontScale = 2f)
 @Composable
 private fun CustomerIntakeActionBarPreview() {
-    CyberpunkTheme(darkTheme = true) {
+    HelloAppTheme(darkTheme = true) {
         CustomerIntakeActionBar(
             customerPhone = "(502) 555-0123",
             onSmsClick = {},

@@ -87,7 +87,7 @@
 -keep,allowoptimization class com.kingpaging.qwelcome.navigation.AppNavGraphKt {
     public *;
 }
--keep,allowoptimization class com.kingpaging.qwelcome.ui.theme.CyberpunkThemeKt {
+-keep,allowoptimization class com.kingpaging.qwelcome.ui.theme.HelloAppThemeKt {
     public *;
 }
 -keep,allowoptimization class com.kingpaging.qwelcome.util.WifiQrGenerator {

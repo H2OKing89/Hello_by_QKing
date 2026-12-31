@@ -26,7 +26,7 @@ import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.ResultMetadataType
 import com.google.zxing.common.HybridBinarizer
 import com.kingpaging.qwelcome.data.WifiQrImageRequest
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import org.junit.Assert.assertEquals
@@ -45,7 +45,7 @@ class WifiQrPhoneScanTest {
         val first = WifiQrImageRequest("Example-Home-5G", "fiber-demo-2026")
         var network by mutableStateOf(first)
         ui.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 QrCodeBottomSheet(
                     network.ssid,
                     network.password,
@@ -85,7 +85,7 @@ class WifiQrPhoneScanTest {
         var dark by mutableStateOf(false)
         ui.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
-                CyberpunkTheme(theme = theme, darkTheme = dark) {
+                HelloAppTheme(theme = theme, darkTheme = dark) {
                     QrCodeScrollableContent(
                         qrPainter = remember { WifiQrPhonePainter(request.payload()) },
                         network = QrCodeNetworkDetails(request.ssid, false, request.securityType, request.password),

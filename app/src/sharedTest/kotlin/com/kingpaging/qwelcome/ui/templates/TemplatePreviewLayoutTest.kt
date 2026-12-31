@@ -46,7 +46,7 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.MAX_SHARED_CONTENT_LENGTH
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorUiState
@@ -222,7 +222,7 @@ class TemplatePreviewLayoutTest {
     private fun showAtDoubleSize(content: @Composable () -> Unit) {
         ui.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
-                CyberpunkTheme(theme = theme.value, darkTheme = true) {
+                HelloAppTheme(theme = theme.value, darkTheme = true) {
                     Box(Modifier.requiredSize(320.dp, 560.dp)) { content() }
                 }
             }

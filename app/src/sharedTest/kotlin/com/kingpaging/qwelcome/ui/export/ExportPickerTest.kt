@@ -26,7 +26,7 @@ import com.kingpaging.qwelcome.di.AppContainer
 import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.testutil.FakeHapticFeedback
 import com.kingpaging.qwelcome.testutil.FakeNavigator
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.viewmodel.export.ExportUiState
 import com.kingpaging.qwelcome.viewmodel.export.ExportViewModel
 import org.junit.Assert.assertEquals
@@ -110,7 +110,7 @@ class ExportPickerTest : ActivityResultRegistryOwner {
         val restoration = StateRestorationTester(composeRule)
         val navigator = FakeNavigator()
         restoration.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(
                     LocalActivityResultRegistryOwner provides this@ExportPickerTest,
                     LocalNavigator provides navigator,

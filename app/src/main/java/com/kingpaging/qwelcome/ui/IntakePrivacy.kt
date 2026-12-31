@@ -26,7 +26,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
+import com.kingpaging.qwelcome.ui.components.HelloBackdrop
 
 private val LocalIntakeWindows = staticCompositionLocalOf<SnapshotStateList<WindowInfo>?> { null }
 
@@ -41,7 +41,7 @@ internal fun IntakeBackdrop(
     val windows = remember { mutableStateListOf<WindowInfo>() }
     val focused = LocalWindowInfo.current.isWindowFocused || windows.any { it.isWindowFocused }
     CompositionLocalProvider(LocalIntakeWindows provides windows) {
-        CyberpunkBackdrop(screenTitle = stringResource(R.string.app_name)) {
+        HelloBackdrop(screenTitle = stringResource(R.string.app_name)) {
             PrivateVisitContent(
                 hidden = (hasDetails || windows.isNotEmpty()) && !focused,
                 showNotice = !showingQr && windows.isEmpty(),

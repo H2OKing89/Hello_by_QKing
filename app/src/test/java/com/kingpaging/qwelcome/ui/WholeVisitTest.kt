@@ -32,7 +32,7 @@ import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.navigation.AndroidNavigator
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
@@ -83,7 +83,7 @@ class WholeVisitTest {
         val intake = CustomerIntakeViewModel(SavedStateHandle(), settingsStore, resources)
         val templates = TemplateSelectionViewModel(settingsStore, resources)
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(
                     LocalSoftwareKeyboardController provides keyboard,
                     LocalCustomerIntakeViewModel provides intake,

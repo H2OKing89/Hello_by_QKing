@@ -22,7 +22,7 @@ import com.kingpaging.qwelcome.ui.settings.SettingsScreen
 import com.kingpaging.qwelcome.ui.settings.SettingsUiState
 import com.kingpaging.qwelcome.ui.templates.TEMPLATE_LIST_TEST_TAG
 import com.kingpaging.qwelcome.ui.templates.TemplateListScreen
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.viewmodel.settings.ProfileReadState
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListUiState
@@ -42,7 +42,7 @@ class UiDraftRestorationTest {
         val read = mutableStateOf<ProfileReadState>(ProfileReadState.Ready(profile))
         val template = Template(name = "Default", content = "{{ customer_name }} {{ ssid }}")
         restoration.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 SettingsScreen(
                     uiState = SettingsUiState(read.value, null, null, template, UpdateState.Idle, "1.0"),
                     onBack = {},
@@ -92,7 +92,7 @@ class UiDraftRestorationTest {
                 )
             }
         restoration.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 TemplateListScreen(
                     uiState =
                         TemplateListUiState(

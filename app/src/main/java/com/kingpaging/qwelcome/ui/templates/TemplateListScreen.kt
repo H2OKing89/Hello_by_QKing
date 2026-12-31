@@ -51,7 +51,7 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.Template
-import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
+import com.kingpaging.qwelcome.ui.components.HelloBackdrop
 import com.kingpaging.qwelcome.ui.components.MessageHost
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
@@ -151,7 +151,7 @@ fun TemplateListScreen(
         onShareAsText = onShareAsText,
     )
 
-    CyberpunkBackdrop(screenTitle = stringResource(R.string.title_templates)) {
+    HelloBackdrop(screenTitle = stringResource(R.string.title_templates)) {
         Scaffold(
             containerColor = Color.Transparent,
             snackbarHost = { MessageHost(snackbarHostState) },

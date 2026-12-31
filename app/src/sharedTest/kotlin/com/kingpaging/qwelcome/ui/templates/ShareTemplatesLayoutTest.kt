@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.data.Template
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -108,7 +108,7 @@ class ShareTemplatesLayoutTest {
     ) {
         ui.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = scale)) {
-                CyberpunkTheme {
+                HelloAppTheme {
                     Box(Modifier.width(320.dp).height(availableHeight)) {
                         ShareTemplatesContent(
                             templates,

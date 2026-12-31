@@ -19,7 +19,7 @@ import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.protoDataStore
 import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.testutil.FakeNavigator
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorUiState
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorViewModel
@@ -90,7 +90,7 @@ class TemplateEditorScreenTest {
                 content = "Hello {{ customer_name }}, your SSID is {{ ssid }}",
             )
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 TemplateEditorScreen(
                     editorUiState =
                         TemplateEditorUiState(
@@ -613,7 +613,7 @@ class TemplateEditorScreenTest {
                 AndroidResourceProvider(appContext),
             )
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(
                     LocalNavigator provides navigator,
                 ) {

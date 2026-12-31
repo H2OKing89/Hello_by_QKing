@@ -28,7 +28,7 @@ import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.toProto
 import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.testutil.FakeNavigator
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
 import kotlinx.coroutines.flow.flowOf
@@ -150,7 +150,7 @@ class TemplateLibrarySearchScreenTest {
         viewModel.updateSearchQuery(query)
 
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(LocalNavigator provides FakeNavigator()) {
                     TemplateListRoute(
                         viewModel = viewModel,
