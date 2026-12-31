@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.HelloBackdrop
 
+internal val LocalScreenCaptureProtection = staticCompositionLocalOf { true }
+
 private val LocalIntakeWindows = staticCompositionLocalOf<SnapshotStateList<WindowInfo>?> { null }
 
 /** A live Recents card can keep the activity resumed. A menu or the QR sheet also takes window
@@ -80,10 +82,11 @@ internal fun PrivateVisitContent(
     showNotice: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val covered = hidden && LocalScreenCaptureProtection.current
     Box {
-        val privacy = if (hidden) Modifier.clearAndSetSemantics { } else Modifier
-        Box(privacy.drawWithContent { if (!hidden) drawContent() }, content = content)
-        if (hidden) {
+        val privacy = if (covered) Modifier.clearAndSetSemantics { } else Modifier
+        Box(privacy.drawWithContent { if (!covered) drawContent() }, content = content)
+        if (covered) {
             Box(
                 modifier =
                     Modifier

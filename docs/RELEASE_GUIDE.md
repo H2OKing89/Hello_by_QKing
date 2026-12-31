@@ -21,7 +21,7 @@ This is the only list of steps. The owner says when a version is made, and only 
 
 2. Test this commit on a phone. GitLab does not run the device tests.
    - Both commands from [Device Tests](TROUBLESHOOTING.md#device-tests), the second one for the shrunk build.
-   - Fill the form with made-up details and open the app switcher: the card shows none of them. Android 13 or newer, with screen capture protection switched off.
+   - Fill the form with made-up details. With screen capture protection on, verify that Recents and the inactive split-screen pane hide them. Turn protection off and verify that the details can remain visible in both views.
    - Look at the changed screens in dark and light mode.
    - Only if the start or stop code in `MainActivity.kt` changed: open the QR code of a filled form, tap **Share** and leave Android's share page open. Go to the home screen and come back through the app switcher after 31 minutes. No old details show behind the share page.
 3. Open the merge request `release: vX.Y.Z` with the changelog of the version and the results of step 2: phone, Android version, what happened. Wait for the pipeline and the review, then merge.
