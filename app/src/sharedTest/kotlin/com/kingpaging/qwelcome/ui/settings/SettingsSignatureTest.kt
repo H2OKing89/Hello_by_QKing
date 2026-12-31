@@ -26,7 +26,7 @@ import com.kingpaging.qwelcome.data.toProto
 import com.kingpaging.qwelcome.di.LocalSettingsViewModel
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.testutil.FakeAppUpdater
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
@@ -310,7 +310,7 @@ class SettingsSignatureTest {
         composeRule.setContent {
             val settings = viewModel { SettingsViewModel(store, resources, FakeAppUpdater()) }
             val selection = viewModel { TemplateSelectionViewModel(store, resources) }
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(
                     LocalSettingsViewModel provides settings,
                     LocalTemplateSelectionViewModel provides selection,

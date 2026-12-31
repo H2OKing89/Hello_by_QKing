@@ -6,7 +6,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -23,7 +23,7 @@ class ImportIdleStepTest {
         val openFileInvoked = AtomicBoolean(false)
 
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 ImportIdleStep(
                     isLoading = false,
                     error = null,

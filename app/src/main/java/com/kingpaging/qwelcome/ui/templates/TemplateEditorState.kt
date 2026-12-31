@@ -43,7 +43,7 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
-import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
+import com.kingpaging.qwelcome.ui.components.HelloBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonDiscardDialog
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -182,7 +182,7 @@ internal fun TemplateEditorContent(
         )
     }
 
-    CyberpunkBackdrop(
+    HelloBackdrop(
         screenTitle = stringResource(if (isNew) R.string.title_create_template else R.string.title_edit_template),
     ) {
         Scaffold(

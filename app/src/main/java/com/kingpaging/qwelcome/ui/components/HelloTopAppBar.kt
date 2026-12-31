@@ -15,7 +15,7 @@ import androidx.compose.ui.semantics.semantics
 /** Shared app bar with an opaque background and clear navigation affordances. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NeonTopAppBar(
+fun HelloTopAppBar(
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     navigationIcon: @Composable () -> Unit = {},

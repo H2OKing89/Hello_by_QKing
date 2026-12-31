@@ -10,7 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.AppStartupState
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -55,7 +55,7 @@ class StartupRecoveryScreenTest {
 
     private fun showFailure(settingsDamaged: Boolean) {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 StartupRecoveryScreen(
                     state = AppStartupState.Failed(settingsDamaged),
                     onRetry = { retries++ },

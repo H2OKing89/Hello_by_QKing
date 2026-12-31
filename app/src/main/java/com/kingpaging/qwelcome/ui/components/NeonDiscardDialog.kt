@@ -33,18 +33,18 @@ fun NeonDiscardDialog(
             )
         },
         confirmButton = {
-            NeonButton(
+            HelloButton(
                 onClick = onDiscard,
                 color = MaterialTheme.colorScheme.error,
-                style = NeonButtonStyle.PRIMARY,
+                style = HelloButtonStyle.PRIMARY,
             ) {
                 Text(stringResource(R.string.action_discard))
             }
         },
         dismissButton = {
-            NeonButton(
+            HelloButton(
                 onClick = onKeepEditing,
-                style = NeonButtonStyle.TERTIARY,
+                style = HelloButtonStyle.TERTIARY,
             ) {
                 Text(stringResource(R.string.action_keep_editing))
             }

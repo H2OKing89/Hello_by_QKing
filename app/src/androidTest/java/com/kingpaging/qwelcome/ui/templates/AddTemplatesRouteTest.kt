@@ -25,7 +25,7 @@ import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateText
 import com.kingpaging.qwelcome.testutil.asShown
 import com.kingpaging.qwelcome.testutil.resetTemplates
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesUiState
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesViewModel
 import kotlinx.coroutines.runBlocking
@@ -86,7 +86,7 @@ class AddTemplatesRouteTest {
                 override suspend fun setClipEntry(clipEntry: ClipEntry?) = error("Paste must only read")
             }
         restoration.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(LocalClipboard provides clipboard) {
                     AddTemplatesRoute(viewModel, fromClipboard = true, onClose = { closed++ })
                 }

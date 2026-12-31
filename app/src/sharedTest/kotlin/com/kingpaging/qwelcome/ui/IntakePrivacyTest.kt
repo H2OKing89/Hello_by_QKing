@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.testutil.onlyOnAPhone
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -119,7 +119,7 @@ class IntakePrivacyTest {
 
     private fun show() {
         ui.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(LocalWindowInfo provides form) {
                     IntakeBackdrop(hasDetails = true, showingQr = false) {
                         remember { ++compositions }

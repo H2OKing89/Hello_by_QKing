@@ -22,7 +22,7 @@ val LocalIsCurrentScreen = compositionLocalOf { true }
  * @param screenTitle What TalkBack says when this screen opens. A leaving screen has none, or it would be read again.
  */
 @Composable
-fun CyberpunkBackdrop(
+fun HelloBackdrop(
     modifier: Modifier = Modifier,
     screenTitle: String? = null,
     content: @Composable BoxScope.() -> Unit,

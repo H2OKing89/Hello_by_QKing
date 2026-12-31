@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.testutil.onlyOnAPhone
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import org.junit.Assert.assertEquals
@@ -169,7 +169,7 @@ class WifiQrPhoneLayoutTest {
     ) {
         ui.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = scale)) {
-                CyberpunkTheme(theme = theme) {
+                HelloAppTheme(theme = theme) {
                     QrCodeScrollableContent(
                         qrPainter = if (ready) ColorPainter(Color.Black) else null,
                         network = details,

@@ -28,7 +28,7 @@ One colour, one meaning:
 | --- | --- |
 | `primary` (the main color of the theme) | It can be tapped, or it is the one in use |
 | `error` | Delete, discard, or something is wrong |
-| `LocalCyberColors.success` | Done |
+| `LocalHelloColors.success` | Done |
 | `onSurfaceVariant` (grey) | Help texts, symbols that only decorate, menu dots |
 | `onSurface` (white or black) | Titles and texts, and the arrow and symbols in the bar at the top |
 | `secondary` and `tertiary` containers | Labels such as "New" and calm notes, never a control |
@@ -42,19 +42,23 @@ other theme brings its own.
 
 ## Themes
 
-A theme decides colors, font, corners and shadows together. They are listed in `HelloTheme`, and Settings shows them
-in that order. Light, dark or like the phone is a choice of its own.
+A theme decides colors, font, corners, shadows and motion together. Settings shows `HelloTheme.featured` in its
+original order. The last tile opens **More themes** and previews an active choice from the menu. The current choice
+comes first in the menu, followed by the remaining packs in alphabetical order. Light, dark or like the phone is
+a choice of its own.
 
-- Never write a color, font or corner into a screen: it would be wrong in eight of nine themes. A card that is not a
-  `NeonPanel` gets `Modifier.cardShadow(shape)`.
-- New theme: two lists of colors in `ThemeColors.kt`, an entry in `HelloTheme`, a name in
-  `strings_settings_hub.xml`. `ThemeContrastTest` must pass: 4.5 : 1 for text and 3 : 1 for the edge of a field.
-  Change the color, not the limit.
+- Use theme colors, fonts and shapes in every screen. A card outside `NeonPanel` gets `Modifier.cardShadow(shape)`.
+  Keep the full template field outlined. A bitmap shadow as tall as the entire draft can exceed Android's drawing limit.
+- Add extra packs in `ThemePacks.kt`. Give each mode six opaque colors for page, card, text, supporting text,
+  primary action and selection. The shared palette fills in the other roles. Use a bundled font, choose corners,
+  motion and shadow, and add an entry in `HelloTheme` with a name in `strings_settings_hub.xml`.
+  The existing featured palettes stay in `ThemeColors.kt` and `HelloAppTheme.kt`.
+- `ThemeContrastTest` requires 4.5 : 1 for text and 3 : 1 for the edge of a field. Adjust the colors to pass.
 - Never change the ID of a theme. Phones have saved it.
 - A new pair of text and background goes into `ThemeContrastTest`, too.
 - Colors or fonts of somebody else need a license that allows it, and an entry in
   `app/src/main/assets/THIRD_PARTY_NOTICES.txt`.
-- Wi-Fi names and passwords use `LocalCyberColors.current.wifiDetail`. That font has no ligatures, so `->` stays two
+- Wi-Fi names and passwords use `LocalHelloColors.current.wifiDetail`. That font has no ligatures, so `->` stays two
   signs.
 - App icon, splash screen, QR code and printed sign look the same in every theme.
 
@@ -79,7 +83,7 @@ meaning require a localized content description.
 ## Components
 
 - Use `NeonPanel` for grouped form or tool content.
-- Use `NeonButton` for commands. Use `PRIMARY` once per action group,
+- Use `HelloButton` for commands. Use `PRIMARY` once per action group,
   `SECONDARY` for alternatives, and `TERTIARY` for cancel, disclosure, and
   low-emphasis actions.
 - Use `NeonOutlinedField` for string-backed form fields. Stateful multiline
@@ -93,9 +97,9 @@ meaning require a localized content description.
 
 Dialog actions follow the same hierarchy as screen actions:
 
-- Confirm: `NeonButtonStyle.PRIMARY`
-- Alternate action: `NeonButtonStyle.SECONDARY`
-- Cancel or keep editing: `NeonButtonStyle.TERTIARY`
+- Confirm: `HelloButtonStyle.PRIMARY`
+- Alternate action: `HelloButtonStyle.SECONDARY`
+- Cancel or keep editing: `HelloButtonStyle.TERTIARY`
 - Destructive confirm: primary style using `MaterialTheme.colorScheme.error`
 
 Keep action labels short enough to wrap safely on compact screens and under
@@ -107,6 +111,17 @@ A screen-level `verticalScroll` is acceptable for forms containing single-line
 fields. Do not place a multiline editor with its own scrolling behavior inside
 that container. Multiline editing belongs in a dedicated dialog or un-nested
 layout with `imePadding()`.
+
+On intake, keep Text, QR code and Share above the keyboard. Measure the complete
+recipient in the active font before any digits are typed. Round each side of
+the padding, each gap and each icon to pixels before choosing the layout.
+Stack the actions as needed. When the field needs more height, scroll the header with the form.
+In split screen, dismiss the keyboard when intake pauses so returning from
+Share leaves room for the form. Keep the focused field and its contents.
+
+In the template editor, allow two lines for the screen title. Keep the message
+field separate from the scrollable tools and validation text so a long error
+still leaves space to edit.
 
 ## Words
 

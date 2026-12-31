@@ -26,7 +26,7 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -86,7 +86,7 @@ class QrCodeBottomSheetTest {
     fun closeButtonDismissesTheSheetWithoutAnOutputAction() {
         var closed = false
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 QrCodeBottomSheet(NETWORK_NAME, PASSWORD, onDismiss = { closed = true })
             }
         }
@@ -113,7 +113,7 @@ class QrCodeBottomSheetTest {
             }
         composeRule.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
-                CyberpunkTheme { QrCodeBottomSheet(NETWORK_NAME, PASSWORD, onDismiss = {}) }
+                HelloAppTheme { QrCodeBottomSheet(NETWORK_NAME, PASSWORD, onDismiss = {}) }
             }
         }
         val savePdf = composeRule.onNodeWithText("Save PDF")
@@ -137,7 +137,7 @@ class QrCodeBottomSheetTest {
     fun invalidCredentialsOfferOnlyAnExplanationAndClose() {
         var closed = false
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 QrCodeBottomSheet(NETWORK_NAME, "short", onDismiss = { closed = true })
             }
         }
@@ -165,7 +165,7 @@ class QrCodeBottomSheetTest {
         securityType: WifiQrGenerator.SecurityType = WifiQrGenerator.DEFAULT_SECURITY_TYPE,
     ) {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 QrCodeBottomSheet(
                     ssid = NETWORK_NAME,
                     password = PASSWORD,

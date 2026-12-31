@@ -60,7 +60,7 @@ import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
-import com.kingpaging.qwelcome.ui.components.NeonButton
+import com.kingpaging.qwelcome.ui.components.HelloButton
 
 private const val SEARCH_AFTER = 5
 internal const val SHARE_LIST_TAG = "share_template_list"
@@ -307,6 +307,6 @@ private fun SharePreview(
                 Text(readableTemplate(template.content), style = MaterialTheme.typography.bodyLarge)
             }
         },
-        confirmButton = { NeonButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+        confirmButton = { HelloButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
     )
 }

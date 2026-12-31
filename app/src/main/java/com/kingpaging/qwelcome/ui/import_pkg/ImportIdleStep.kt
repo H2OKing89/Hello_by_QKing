@@ -30,8 +30,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.ui.components.NeonButton
-import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
+import com.kingpaging.qwelcome.ui.components.HelloButton
+import com.kingpaging.qwelcome.ui.components.HelloButtonStyle
 import com.kingpaging.qwelcome.ui.components.NeonPanel
 
 @Composable
@@ -103,7 +103,7 @@ private fun ImportSourceButtons(
     onOpenFile: () -> Unit,
     onPaste: () -> Unit,
 ) {
-    NeonButton(
+    HelloButton(
         onClick = onOpenFile,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -116,10 +116,10 @@ private fun ImportSourceButtons(
         Text(stringResource(R.string.action_select_file))
     }
 
-    NeonButton(
+    HelloButton(
         onClick = onPaste,
         modifier = Modifier.fillMaxWidth(),
-        style = NeonButtonStyle.SECONDARY,
+        style = HelloButtonStyle.SECONDARY,
     ) {
         Icon(
             Icons.Default.ContentPaste,

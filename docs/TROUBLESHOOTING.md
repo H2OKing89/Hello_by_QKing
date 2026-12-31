@@ -20,26 +20,28 @@ Keep field numbers stable. Add removed field numbers to `reserved`; reusing them
 
 ## Device Tests
 
-The tests in `app/src/sharedTest` also run with the unit tests, on an Android that Robolectric imitates. That is not a phone: no keyboard opens and no font is measured, so they are part of the device tests as well.
+The tests in `app/src/sharedTest` also run with the unit tests on a simulated Android. [The action bar tests](../app/src/test/java/com/kingpaging/qwelcome/ui/CustomerIntakeActionBarTest.kt) use Robolectric's native graphics on Android 10 and 15 to measure fonts at layout boundaries. Run them on the phone too. The keyboard and font measurements can differ across devices.
 
 The others need a phone or an emulator. GitLab compiles them but does not run them, so somebody has to start them: all of them before every release, and the matching class after a change to a screen, to navigation or to saved data. They run in the debug or smoke app, which is removed afterwards together with everything it had saved. The real app beside it is not touched.
 
-Always name the phone. Without `--serial` the tests start on every connected device. This lists the serials:
+Always select one phone. Otherwise Gradle can run the tests on every connected device. List the devices first.
 
 ```bash
 adb devices -l
 ```
 
-All tests:
+In the shell commands below, replace `DEVICE_SERIAL` with the first column for the dev phone. Check that Gradle lists only that phone. With Android Gradle Plugin 9.5.3, `--serial` can fail in `getFilteredDevices` with an `UnsupportedOperationException` before the first test. Set `ANDROID_SERIAL` on the command instead.
+
+Run the full debug suite.
 
 ```bash
-./gradlew :app:connectedDebugAndroidTest --serial <serial>
+ANDROID_SERIAL=DEVICE_SERIAL ./gradlew :app:connectedDebugAndroidTest
 ```
 
-The tests of the shrunk build, which is the app as users get it:
+Then test the shrunk build.
 
 ```bash
-./gradlew :app:connectedSmokeAndroidTest -PtestBuildType=smoke --serial <serial> \
+ANDROID_SERIAL=DEVICE_SERIAL ./gradlew :app:connectedSmokeAndroidTest -PtestBuildType=smoke \
   -Pandroid.testInstrumentationRunnerArguments.class=com.kingpaging.qwelcome.smoke.ReleaseSmokeTest,com.kingpaging.qwelcome.navigation.DestinationViewModelScopeTest,com.kingpaging.qwelcome.data.QrCodeImageServiceTest
 ```
 

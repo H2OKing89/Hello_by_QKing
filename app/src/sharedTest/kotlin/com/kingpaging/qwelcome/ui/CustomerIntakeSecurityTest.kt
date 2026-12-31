@@ -21,7 +21,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -41,7 +41,7 @@ class CustomerIntakeSecurityTest {
         val expanded = mutableStateOf(false)
         val selections = mutableListOf<WifiQrGenerator.SecurityType>()
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 CenteredFormColumn(padding = PaddingValues()) {
                     CustomerFormFields(
                         uiState = state.value,

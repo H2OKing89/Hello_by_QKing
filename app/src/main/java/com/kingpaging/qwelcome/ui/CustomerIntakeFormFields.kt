@@ -52,13 +52,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.ui.components.NeonButton
-import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
+import com.kingpaging.qwelcome.ui.components.HelloButton
+import com.kingpaging.qwelcome.ui.components.HelloButtonStyle
 import com.kingpaging.qwelcome.ui.components.NeonDropdownMenuBox
 import com.kingpaging.qwelcome.ui.components.NeonOutlinedField
 import com.kingpaging.qwelcome.ui.components.NeonPanel
 import com.kingpaging.qwelcome.ui.components.displayLabelResource
-import com.kingpaging.qwelcome.ui.theme.LocalCyberColors
+import com.kingpaging.qwelcome.ui.theme.LocalHelloColors
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import kotlinx.coroutines.launch
 
@@ -232,7 +232,7 @@ private fun WifiCredentialFields(
         value = uiState.ssid,
         onValueChange = onSsidChanged,
         onPasted = { onPasted(IntakeField.SSID) },
-        textStyle = LocalCyberColors.current.wifiDetail,
+        textStyle = LocalHelloColors.current.wifiDetail,
         keyboardOptions =
             KeyboardOptions(
                 autoCorrectEnabled = false,
@@ -293,7 +293,7 @@ private fun WifiPasswordField(
         value = if (uiState.isOpenNetwork) "" else uiState.password,
         onValueChange = onPasswordChanged,
         onPasted = onPasted,
-        textStyle = LocalCyberColors.current.wifiDetail,
+        textStyle = LocalHelloColors.current.wifiDetail,
         keyboardOptions =
             KeyboardOptions(
                 keyboardType = KeyboardType.Password,
@@ -350,7 +350,7 @@ private fun AdvancedWifiOptions(
     val collapsedLabel = stringResource(R.string.state_collapsed)
     val scope = rememberCoroutineScope()
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
-    NeonButton(
+    HelloButton(
         onClick = {
             onExpandedChange(!expanded)
             if (!expanded) {
@@ -368,7 +368,7 @@ private fun AdvancedWifiOptions(
                 .semantics {
                     stateDescription = if (expanded) expandedLabel else collapsedLabel
                 },
-        style = NeonButtonStyle.TERTIARY,
+        style = HelloButtonStyle.TERTIARY,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(stringResource(R.string.label_advanced_wifi_options))

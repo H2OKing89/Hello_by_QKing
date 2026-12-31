@@ -21,7 +21,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.Template
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -80,7 +80,7 @@ class CustomerIntakeTemplateMenuTest {
 
     private fun setUpMenu() {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 var expanded by remember { mutableStateOf(false) }
                 CustomerIntakeTemplateSelector(
                     templateUiState = TemplateSelectionUiState(templates, active.id, isLoading = false),

@@ -47,7 +47,7 @@ import com.kingpaging.qwelcome.data.UpdateCheckResult
 import com.kingpaging.qwelcome.di.LocalSettingsViewModel
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.testutil.FakeAppUpdater
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.settings.ProfileReadState
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsViewModel
@@ -133,7 +133,7 @@ class SettingsScreenUpdateDialogTest {
     @Test
     fun screen_rendersSuppliedStateWithoutViewModel() {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 SettingsScreen(
                     uiState =
                         SettingsUiState(
@@ -171,7 +171,7 @@ class SettingsScreenUpdateDialogTest {
         composeRule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
-                CyberpunkTheme {
+                HelloAppTheme {
                     Column(
                         modifier =
                             Modifier
@@ -223,7 +223,7 @@ class SettingsScreenUpdateDialogTest {
     @Test
     fun readyToInstall_namesTheVersionAndWarnsAboutTheForm() {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 Column {
                     SettingsUpdateSection(
                         currentVersion = "1.0.0",
@@ -274,7 +274,7 @@ class SettingsScreenUpdateDialogTest {
     private fun setScreenContent() {
         composeRule.setContent {
             val selection = viewModel { TemplateSelectionViewModel(settingsStore, AndroidResourceProvider(appContext)) }
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(
                     LocalSettingsViewModel provides vm,
                     LocalTemplateSelectionViewModel provides selection,

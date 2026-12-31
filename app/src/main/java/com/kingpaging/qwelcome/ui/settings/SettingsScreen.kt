@@ -32,9 +32,9 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.AppearanceMode
 import com.kingpaging.qwelcome.data.ProfileEdits
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
-import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
+import com.kingpaging.qwelcome.ui.components.HelloBackdrop
+import com.kingpaging.qwelcome.ui.components.HelloTopAppBar
 import com.kingpaging.qwelcome.ui.components.NeonDiscardDialog
-import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import com.kingpaging.qwelcome.viewmodel.settings.ProfileReadState
 
@@ -92,12 +92,12 @@ fun SettingsScreen(
     // On the overview the navigation goes back itself, and shows the screen below while the finger swipes.
     BackHandler(enabled = section != SettingsSection.OVERVIEW, onBack = goBack)
 
-    CyberpunkBackdrop(screenTitle = stringResource(section.titleResource)) {
+    HelloBackdrop(screenTitle = stringResource(section.titleResource)) {
         Scaffold(
             modifier = Modifier.imePadding(),
             containerColor = Color.Transparent,
             topBar = {
-                NeonTopAppBar(
+                HelloTopAppBar(
                     title = {
                         Text(stringResource(section.titleResource), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },

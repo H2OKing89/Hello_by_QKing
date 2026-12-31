@@ -31,7 +31,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.testutil.onlyOnAPhone
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.ui.theme.HelloTheme
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import org.junit.Assert.assertTrue
@@ -50,7 +50,7 @@ class QrCodeSheetContentTest {
         val saveRequested = AtomicBoolean(false)
 
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 Column {
                     QrCodeScrollableContent(
                         qrPainter = ColorPainter(Color.Black),
@@ -88,7 +88,7 @@ class QrCodeSheetContentTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             key(theme) {
-                CyberpunkTheme(theme = theme) {
+                HelloAppTheme(theme = theme) {
                     Column { ReadySheet(ColorPainter(Color.Black)) }
                 }
             }
@@ -114,7 +114,7 @@ class QrCodeSheetContentTest {
         val printRequested = AtomicBoolean(false)
         val pdfRequested = AtomicBoolean(false)
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 val density = LocalDensity.current.density
                 CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
                     QrCodeScrollableContent(
@@ -170,7 +170,7 @@ class QrCodeSheetContentTest {
     fun savingSharingOrPrinting_disablesAllOutputActions() {
         val busyAction = mutableStateOf(0)
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 QrCodeScrollableContent(
                     qrPainter = ColorPainter(Color.White),
                     network = QrCodeNetworkDetails("Guest WiFi", true, WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL),
@@ -195,7 +195,7 @@ class QrCodeSheetContentTest {
     @Test
     fun protectedWpa3Network_showsAndAnnouncesCredentialsAsText() {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 Column {
                     QrCodeScrollableContent(
                         qrPainter = ColorPainter(Color.Black),
@@ -229,7 +229,7 @@ class QrCodeSheetContentTest {
     @Test
     fun protectedNetwork_warnsAboutThePasswordAboveTheButtons() {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 QrCodeScrollableContent(
                     qrPainter = ColorPainter(Color.White),
                     network =
@@ -258,7 +258,7 @@ class QrCodeSheetContentTest {
     fun securitySummaryShowsEverySelectedModeAndEnumOpenHidesStalePassword() {
         val selected = mutableStateOf(WifiQrGenerator.DEFAULT_SECURITY_TYPE)
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 QrCodeScrollableContent(
                     qrPainter = ColorPainter(Color.White),
                     network =
@@ -301,7 +301,7 @@ class QrCodeSheetContentTest {
     @Test
     fun sheetOmitsRemovedInstructionsAndPrintHint() {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 QrCodeScrollableContent(
                     qrPainter = ColorPainter(Color.White),
                     network = QrCodeNetworkDetails("Guest WiFi", true, WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL),
@@ -319,7 +319,7 @@ class QrCodeSheetContentTest {
     @Test
     fun openNetwork_showsNoPassword() {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 Column {
                     QrCodeScrollableContent(
                         qrPainter = ColorPainter(Color.White),

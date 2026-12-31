@@ -8,7 +8,7 @@
     <string name="intake_required">Required</string>
     <string name="intake_required_fields">* Required fields</string>
     <string name="intake_required_label">%1$s *</string>
-    <string name="intake_phone_for_sms">Used to text the customer</string>
+    <string name="intake_phone_for_sms">Used for texts</string>
     <string name="intake_phone_digits">%1$d of 10 digits</string>
     <string name="intake_cleared_for_privacy">Details cleared to protect privacy</string>
     <string name="intake_details_hidden">Customer details hidden</string>

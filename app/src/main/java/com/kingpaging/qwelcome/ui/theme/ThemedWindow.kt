@@ -83,7 +83,7 @@ internal class ThemedWindow(
         val spread = remember { ThemeSpread() }
         val layer = rememberGraphicsLayer()
         val shown = spread.themeFor(ShownTheme(HelloTheme.byId(appearance.themeId), darkTheme), layer)
-        CyberpunkTheme(theme = shown.theme, darkTheme = shown.isDark) {
+        HelloAppTheme(theme = shown.theme, darkTheme = shown.isDark) {
             val background = MaterialTheme.colorScheme.background.toArgb()
             DisposableEffect(shown.isDark, background) {
                 showBehindContent(shown.isDark, background)

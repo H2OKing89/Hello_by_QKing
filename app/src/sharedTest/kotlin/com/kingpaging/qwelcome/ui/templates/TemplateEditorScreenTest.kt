@@ -2,8 +2,10 @@ package com.kingpaging.qwelcome.ui.templates
 
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,7 +19,7 @@ import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.protoDataStore
 import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.testutil.FakeNavigator
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorUiState
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorViewModel
@@ -88,7 +90,7 @@ class TemplateEditorScreenTest {
                 content = "Hello {{ customer_name }}, your SSID is {{ ssid }}",
             )
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 TemplateEditorScreen(
                     editorUiState =
                         TemplateEditorUiState(
@@ -244,6 +246,36 @@ class TemplateEditorScreenTest {
     }
 
     // ── Message content ──────────────────────────────────────────────
+
+    @Test
+    fun preview_laysOutTheWholeDraftWithReadableDetails_beforeAndAfterEditing() {
+        val message = "Hi {{ customer_name }}\n\nOne\nTwo\nThree\nFour\nFive\n{{ ssid }}\nThanks"
+        val preview = "Hi Customer name\n\nOne\nTwo\nThree\nFour\nFive\nNetwork name\nThanks"
+        setScreenContentExistingTemplate(content = message)
+        assertFullPreview(preview)
+
+        openMessageWorkspace()
+        composeRule
+            .onNodeWithTag(TEMPLATE_CONTENT_FIELD_TEST_TAG)
+            .assertTextContains(message)
+            .performTextReplacement("$message\nSee you soon")
+        composeRule.onNodeWithText(appContext.getString(R.string.action_done)).performClick()
+
+        assertFullPreview("$preview\nSee you soon")
+        assertEquals(message, runBlocking { settingsStore.getUserTemplates() }.single().content)
+    }
+
+    @Test
+    fun aLongInvalidMessage_keepsTheProblemAboveThePreview() {
+        val message = "Hello {{ customer_name }}\n" + "Another line\n".repeat(40)
+        setScreenContentExistingTemplate(content = message)
+
+        val problem = appContext.getString(R.string.error_template_missing_placeholders, "Network name")
+        val error = composeRule.onNodeWithText(problem, useUnmergedTree = true).assertIsDisplayed()
+        val preview = composeRule.onNodeWithText("Hello Customer name", substring = true, useUnmergedTree = true)
+        assertTrue(error.getUnclippedBoundsInRoot().bottom <= preview.getUnclippedBoundsInRoot().top)
+        composeRule.onNodeWithContentDescription(appContext.getString(R.string.action_save)).assertIsNotEnabled()
+    }
 
     @Test
     fun editButton_isDisplayed() {
@@ -526,6 +558,18 @@ class TemplateEditorScreenTest {
 
     // ── Helpers ──────────────────────────────────────────────────────
 
+    private fun assertFullPreview(expected: String) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeRule
+            .onNodeWithText(expected, useUnmergedTree = true)
+            .assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
+        val layout = layouts.single()
+        assertTrue(layout.lineCount >= expected.lines().size)
+        assertTrue(!layout.hasVisualOverflow)
+        assertEquals(expected.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
+    }
+
     private fun editableFieldWithLabel(label: String): SemanticsMatcher = hasSetTextAction() and hasText(label)
 
     private fun openMessageWorkspace() {
@@ -569,7 +613,7 @@ class TemplateEditorScreenTest {
                 AndroidResourceProvider(appContext),
             )
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(
                     LocalNavigator provides navigator,
                 ) {

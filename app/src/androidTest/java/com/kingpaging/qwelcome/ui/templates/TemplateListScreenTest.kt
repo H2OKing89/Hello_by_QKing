@@ -31,7 +31,7 @@ import com.kingpaging.qwelcome.data.protoDataStore
 import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.testutil.FakeHapticFeedback
 import com.kingpaging.qwelcome.testutil.FakeNavigator
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListUiState
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
@@ -167,7 +167,7 @@ class TemplateListScreenTest {
     @Test
     fun screen_rendersSuppliedStateWithoutViewModel() {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 TemplateListScreen(
                     uiState =
                         TemplateListUiState(
@@ -636,7 +636,7 @@ class TemplateListScreenTest {
             )
 
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(
                     LocalHapticFeedback provides haptic,
                     LocalNavigator provides navigator,

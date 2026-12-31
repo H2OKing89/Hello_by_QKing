@@ -36,7 +36,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.QWelcomeApplication
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.Template
-import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.protoDataStore
 import com.kingpaging.qwelcome.di.AppContainer
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
@@ -44,7 +43,7 @@ import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.di.LocalSettingsViewModel
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.testutil.FakeNavigator
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.export.ExportViewModel
 import com.kingpaging.qwelcome.viewmodel.factory.AppViewModelProvider
@@ -89,7 +88,7 @@ class DestinationViewModelScopeTest {
                 navController = controller
             }
 
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(
                     LocalCustomerIntakeViewModel provides customerIntakeViewModel,
                     LocalSettingsViewModel provides settingsViewModel,
@@ -444,7 +443,15 @@ class DestinationViewModelScopeTest {
         val original = runBlocking { application.protoDataStore.data.first() }
         try {
             runBlocking {
-                application.protoDataStore.updateData { UserPreferences.getDefaultInstance() }
+                // Resetting appearance can recreate the activity and detach the controller under test.
+                application.protoDataStore.updateData {
+                    it
+                        .toBuilder()
+                        .clearTemplates()
+                        .clearActiveTemplateId()
+                        .clearTemplateLastUsedEpochMillis()
+                        .build()
+                }
                 appContainer.settingsStore.saveTemplates(listOf(TEMPLATE_IN_USE, OTHER_TEMPLATE))
                 appContainer.settingsStore.setActiveTemplate(TEMPLATE_IN_USE.id)
             }

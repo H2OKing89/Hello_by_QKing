@@ -40,8 +40,8 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
-import com.kingpaging.qwelcome.ui.components.NeonButton
-import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
+import com.kingpaging.qwelcome.ui.components.HelloButton
+import com.kingpaging.qwelcome.ui.components.HelloButtonStyle
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -116,11 +116,11 @@ internal fun TemplatePreviewSheet(
                         problems.isEmpty -> R.string.action_edit
                         else -> R.string.action_fix
                     }
-                NeonButton(onClick = onEdit, style = NeonButtonStyle.SECONDARY, modifier = Modifier.weight(1f)) {
+                HelloButton(onClick = onEdit, style = HelloButtonStyle.SECONDARY, modifier = Modifier.weight(1f)) {
                     Text(stringResource(editLabel))
                 }
                 if (!isActive && problems.isEmpty) {
-                    NeonButton(onClick = onUse, modifier = Modifier.weight(1f)) {
+                    HelloButton(onClick = onUse, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.action_use_template))
                     }
                 }

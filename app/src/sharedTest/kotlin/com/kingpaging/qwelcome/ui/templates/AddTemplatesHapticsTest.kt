@@ -7,7 +7,7 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.testutil.FakeHapticFeedback
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesUiState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -29,7 +29,7 @@ class AddTemplatesHapticsTest {
         val haptic = FakeHapticFeedback()
         val restoration = StateRestorationTester(composeRule)
         restoration.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(LocalHapticFeedback provides haptic) {
                     AddTemplatesScreen(
                         uiState = AddTemplatesUiState.Unusable.UNREADABLE,

@@ -49,7 +49,7 @@ import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.UserPreferencesSerializer
 import com.kingpaging.qwelcome.navigation.Routes
 import com.kingpaging.qwelcome.testutil.FakeHapticFeedback
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -220,7 +220,7 @@ class TemplateConflictTest {
     @Test
     fun allChoicesStayReachableAtDoubleTextSize() {
         ui.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 // A dialog owns its density. Apply the test scale inside that window.
                 Dialog(onDismissRequest = {}) {
                     val larger = Density(LocalDensity.current.density, fontScale = 2f)
@@ -258,7 +258,7 @@ class TemplateConflictTest {
                     }
                 }
             DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalHapticFeedback provides haptic) {
                     NavHost(rememberNavController(), startDestination = Routes.TemplateEditor(original.id)) {
                         composable<Routes.TemplateEditor> {

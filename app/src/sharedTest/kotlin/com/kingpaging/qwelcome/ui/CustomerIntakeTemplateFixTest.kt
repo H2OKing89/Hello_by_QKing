@@ -42,7 +42,7 @@ import com.kingpaging.qwelcome.testutil.FakeNavigator
 import com.kingpaging.qwelcome.testutil.FakeTimeProvider
 import com.kingpaging.qwelcome.testutil.resetTemplates
 import com.kingpaging.qwelcome.ui.templates.TEMPLATE_CONTENT_FIELD_TEST_TAG
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
 import kotlinx.coroutines.Dispatchers
@@ -376,7 +376,7 @@ class CustomerIntakeTemplateFixTest {
         val picker = if (delayPicker) delayedPicker() else store
         composeRule.setContent {
             val selection = viewModel { TemplateSelectionViewModel(picker, resources) }
-            CyberpunkTheme {
+            HelloAppTheme {
                 CompositionLocalProvider(
                     LocalCustomerIntakeViewModel provides intake,
                     LocalTemplateSelectionViewModel provides selection,

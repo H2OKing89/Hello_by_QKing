@@ -19,7 +19,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.viewmodel.export.ExportUiState
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -42,7 +42,7 @@ class ExportScreenTest {
 
     @Test
     fun describesTheBackupAndHowToShareTemplatesWithoutAProfile() {
-        composeRule.setContent { CyberpunkTheme { ExportScreen(state.value, actions) } }
+        composeRule.setContent { HelloAppTheme { ExportScreen(state.value, actions) } }
 
         composeRule.onNodeWithText("Export backup").assertIsDisplayed()
         listOf(
@@ -57,7 +57,7 @@ class ExportScreenTest {
 
     @Test
     fun saveAndShareAreAvailableImmediatelyWithoutATypePicker() {
-        composeRule.setContent { CyberpunkTheme { ExportScreen(state.value, actions) } }
+        composeRule.setContent { HelloAppTheme { ExportScreen(state.value, actions) } }
 
         composeRule.onNodeWithText("Full backup").assertDoesNotExist()
         composeRule.onNodeWithText("Backup saved to file").assertDoesNotExist()
@@ -68,7 +68,7 @@ class ExportScreenTest {
 
     @Test
     fun eitherOperationDisablesBothActionsUntilItFinishes() {
-        composeRule.setContent { CyberpunkTheme { ExportScreen(state.value, actions) } }
+        composeRule.setContent { HelloAppTheme { ExportScreen(state.value, actions) } }
 
         for (busy in listOf(ExportUiState.SAVING, ExportUiState.SHARING)) {
             composeRule.runOnIdle { state.value = busy }
@@ -84,7 +84,7 @@ class ExportScreenTest {
     fun bothActionsRemainReachableAtDoubleTextSizeInAShortWindow() {
         composeRule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
-                CyberpunkTheme {
+                HelloAppTheme {
                     Box(Modifier.width(320.dp).height(360.dp)) {
                         ExportScreen(state.value, actions)
                     }

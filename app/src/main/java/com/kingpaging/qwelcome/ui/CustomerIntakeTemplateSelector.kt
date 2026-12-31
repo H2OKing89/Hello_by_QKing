@@ -25,8 +25,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.ui.components.NeonButton
-import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
+import com.kingpaging.qwelcome.ui.components.HelloButton
+import com.kingpaging.qwelcome.ui.components.HelloButtonStyle
 import com.kingpaging.qwelcome.ui.components.NeonDropdownMenuBox
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionUiState
 
@@ -125,7 +125,7 @@ private fun TemplateLoadError(onReloadTemplates: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
         )
-        NeonButton(onClick = onReloadTemplates, style = NeonButtonStyle.TERTIARY) {
+        HelloButton(onClick = onReloadTemplates, style = HelloButtonStyle.TERTIARY) {
             Text(stringResource(R.string.action_reload_templates))
         }
     }

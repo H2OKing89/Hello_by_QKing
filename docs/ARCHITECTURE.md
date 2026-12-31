@@ -59,7 +59,7 @@ The session saves the form in the ViewModel's `SavedStateHandle` through `SavedI
 - `AddTemplatesViewModel` has no `SavedStateHandle`, because AndroidX would fill it from the request of another app. After process loss its page closes instead of reading the clipboard again.
 - `ImportViewModel` and `ExportViewModel` start fresh when their routes reopen or the process is recreated. Pending files and import choices belong to their destination.
 - The navigation handles Back itself and shows the screen below while the finger swipes. Add a `BackHandler` only for something Back must do instead, such as asking about unsaved changes, and keep it disabled the rest of the time: an enabled one hides the screen below.
-- Every screen gives `CyberpunkBackdrop` its `screenTitle`, which TalkBack reads when the screen opens.
+- Every screen gives `HelloBackdrop` its `screenTitle`, which TalkBack reads when the screen opens.
 - Import and Export picker effects replay only until their route handles them. The route clears each replayed effect in `finally`, preventing lifecycle STOP/START transitions from launching the same external picker twice.
 
 Use `applicationContext` for process-scoped dependencies and callback work that can outlive its callback. `MainActivity` retains its Activity context for UI operations.

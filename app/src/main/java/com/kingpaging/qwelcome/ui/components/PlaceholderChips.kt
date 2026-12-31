@@ -17,8 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.data.PLACEHOLDER_LABELS
-import com.kingpaging.qwelcome.ui.theme.LocalCyberColors
 import com.kingpaging.qwelcome.ui.theme.LocalDarkTheme
+import com.kingpaging.qwelcome.ui.theme.LocalHelloColors
 
 @Composable
 fun InteractivePlaceholderChip(
@@ -30,7 +30,7 @@ fun InteractivePlaceholderChip(
     val isDark = LocalDarkTheme.current
     val colorScheme = MaterialTheme.colorScheme
     val chipColor = colorScheme.primary
-    val requiredTint = LocalCyberColors.current.requiredTint
+    val requiredTint = LocalHelloColors.current.requiredTint
     val containerAlpha = if (isRequired) requiredTint else minOf(requiredTint, if (isDark) 0.12f else 0.08f)
     val borderAlpha = if (isRequired) 0.7f else 0.3f
     val borderWidth = 1.dp

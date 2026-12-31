@@ -39,7 +39,7 @@ import com.kingpaging.qwelcome.data.PrivacySettings
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.testutil.onlyOnAPhone
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.viewmodel.settings.ProfileReadState
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
 import org.junit.Assert.assertEquals
@@ -194,7 +194,7 @@ class SettingsScreenNavigationTest {
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
                 val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
                 SideEffect { keyboardVisible.set(imeVisible) }
-                CyberpunkTheme {
+                HelloAppTheme {
                     Box(modifier = Modifier.width(320.dp).height(560.dp)) {
                         SettingsScreen(
                             uiState = suppliedState.value,

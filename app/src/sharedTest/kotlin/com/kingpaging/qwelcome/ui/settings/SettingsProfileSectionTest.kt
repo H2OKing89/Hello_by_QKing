@@ -20,7 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -38,7 +38,7 @@ class SettingsProfileSectionTest {
         val savedProfiles = mutableListOf<TechProfile>()
 
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 var name by remember { mutableStateOf("Avery") }
                 var title by remember { mutableStateOf("Fiber Technician") }
                 var department by remember { mutableStateOf("Field Operations") }
@@ -80,7 +80,7 @@ class SettingsProfileSectionTest {
     @Test
     fun emptyProfile_doesNotSpeakOfASavedSignature() {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 CenteredFormColumn(padding = PaddingValues()) {
                     SettingsProfileSection(
                         draft = TechProfile(),
@@ -101,7 +101,7 @@ class SettingsProfileSectionTest {
     @Test
     fun signatureExample_tracksDraft_andSaveUpdatesStatus() {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 var persisted by remember { mutableStateOf(TechProfile("Avery", "", "Field Operations")) }
                 var name by remember { mutableStateOf(persisted.name) }
                 var title by remember { mutableStateOf(persisted.title) }

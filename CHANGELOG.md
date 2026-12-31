@@ -7,7 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No unreleased changes.
+### Added
+
+- **45 More Themes** - Open Settings → Appearance → More themes to see the extra choices in light or dark. The original nine stay in place. The tile shows your pick when you close the menu.
+
+### Changed
+
+- **Read the Whole Template** - Edit template now shows the full message, including blank lines and highlighted details. Scroll to read longer messages or tap anywhere in the preview to edit the wording.
+
+### Fixed
+
+- **Keep QR and Share in Reach** - Text, QR code and Share stay above the keyboard at larger text sizes. Text shows the whole phone number once it’s complete. In short windows, scroll to the top for New and Settings. Returning from Share in split screen leaves the form and actions in view.
+- **Edit Templates With Large Text** - The Templates heading fits beside Add. Create template and Edit template can wrap beside their buttons. Long error messages scroll above the message field so you can still see what you’re typing.
 
 ## [2.16.0] - 2026-12-30
 

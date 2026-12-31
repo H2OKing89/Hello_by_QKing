@@ -26,7 +26,7 @@ import com.kingpaging.qwelcome.QWelcomeApplication
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.testutil.ImportFixtureProvider
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesViewModel
 import kotlinx.coroutines.runBlocking
@@ -60,7 +60,7 @@ class ImportRouteActivityResultTest {
         init()
 
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 ImportRoute(
                     viewModel = importViewModel,
                     addTemplatesViewModel = addTemplatesViewModel,

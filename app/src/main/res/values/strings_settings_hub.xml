@@ -16,6 +16,56 @@
     <string name="theme_synthwave">Synthwave</string>
     <string name="theme_matrix">The Matrix</string>
     <string name="theme_tokyo_night">Tokyo Night</string>
+    <string name="appearance_more_themes">More themes</string>
+    <plurals name="appearance_theme_count">
+        <item quantity="one">%1$d theme</item>
+        <item quantity="other">%1$d themes</item>
+    </plurals>
+    <string name="theme_amethyst_haze" translatable="false">Amethyst Haze</string>
+    <string name="theme_autobrr" translatable="false">autobrr</string>
+    <string name="theme_catppuccin" translatable="false">Catppuccin</string>
+    <string name="theme_catppuccin_latte" translatable="false">Catppuccin Latte</string>
+    <string name="theme_cs_office" translatable="false">CS Office</string>
+    <string name="theme_darcula" translatable="false">Darcula</string>
+    <string name="theme_dracula" translatable="false">Dracula</string>
+    <string name="theme_ethereal" translatable="false">Ethereal</string>
+    <string name="theme_everforest" translatable="false">Everforest</string>
+    <string name="theme_flexoki_light" translatable="false">Flexoki Light</string>
+    <string name="theme_gruvbox" translatable="false">Gruvbox</string>
+    <string name="theme_hackerman" translatable="false">Hackerman</string>
+    <string name="theme_indigo" translatable="false">Indigo</string>
+    <string name="theme_jade_horse" translatable="false">Jade Horse</string>
+    <string name="theme_kanagawa" translatable="false">Kanagawa</string>
+    <string name="theme_kanagawa_dragon" translatable="false">Kanagawa Dragon</string>
+    <string name="theme_kanagawa_lotus" translatable="false">Kanagawa Lotus</string>
+    <string name="theme_kanagawa_wave" translatable="false">Kanagawa Wave</string>
+    <string name="theme_last_horizon" translatable="false">Last Horizon</string>
+    <string name="theme_lumon" translatable="false">Lumon</string>
+    <string name="theme_lupine" translatable="false">Lupine</string>
+    <string name="theme_matte_black" translatable="false">Matte Black</string>
+    <string name="theme_meridian" translatable="false">Meridian</string>
+    <string name="theme_miasma" translatable="false">Miasma</string>
+    <string name="theme_minimal" translatable="false">Minimal</string>
+    <string name="theme_monokai" translatable="false">Monokai</string>
+    <string name="theme_napster" translatable="false">Napster</string>
+    <string name="theme_nightwalker" translatable="false">Nightwalker</string>
+    <string name="theme_nord" translatable="false">Nord</string>
+    <string name="theme_one_dark" translatable="false">One Dark</string>
+    <string name="theme_osaka_jade" translatable="false">Osaka Jade</string>
+    <string name="theme_perpetuity" translatable="false">Perpetuity</string>
+    <string name="theme_phosphor" translatable="false">Phosphor</string>
+    <string name="theme_retro_82" translatable="false">Retro 82</string>
+    <string name="theme_ristretto" translatable="false">Ristretto</string>
+    <string name="theme_rose_pine" translatable="false">Rosé Pine</string>
+    <string name="theme_solitude" translatable="false">Solitude</string>
+    <string name="theme_spreadsheet" translatable="false">Spreadsheet</string>
+    <string name="theme_spreadsheet_classic" translatable="false">Spreadsheet Classic</string>
+    <string name="theme_swizzin" translatable="false">Swizzin</string>
+    <string name="theme_tangerine" translatable="false">Tangerine</string>
+    <string name="theme_terracotta" translatable="false">Terracotta</string>
+    <string name="theme_the_kyle" translatable="false">The Kyle</string>
+    <string name="theme_vantablack" translatable="false">Vantablack</string>
+    <string name="theme_white" translatable="false">White</string>
     <string name="settings_privacy_title">Privacy &amp; protection</string>
     <string name="settings_privacy_summary">Customer details and screen capture.</string>
     <string name="settings_backup_title">Backup &amp; restore</string>

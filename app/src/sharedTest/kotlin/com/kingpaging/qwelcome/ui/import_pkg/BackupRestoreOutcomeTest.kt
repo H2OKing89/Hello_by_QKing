@@ -19,7 +19,7 @@ import com.kingpaging.qwelcome.data.SharedRead
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.UserPreferencesSerializer
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportEvent
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportViewModel
@@ -149,7 +149,7 @@ class BackupRestoreOutcomeTest {
     private fun paste(text: String): ImportViewModel {
         val model = ImportViewModel(repository, AndroidResourceProvider(context))
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 ImportScreen(
                     uiState = model.uiState.collectAsState().value,
                     onBack = {},

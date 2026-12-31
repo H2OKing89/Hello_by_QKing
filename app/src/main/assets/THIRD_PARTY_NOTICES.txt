@@ -14,6 +14,48 @@ Some colors were changed so that they stay readable.
   light colors go back to Folke Lemaitre and contributors
   (https://github.com/folke/tokyonight.nvim): Apache License 2.0, see 3.
 
+The additional themes in More themes include colors adapted from the Qui
+community themes at https://github.com/autobrr/qui, commit
+298985c7cb21a4dba0cf990f507f64340691490c, internal/themes/assets/premium.
+The Android versions use Hello's text, field and action colors, contrast
+adjustments, fonts, corners, motion and companion palettes. They do not include
+the original CSS. The Qui community themes use the MIT license in section 1.
+
+Amethyst Haze, Catppuccin, Perpetuity, Tangerine and Terracotta also draw on
+tweakcn (https://github.com/jnsahaj/tweakcn), Apache License 2.0, section 3.
+Darcula draws on JetBrains Darcula, Apache License 2.0, section 3.
+The upstream IntelliJ IDEA notice reads
+    This software includes code from IntelliJ IDEA
+    Copyright (C) JetBrains s.r.o.
+    https://www.jetbrains.com/idea/
+
+Miasma by xero (https://github.com/xero/miasma.nvim) uses CC0-1.0.
+The following projects also contributed colors through Qui. The MIT license
+in section 1 applies to each of the copyright notices below.
+
+Catppuccin (github.com/catppuccin/catppuccin)
+  Copyright (c) 2021 Catppuccin
+Dracula (github.com/dracula/dracula-theme)
+  Copyright (c) 2023 Dracula Theme
+Everforest (github.com/sainnhe/everforest)
+  Copyright (c) 2019 sainnhe
+Flexoki (github.com/kepano/flexoki)
+  Copyright (c) 2023 Steph Ango
+Gruvbox (github.com/morhetz/gruvbox)
+  By morhetz. The README states the license MIT/X11.
+Kanagawa (github.com/rebelot/kanagawa.nvim)
+  Copyright (c) 2021 Tommaso Laurenzi
+Nord (github.com/nordtheme/nord)
+  Copyright (c) 2016-present Sven Greb <development@svengreb.de> (https://www.svengreb.de)
+Omarchy (github.com/basecamp/omarchy)
+  Copyright (c) David Heinemeier Hansson
+One Dark (github.com/atom/one-dark-syntax)
+  Copyright (c) 2016 GitHub Inc.
+One Light (github.com/atom/one-light-syntax)
+  Copyright (c) 2016 GitHub Inc.
+Rosé Pine (github.com/rose-pine)
+  Copyright (c) 2023 Rosé Pine
+
 Fonts
 Inter, JetBrains Mono, Outfit and Poppins, cut to Latin letters and to the
 weights the app uses, JetBrains Mono without ligatures: SIL Open Font License

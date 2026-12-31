@@ -147,7 +147,7 @@ class ThemeSpreadTest {
         composeRule.setContent {
             val layer = rememberGraphicsLayer()
             val shown = spread.themeFor(wanted, layer)
-            CyberpunkTheme(theme = shown.theme, darkTheme = shown.isDark) {
+            HelloAppTheme(theme = shown.theme, darkTheme = shown.isDark) {
                 pageColor = MaterialTheme.colorScheme.background
                 Box(Modifier.spreading(spread, layer).fillMaxSize()) { BasicTextField(rememberTextFieldState()) }
             }

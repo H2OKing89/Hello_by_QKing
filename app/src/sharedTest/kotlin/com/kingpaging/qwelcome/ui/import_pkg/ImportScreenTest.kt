@@ -6,7 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
+import com.kingpaging.qwelcome.ui.theme.HelloAppTheme
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportUiState
 import org.junit.Rule
 import org.junit.Test
@@ -20,7 +20,7 @@ class ImportScreenTest {
     @Test
     fun screen_rendersSuppliedStateWithoutViewModel() {
         composeRule.setContent {
-            CyberpunkTheme {
+            HelloAppTheme {
                 ImportScreen(
                     uiState = ImportUiState(),
                     onBack = {},
